@@ -16,6 +16,13 @@ services:
       # 5 minutes without a request so its VRAM goes back to them
       - OLLAMA_MAX_LOADED_MODELS=1
       - OLLAMA_KEEP_ALIVE=5m
+      # Default context is 4096 tokens, too short for web search results or a pasted log. 32k costs about
+      # 1 GB of VRAM on qwen3.5:9b, which keeps the context on 8 of its 32 layers only
+      - OLLAMA_CONTEXT_LENGTH=32768
+      # Ollama's CUDA kernels are compiled for the 2080 Ti on first use: about 10x slower prompt reading until
+      # then. The cache lives in the models folder so it survives the container being recreated
+      - CUDA_CACHE_PATH=/root/.ollama/cuda-cache
+      - CUDA_CACHE_MAXSIZE=1073741824
     volumes:
       # Bind mount outside /var/lib/docker/volumes: models are downloaded again rather than backed up
       - ${OLLAMA_MODELS_PATH:?set OLLAMA_MODELS_PATH in .env}:/root/.ollama

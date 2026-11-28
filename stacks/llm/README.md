@@ -18,7 +18,13 @@ The 2080 Ti has 11 GB of VRAM, shared with Plex (about 1 GB per transcode) and I
 - 7B to 9B models, 4-bit or 5-bit quantized: fast, the comfortable size
 - 12B to 14B, 4-bit: fits, but tight while Plex transcodes
 
-Ollama keeps one model in memory at a time (`OLLAMA_MAX_LOADED_MODELS=1`) and unloads it after 5 minutes without a request (`OLLAMA_KEEP_ALIVE=5m`), which hands the VRAM back to Plex and Immich. A model that does not fit in the VRAM left runs partly on the CPU, much slower.
+Ollama keeps one model in memory at a time (`OLLAMA_MAX_LOADED_MODELS=1`) and unloads it after 5 minutes without a request (`OLLAMA_KEEP_ALIVE=5m`), which hands the VRAM back to Plex and Immich.
+
+The context is 32k tokens (`OLLAMA_CONTEXT_LENGTH=32768`): Ollama's default of 4096 is too short for web search results or a pasted log. Its cost in VRAM depends on the model: about 1 GB on `qwen3.5:9b`, much more on a model that keeps the context on every layer. `docker exec ollama ollama ps` shows the context and whether the model still fits on the GPU.
+
+Ollama compiles its CUDA kernels for the 2080 Ti the first time they are used, so the first long prompt reads about 10 times slower (about 250 instead of 2,400 tokens per second on `qwen3.5:9b`). The compiled kernels are kept in `OLLAMA_MODELS_PATH/cuda-cache` (`CUDA_CACHE_PATH`), not in the container, so they survive an update. A driver update empties that cache once.
+
+Ollama answers one request at a time: a chat, the title Open WebUI generates after it, and a call from n8n wait for each other. A model that does not fit in the VRAM left runs partly on the CPU, much slower.
 
 ## Models
 
