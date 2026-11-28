@@ -17,6 +17,14 @@ services:
       - PLEX_CLAIM=${PLEX_CLAIM}
       - PLEX_UID=${PLEX_UID}
       - PLEX_GID=${PLEX_GID}
+      - NVIDIA_DRIVER_CAPABILITIES=compute,video,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
     volumes:
       - plex_database:/config
       - plex_transcode:/transcode
