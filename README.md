@@ -15,7 +15,8 @@ Personal Docker-based homelab managed with `docker compose`, using Traefik as a 
 | `stacks/immich` | Immich |
 | `stacks/gitlab` | GitLab EE, GitLab Runner |
 | `stacks/searxng` | FlareSolverr, Gluetun, SearXNG, Valkey |
-| `stacks/monitoring` | Grafana, Prometheus, node-exporter, cAdvisor, smartctl-exporter |
+| `stacks/monitoring` | Grafana, Prometheus, node-exporter, cAdvisor, smartctl-exporter, nvidia-gpu-exporter |
+| `stacks/llm` | Ollama, Open WebUI |
 
 ---
 

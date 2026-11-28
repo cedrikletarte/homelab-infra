@@ -1,0 +1,95 @@
+name: llm
+services:
+  # Ollama: runs the language models on the NVIDIA GPU. Not published: Open WebUI reaches it on the
+  # llm network, and a stack that needs its API joins that network. Models are pulled with
+  # `docker exec ollama ollama pull <model>`.
+  ollama:
+    container_name: ollama
+    image: ollama/ollama:0.40.19
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    environment:
+      # The GPU is shared with Plex and Immich: one model in memory at a time, unloaded after
+      # 5 minutes without a request so its VRAM goes back to them
+      - OLLAMA_MAX_LOADED_MODELS=1
+      - OLLAMA_KEEP_ALIVE=5m
+    volumes:
+      # Bind mount outside /var/lib/docker/volumes: models are downloaded again rather than backed up
+      - ${OLLAMA_MODELS_PATH:?set OLLAMA_MODELS_PATH in .env}:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+      - llm
+
+  # Open WebUI: chat interface for the Ollama models, with web search through SearXNG.
+  # Private Access only: published on the LAN address, no Traefik route.
+  open-webui:
+    container_name: open-webui
+    image: ghcr.io/open-webui/open-webui:v0.13.5
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    ports:
+      - "${LAN_IP:?set LAN_IP in .env}:3001:8080"
+    environment:
+      - TZ=${TZ}
+      # Fixed key: the generated one is kept outside the data volume, so every recreation would log everyone out
+      - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY in .env}
+      # Users, chats and settings in the Shared Database. Documents and their embeddings stay in the volume (Chroma)
+      - DATABASE_URL=postgresql://open_webui:${OPEN_WEBUI_DB_PASSWORD:?set OPEN_WEBUI_DB_PASSWORD in .env}@postgres:5432/open_webui
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - ENABLE_OPENAI_API=false
+      # The first account created becomes the admin; the next ones wait for the admin's approval
+      - DEFAULT_USER_ROLE=pending
+      - ENABLE_COMMUNITY_SHARING=false
+      # Updates come through Renovate
+      - ENABLE_VERSION_UPDATE_CHECK=false
+      # Web search: the SearXNG stack, through its Gluetun on the proxy network. Its LAN port answers the
+      # LAN and the host, but a request from a container on another Docker network times out
+      - ENABLE_WEB_SEARCH=true
+      - WEB_SEARCH_ENGINE=searxng
+      - SEARXNG_QUERY_URL=http://searxng-gluetun:${SEARXNG_PORT:-8080}/search?q=<query>
+    volumes:
+      - open-webui:/app/backend/data
+    depends_on:
+      - ollama
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    networks:
+      - llm
+      - db_network
+      - proxy # SearXNG only: no Traefik labels, so no route to Open WebUI
+
+volumes:
+  open-webui:
+    name: open-webui
+    external: true
+
+networks:
+  # Named so that another stack (n8n) can join it as an external network to call the Ollama API
+  llm:
+    name: llm
+  db_network:
+    external: true
+  proxy:
+    external: true
