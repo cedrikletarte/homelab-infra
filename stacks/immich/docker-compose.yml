@@ -17,9 +17,15 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    # extends:
-    #   file: hwaccel.transcoding.yml
-    #   service: cpu # set to one of [nvenc, quicksync, rkmpp, vaapi, vaapi-wsl] for accelerated transcoding
+    # Video transcoding on the NVIDIA GPU (NVENC/NVDEC): same as the nvenc service of Immich's
+    # hwaccel.transcoding.yml, inlined. Pick NVENC in Administration > Video Transcoding.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, compute, video]
     volumes:
       # Do not edit the next line. If you want to change the media storage location on your system, edit the value of UPLOAD_LOCATION in the .env file
       - ${UPLOAD_LOCATION}:/usr/src/app/upload
@@ -56,16 +62,20 @@ services:
 
   immich-machine-learning:
     container_name: immich_machine_learning
-    # For hardware acceleration, add one of -[armnn, cuda, rocm, openvino, rknn] to the image tag.
-    # Example tag: v3.2.2-cuda
-    image: ghcr.io/immich-app/immich-machine-learning:v3.4.2
+    # -cuda image: face recognition and smart search run on the NVIDIA GPU
+    image: ghcr.io/immich-app/immich-machine-learning:v3.4.2-cuda
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    # extends: # uncomment this section for hardware acceleration - see https://immich.app/docs/features/ml-hardware-acceleration
-    #   file: hwaccel.ml.yml
-    #   service: cpu # set to one of [armnn, cuda, rocm, openvino, openvino-wsl, rknn] for accelerated inference - use the `-wsl` version for WSL2 where applicable
+    # Same as the cuda service of Immich's hwaccel.ml.yml, inlined
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
     volumes:
       - model-cache:/cache
     env_file:
