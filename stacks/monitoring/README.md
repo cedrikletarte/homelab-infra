@@ -9,6 +9,7 @@ Dashboards and alerts for the server, the containers, the web traffic and the re
 | `node-exporter` | Host CPU, memory, disks and network. Host network, listening on the monitoring network's gateway only |
 | `cadvisor` | CPU, memory and network per container |
 | `smartctl-exporter` | SMART health and temperature of the disks, every 5 minutes, without waking a disk in standby |
+| `nvidia-gpu-exporter` | Use of the NVIDIA GPU (NVENC encoder, NVDEC decoder, compute), its memory, temperature and power, read from the driver library (NVML). Needs the NVIDIA driver and nvidia-container-toolkit on the host |
 
 Prometheus also reads Traefik (`metrics` section of `traefik.yml`, on its internal API entry point) and CrowdSec (port 6060), both on the `proxy` network.
 
@@ -22,6 +23,7 @@ Provisioned from `grafana/dashboards/<folder>/*.json`, one Grafana folder per di
 | Server | Node Exporter Full | grafana.com 1860 |
 | Server | Cadvisor exporter | grafana.com 14282 |
 | Server | SMARTctl Exporter Dashboard | grafana.com 22604 |
+| Server | Nvidia GPU Metrics | grafana.com 14574 |
 | Web | Traefik Official Standalone Dashboard | grafana.com 17346 |
 | Web | Crowdsec Overview, Crowdsec Insight | github.com/crowdsecurity/grafana-dashboards (v5) |
 

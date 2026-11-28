@@ -125,6 +125,28 @@ services:
     networks:
       - monitoring
 
+  # nvidia-gpu-exporter: use of the GPU (NVENC encoder, NVDEC decoder, compute), its memory,
+  # temperature and power. Reads the driver library (NVML) that the NVIDIA runtime mounts in.
+  nvidia-gpu-exporter:
+    container_name: nvidia-gpu-exporter
+    image: utkuozdemir/nvidia_gpu_exporter:2.0.0
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    environment:
+      - NVIDIA_DRIVER_CAPABILITIES=utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    networks:
+      - monitoring
+
 volumes:
   grafana-data:
     name: grafana-data
