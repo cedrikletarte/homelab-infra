@@ -139,7 +139,6 @@ volumes:
 networks:
   # Subnets are pinned because they are referenced elsewhere: Traefik forwardedHeaders.trustedIPs and
   # the CrowdSec bouncer, Vaultwarden, Nextcloud, login-ratelimit (proxy), host ufw rules for SSH/Samba/Webmin (default).
-  # See docs/adr/0007.
   proxy:
     name: proxy
     ipam:

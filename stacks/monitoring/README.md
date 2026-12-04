@@ -64,4 +64,4 @@ GRANT SELECT ON public.homelab_alerts TO grafana_reader;
 
 The ufw rule that lets Prometheus reach node-exporter is in the Ansible `security` role (`--tags firewall`). Start the stack once with `docker compose up -d`: the deploy script only applies stacks that already have running containers.
 
-The `monitoring` network has a pinned subnet (`172.31.0.0/24`): node-exporter listens on its gateway, Prometheus scrapes that address and the ufw rule allows that subnet (ADR 0007).
+The `monitoring` network has a pinned subnet (`172.31.0.0/24`): node-exporter listens on its gateway, Prometheus scrapes that address and the ufw rule allows that subnet.

@@ -26,7 +26,7 @@ data_disk_path: /mnt/data
 swap_file: /swap.img
 swap_size: 4G
 
-# Networks allowed to reach SSH, Samba and Webmin: the LAN, and the WireGuard server's Docker subnet (ADR 0007)
+# Networks allowed to reach SSH, Samba and Webmin: the LAN, and the WireGuard server's Docker subnet
 trusted_networks:
   - { name: LAN, cidr: 192.168.1.0/24 }
   - { name: WireGuard, cidr: 172.18.0.0/16 }
