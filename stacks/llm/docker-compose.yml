@@ -5,7 +5,7 @@ services:
   # `docker exec ollama ollama pull <model>`.
   ollama:
     container_name: ollama
-    image: ollama/ollama:0.40.19
+    image: ollama/ollama:0.40.21
     security_opt:
       - no-new-privileges:true
     cap_drop:
