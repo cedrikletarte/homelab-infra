@@ -31,19 +31,21 @@ The other custom formats (DV without HDR fallback, BR-DISK, LQ, ...) come from [
    docker volume create recyclarr
    ```
 
-2. Add `RADARR_API_KEY` and `SONARR_API_KEY` to the stack `.env` (Settings > General > API Key in each app).
+2. Add `RADARR_API_KEY` and `SONARR_API_KEY` to the stack `.env` (Settings > General > API Key in each app), and `RECYCLARR_API_KEY`, generated with `openssl rand -hex 32`.
 
-3. Check what would change, then apply:
+3. Start the server, check what would change, then apply:
 
    ```bash
-   docker compose run --rm recyclarr sync --preview
-   docker compose run --rm recyclarr sync
+   docker compose up -d recyclarr
+   docker exec recyclarr recyclarr sync --preview
+   docker exec recyclarr recyclarr sync
    ```
 
 ## Changing a custom format
 
 1. Edit `recyclarr.yml` or the JSON file in `custom-formats/`
-2. `docker compose run --rm recyclarr sync --preview` to check
-3. `docker compose run --rm recyclarr sync` to apply now (otherwise at the next daily sync)
+2. `docker compose restart recyclarr` to load the changed files
+3. `docker exec recyclarr recyclarr sync --preview` to check
+4. `docker exec recyclarr recyclarr sync` to apply now (otherwise at the next daily sync)
 
 To find the `trash_id` of a TRaSH custom format: the JSON files in [docs/json/radarr/cf](https://github.com/TRaSH-Guides/Guides/tree/master/docs/json/radarr/cf) (or `sonarr/cf`) of the TRaSH Guides repository.

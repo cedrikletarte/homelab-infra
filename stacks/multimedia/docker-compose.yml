@@ -279,6 +279,7 @@ services:
       - TZ=${TZ}
       - RADARR_API_KEY=${RADARR_API_KEY}
       - SONARR_API_KEY=${SONARR_API_KEY}
+      - RECYCLARR_API_KEY=${RECYCLARR_API_KEY}
     volumes:
       - recyclarr:/config
       - ./recyclarr/recyclarr.yml:/config/recyclarr.yml:ro
