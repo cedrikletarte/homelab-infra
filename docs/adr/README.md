@@ -29,3 +29,4 @@ A new decision that only adds to an older one (an exception, a new case) does no
 | [0001](0001-proxmox-host-with-one-vm-per-role.md) | The new server runs Proxmox VE, with Docker only inside one VM per role | Accepted |
 | [0002](0002-storage-layout.md) | The host boots from an NVMe mirror and keeps all data on one RAIDZ2 pool | Accepted |
 | [0003](0003-forgejo-as-the-forge.md) | Forgejo replaces GitLab as the forge, with its CI in the Runner VM | Accepted |
+| [0004](0004-ubuntu-vms-managed-by-ansible.md) | The VMs run Ubuntu LTS and Ansible manages the host and every VM | Accepted |
