@@ -31,3 +31,4 @@ A new decision that only adds to an older one (an exception, a new case) does no
 | [0003](0003-forgejo-as-the-forge.md) | Forgejo replaces GitLab as the forge, with its CI in the Runner VM | Accepted |
 | [0004](0004-ubuntu-vms-managed-by-ansible.md) | The VMs run Ubuntu LTS and Ansible manages the host and every VM | Accepted |
 | [0005](0005-doco-cd-in-each-vm.md) | Each VM deploys its own stacks with Doco-CD, from a branch that only CI moves | Accepted |
+| [0006](0006-secrets-in-a-private-repo.md) | Secrets live in a private repo that Ansible delivers to the VMs | Accepted |
