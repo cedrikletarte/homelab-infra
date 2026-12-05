@@ -1,7 +1,7 @@
 # The new server runs Proxmox VE, with Docker only inside one VM per role
 
 - **Date:** 2026-11-26
-- **Status:** Accepted
+- **Status:** Superseded by 0009
 
 ## Context
 

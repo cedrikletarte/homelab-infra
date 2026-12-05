@@ -26,7 +26,7 @@ A new decision that only adds to an older one (an exception, a new case) does no
 
 | ADR | Decision | Status |
 |---|---|---|
-| [0001](0001-proxmox-host-with-one-vm-per-role.md) | The new server runs Proxmox VE, with Docker only inside one VM per role | Accepted |
+| [0001](0001-proxmox-host-with-one-vm-per-role.md) | The new server runs Proxmox VE, with Docker only inside one VM per role | Superseded by 0009 |
 | [0002](0002-storage-layout.md) | The host boots from an NVMe mirror and keeps all data on one RAIDZ2 pool | Accepted |
 | [0003](0003-forgejo-as-the-forge.md) | Forgejo replaces GitLab as the forge, with its CI in the Runner VM | Accepted |
 | [0004](0004-ubuntu-vms-managed-by-ansible.md) | The VMs run Ubuntu LTS and Ansible manages the host and every VM | Accepted |
@@ -34,3 +34,4 @@ A new decision that only adds to an older one (an exception, a new case) does no
 | [0006](0006-secrets-in-a-private-repo.md) | Secrets live in a private repo that Ansible delivers to the VMs | Accepted |
 | [0007](0007-network-and-access.md) | The VMs share the LAN behind the Proxmox firewall, and the VPN runs on the host | Accepted |
 | [0008](0008-repo-layout-and-stack-conventions.md) | The stacks are grouped by VM, and each one is self-contained | Accepted |
+| [0009](0009-proxmox-host-starting-on-32-gb.md) | The new server runs Proxmox VE with one VM per role, and enters service on 32 GB | Accepted |
