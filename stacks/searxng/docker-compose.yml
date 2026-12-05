@@ -7,7 +7,7 @@ services:
   # Gluetun: VPN client so outbound engine requests don't expose the server's IP
   gluetun:
     container_name: searxng-gluetun
-    image: qmcgaw/gluetun:latest@sha256:6d21823e204e99adbb0aa811105504514d16150cc5299f443f191c28792fcf4b
+    image: qmcgaw/gluetun:latest@sha256:ebc2f52f2a7bd31fa48f37fb68be2bd56718280171e1a6b6393f1fb168afef5c
     cap_add:
       - NET_ADMIN
     devices:
