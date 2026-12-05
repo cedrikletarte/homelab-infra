@@ -1,10 +1,11 @@
 # New server: migration plan
 
-- **Status:** Draft
+- **Status:** In execution
 
 How the homelab moves from the Ubuntu install it runs today to the target described in
-[architecture.md](architecture.md). Each section is one phase, run in order; the Backup Host
-is set up outside the sequence. Inside a phase, the steps are numbered, **Done when** is the
+[architecture.md](architecture.md). Each section is one phase, run in order, except that
+phases 0 and 1 overlap: the triage only has to be finished before the freeze that ends phase 1.
+The Backup Host is set up outside the sequence. Inside a phase, the steps are numbered, **Done when** is the
 check that ends the phase, and **Rollback** says how to go back, where going back is still
 possible. Progress is tracked in the tickets of the execution effort, not here.
 

@@ -1,6 +1,6 @@
 # New server: target architecture
 
-- **Status:** Draft
+- **Status:** In execution
 
 What the new server looks like once the migration is done: what is configured, with
 which values. The reasons for a decision live in its ADR in `docs/adr/`; this file only
