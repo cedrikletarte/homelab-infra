@@ -85,14 +85,27 @@ dumps load as they are. Renovate updates resume in phase 3.
 
 Clears what belongs to no running service. The old install keeps running.
 
-1. Copy to the owner's personal computer (about 0.55 TB free needed): the tileserver data
+1. **Move the working clone** to the owner's personal computer, which is where the work on
+   this repo happens from then on:
+   - Copy the whole folder of the server's clone, not a new `git clone`: it carries the Issue
+     Tracker (`.beads/`) and the local `research/*` branches. The old stash is dropped.
+   - Make the issues repo: a git repo inside `.beads/` that tracks the tracker's export and
+     its configuration, with the `research/*` branches pushed into it. It stays on the
+     personal computer until the forge exists (phase 2).
+   - Copy Claude Code's memory of this project into the memory folder of the new path, and
+     its global settings and the `compare-prix` skill. The local settings of the clone and the
+     session transcripts are not kept.
+   - Once the copy is checked (same number of tickets), delete `.beads/` and that memory from
+     the server, so that only one tracker is ever written. The server's clone is then used
+     only by today's deployment, until the outage.
+2. Copy to the owner's personal computer (about 0.55 TB free needed): the tileserver data
    (340 GB), the CS2 project (136 GB), the building data (12 GB), the Minecraft folder of
    `<home>` (worlds, servers, mod packs), the plain files of `<home>`, and the development
    folders that are not git projects.
-2. Check every git project in the development folder of `<home>`: no unpushed commit, stash
+3. Check every git project in the development folder of `<home>`: no unpushed commit, stash
    or untracked file worth keeping remains. Only projects already on GitLab move to the
    forge.
-3. Delete from the server what step 1 copied, then, without a copy: the stale Immich copy of
+4. Delete from the server what step 2 copied, then, without a copy: the stale Immich copy of
    May 2026 (16 GB), the orphan Docker volumes (about 140 GB), `/opt` (JDK, Maven, old
    Bitwarden folder), the empty folders and the caches of `<home>`.
 
@@ -186,7 +199,7 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
 4. **Forge and Runner VMs:**
    - The temporary Forgejo's data copied as it is (same version) from the SSD 870.
    - The Forge VM's Doco-CD starts from the GitHub mirror, then reads Forgejo.
-   - The Secrets Repo is pushed to Forgejo.
+   - The Secrets Repo and the issues repo are pushed to Forgejo.
    - The runners start. CI variables, schedules, push mirrors (this repo and the projects
      mirrored today) and Discord notifications are recreated by hand.
    - The first pipeline on `main` creates `production`; Ansible then points every Doco-CD at
@@ -218,7 +231,9 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    receives the heartbeat. A test alert reaches each Discord channel.
 2. **Media VM:** `downloads` and `seerr`, with their configuration from the SSD 870.
 3. **Services VM:** Homarr (board from the SSD 870), SearXNG, FlareSolverr, and the portfolio
-   once the new CI has built its image into the registry.
+   once the new CI has built its image into the registry. Claude Code's SearXNG and
+   FlareSolverr addresses on the personal computer are pointed at them; until then the
+   `compare-prix` skill only works from a session on the old install.
 4. **Checks on the whole server:** a power cut test (NUT shuts the guests and the host down,
    the BIOS powers the server on again); a weekly vzdump, written to a `vzdump` folder on
    IronWolf #1 until the pool exists.

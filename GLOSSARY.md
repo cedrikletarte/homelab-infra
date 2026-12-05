@@ -97,5 +97,5 @@ _Avoid_: Vault (confused with Vaultwarden), private repo
 ### Tracking
 
 **Issue Tracker**:
-Where this repo's issues and planning maps live: a beads workspace (`.beads/`) kept beside a clone of the repo, never committed and never mirrored. Its tickets may therefore hold the private values this repo writes as placeholders.
+Where this repo's issues and planning maps live: a beads workspace (`.beads/`) kept beside the owner's working clone of the repo, never committed to this repo and never pushed to GitHub; its export is kept in its own private repo on the Forge. Its tickets may therefore hold the private values this repo writes as placeholders.
 _Avoid_: beads (the term names the role, not the tool)

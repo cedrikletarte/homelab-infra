@@ -188,7 +188,7 @@ rest of the LAN apart from the flows below.
 | Personal Data VM (Immich) | GPU VM | Immich machine learning |
 | GPU VM (Open WebUI) | Services VM | SearXNG |
 | Services VM (Homarr) | GPU VM, Media VM | Plex, qBittorrent, Prowlarr, Radarr, Sonarr |
-| `<claude-code-host-ip>` | Services VM | FlareSolverr |
+| Owner's personal computer | Services VM | FlareSolverr |
 | Hypervisor Host | Every VM | SSH for backup dumps |
 | Hypervisor Host | Backup Host | rest-server |
 
@@ -332,7 +332,10 @@ Forge and CI: [ADR 0003](../adr/0003-forgejo-as-the-forge.md). Deployment:
 [ADR 0008](../adr/0008-repo-layout-and-stack-conventions.md).
 
 - **Forgejo** (LTS line) in the Forge VM, one user, registration closed. It holds the 19
-  personal projects, this repo and the Secrets Repo.
+  personal projects, this repo, the Secrets Repo and the issues repo.
+- **Issues repo:** the Issue Tracker's export, a private repo kept inside the tracker's folder
+  in the owner's working clone, on the personal computer, and never pushed to GitHub. It is
+  pushed at the end of each working session, and its backup is Forgejo's.
 - **CI:** Forgejo Actions, with two runners in the Runner VM, installed by Ansible: one without
   Docker access for ordinary jobs, one with Docker access that only builds images.
 - **Path of a commit:** `main` → pipeline passes → CI moves `production` to that commit. Only
