@@ -11,7 +11,8 @@ possible. Progress is tracked in the tickets of the execution effort, not here.
 This file says what is done, not how: no commands, no Ansible code. VM, stack and dataset
 names are those of [architecture.md](architecture.md), and the reasons for a decision live
 in its ADR. While this file is `Draft` or `In execution`, it is corrected whenever reality
-contradicts it; it is `Archived` at the end of the stabilization, like architecture.md.
+contradicts it. It becomes `Archived` at the end of phase 5, later than architecture.md
+(end of the stabilization), because no code takes over the pool and OneDrive steps.
 
 Private values are placeholders, such as `<home>` for the owner's home folder on the old
 install. Their real values are in the Secrets Repo
@@ -228,8 +229,7 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    deleted from the repo.
 
 - **Done when:** every stack of architecture.md runs from `vms/`, the alerts reach Discord,
-  Renovate merges on its own, the old folders are gone. architecture.md and this file become
-  `Archived`.
+  Renovate merges on its own, the old folders are gone. architecture.md becomes `Archived`.
 
 ## 4. Pool
 
@@ -261,7 +261,7 @@ of the Media and Personal Data VMs only.
    the restore of phase 2 succeeded.
 
 - **Done when:** the OneDrive copy is complete and visible in Nextcloud, and the old OneDrive
-  backup is gone.
+  backup is gone. This file becomes `Archived`.
 
 ## Backup Host, outside the sequence
 
