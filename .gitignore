@@ -18,10 +18,6 @@ stacks-unused
 cloudflare
 legacy
 
-# -- Claude --
-CLAUDE.md
-GLOSSARY.md
-
 # -- CrowdSec --
 **/crowdsec/notifications/http.yaml
 

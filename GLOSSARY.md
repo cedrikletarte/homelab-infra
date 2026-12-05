@@ -1,0 +1,101 @@
+# Homelab Infrastructure
+
+This repo describes and orchestrates a self-hosted homelab: a small fleet of Docker-based services running on personal hardware, exposed selectively to the public internet and to a private LAN/VPN.
+
+## Language
+
+### Service layers
+
+**Platform Infrastructure**:
+The networking and security substrate every other service depends on: reverse proxy, public tunnel, intrusion prevention.
+_Avoid_: Core services, base stack
+
+**Community Stack**:
+A self-hosted service built from an official or community-maintained Docker image, orchestrated via its own `docker-compose.yml` with no build step. The default shape for any new service.
+_Avoid_: App, service (when the distinction from Custom App matters)
+
+**Custom App**:
+An application written by the owner, whose image is built by the CI of its own project. This repo only runs it.
+_Avoid_: Stack (a Custom App is not a Community Stack)
+
+### Hosts
+
+**Hypervisor Host**:
+The physical server. It runs the hypervisor, the storage pools, the guests and the few services that must not depend on a guest (VPN Server, backups, UPS shutdown, disk monitoring), never a Community Stack.
+_Avoid_: Server, node, host (alone)
+
+**Role VM**:
+A guest on the Hypervisor Host with its own Docker daemon, dedicated to one role (Platform, Monitoring, Forge, Runner, Media, Personal Data, GPU, Services). A workload gets its own Role VM only for a different trust level, a failure domain that must survive the others, hardware ownership, or its own lifecycle or backup policy.
+_Avoid_: Docker VM, app VM
+
+**Platform VM**:
+The Role VM that holds Platform Infrastructure.
+_Avoid_: Edge VM (Edge Rules already names the Cloudflare filtering)
+
+**GPU VM**:
+The one Role VM that owns the GPU; every workload that needs the GPU runs there.
+_Avoid_: Compute VM, Plex VM
+
+**Personal Data VM**:
+The Role VM that holds data that cannot be downloaded again (photos, files, passwords), under the strictest backup policy.
+_Avoid_: Storage VM, data VM
+
+**Experiment VM**:
+A throwaway guest for trying things without touching the Role VMs. It never gets the GPU.
+_Avoid_: Test VM, sandbox
+
+**Backup Host**:
+A separate physical machine on the LAN that holds the local copy of the critical data, written append-only by the Hypervisor Host and pruned only from the Backup Host itself. It runs no Community Stack and is powered off between backups.
+_Avoid_: Old server, backup server, NAS
+
+### Network & access
+
+**VPN Server**:
+The inbound WireGuard endpoint that grants direct remote access to the LAN. It does not depend on any Role VM.
+_Avoid_: WireGuard (the term names the role, not the tool)
+
+**Gluetun**:
+The outbound VPN role a Community Stack adopts when it needs its own traffic tunneled through a VPN provider, independent of the VPN Server. Each stack that needs it runs its own instance of the role.
+_Avoid_: VPN client, egress proxy
+
+**Public Access**:
+Reachability from the internet, through Platform Infrastructure's tunnel and reverse proxy, for services meant to be used from outside. Plex is the one exception, reached through a port opened on the router.
+_Avoid_: External access
+
+**Private Access**:
+Reachability only via the VPN Server or the LAN. The only access level permitted for administration and management interfaces.
+_Avoid_: Internal access, admin access
+
+**Edge Rules**:
+The Cloudflare WAF rules (geo-block, login rate limit) that filter Public Access before traffic reaches the tunnel. Configured in the Cloudflare dashboard.
+_Avoid_: Cloudflare firewall, WAF config
+
+### Data
+
+**Critical Data**:
+The data that cannot be downloaded or rebuilt and is therefore copied every night to both the Backup Host and an off-site provider. Media, the file share and copies of files whose original lives elsewhere are not part of it.
+_Avoid_: Important data, personal data
+
+**Dedicated Database**:
+The database instance that belongs to a single stack. No database is shared between stacks.
+_Avoid_: Local database, private database
+
+### Delivery
+
+**Forge**:
+The service that holds the git repositories and their merge requests, runs their CI and stores the images of the Custom Apps.
+_Avoid_: Git server, GitLab (the term names the role, not the tool)
+
+**Production Branch**:
+The branch holding only commits that passed CI, and the only one the Role VMs deploy from. Nobody pushes to it by hand.
+_Avoid_: Deploy branch, release branch
+
+**Secrets Repo**:
+The private repo that holds every secret and private value of the homelab, encrypted. Unlike this repo, it is never pushed to GitHub.
+_Avoid_: Vault (confused with Vaultwarden), private repo
+
+### Tracking
+
+**Issue Tracker**:
+Where this repo's issues and planning maps live: a beads workspace (`.beads/`) kept beside a clone of the repo, never committed and never mirrored. Its tickets may therefore hold the private values this repo writes as placeholders.
+_Avoid_: beads (the term names the role, not the tool)
