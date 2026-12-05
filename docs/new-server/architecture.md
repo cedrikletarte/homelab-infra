@@ -1,0 +1,469 @@
+# New server: target architecture
+
+- **Status:** Draft
+
+What the new server looks like once the migration is done: what is configured, with
+which values. The reasons for a decision live in its ADR in `docs/adr/`; this file only
+links to it. A decision without an ADR gets one sentence of reason when the value would
+surprise without it. How to get there is in [migration.md](migration.md).
+
+While this file is `Draft` or `In execution`, it is the reference for the values below,
+and it is corrected whenever reality contradicts it. Once it is `Archived`, at the end of
+the stabilization, the code is the source of truth: the Ansible inventory (VM sizes, ARC,
+datasets) and `vms/` (stacks).
+
+Private values (addresses, domain, user names, real paths, serial numbers) are written as
+placeholders such as `<platform-vm-ip>`. Their real values are in the Secrets Repo
+([ADR 0006](../adr/0006-secrets-in-a-private-repo.md)).
+
+## 1. Hardware
+
+### In place
+
+| Part | Model |
+|---|---|
+| CPU | AMD Ryzen 9 3900X (12 cores, 24 threads, no integrated GPU) |
+| Motherboard | ASUS ROG Crosshair VIII Hero WiFi (X570), 8 SATA ports |
+| Memory | 32 GB DDR4-3200 non-ECC, one 2 x 16 GB kit |
+| GPU | NVIDIA RTX 2080 Ti 11 GB |
+| NVMe | 2 x Samsung 9100 Pro 1 TB, on the onboard M.2 slots (PCIe 4.0) |
+| HDD | 4 x Seagate IronWolf 8 TB CMR (ST8000VN004 or equivalent) |
+| Case | Fractal Define 7 |
+| UPS | CyberPower GX1500U-FC, USB to the Hypervisor Host |
+| Router | Bell Hub 4000; the server is cabled to its 10 Gbps port (2.5 GbE link) |
+
+- **BIOS:** UEFI boot with CSM disabled. The IOMMU groups are dumped on the final BIOS
+  before the GPU passthrough is relied on, and again after every BIOS update
+  ([ADR 0009](../adr/0009-proxmox-host-starting-on-32-gb.md)).
+- **Power:** the server is on the UPS; the router and the switch are not. The BIOS powers
+  the server on when the power comes back.
+- **Not on the new server:** the Samsung 870 500 GB SATA SSD goes to the Backup Host
+  ([ADR 0002](../adr/0002-storage-layout.md)).
+
+### Planned purchases
+
+| Purchase | Trigger | Notes |
+|---|---|---|
+| 3 x IronWolf 8 TB CMR | Before the pool phase of the migration; buying time is free | Ideally from two sellers, for different batches. Burned in on arrival (long SMART test and a destructive write test), while the warranty can still be used. |
+| 64 GB in one matched kit (4 x 16 GB or 2 x 32 GB), replacing the current kit | Sustained memory-pressure alert, or a need for a bigger Experiment VM; not scheduled | [ADR 0009](../adr/0009-proxmox-host-starting-on-32-gb.md). The GPU VM then goes to 12 GB and the VM maximums are redone from the monitoring data. |
+
+Nothing else is bought: no disk for the Backup Host (it reuses the SATA SSD), no 2.5 GbE
+switch (the server uses the router's fast port).
+
+## 2. Hypervisor Host
+
+- **Proxmox VE 9.x** on bare metal, running only Proxmox, ZFS and guests
+  ([ADR 0009](../adr/0009-proxmox-host-starting-on-32-gb.md)).
+- **Install:** Proxmox's automated installer, with an answer file in this repo that holds
+  no secret and selects only the two NVMe drives
+  ([ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md)).
+- **Configuration:** Ansible, run from the owner's personal computer, never from the server
+  or from CI ([ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md)).
+- **ZFS ARC:** capped at 10% of the installed memory, set by Ansible so it follows a memory
+  upgrade (about 3.2 GiB on 32 GB).
+- **Swap:** none on the host. KSM stays enabled.
+- **Firewall:** the Proxmox firewall is enabled for the host and every guest, and refuses
+  every connection that section 4 does not list
+  ([ADR 0007](../adr/0007-network-and-access.md)).
+- **VPN Server:** WireGuard on the host, one pre-shared key per device, owner only, LAN
+  traffic only by default (full tunnel available per device)
+  ([ADR 0007](../adr/0007-network-and-access.md)).
+- **UPS:** NUT, with the UPS on USB. On battery, the host shuts the guests down and then
+  itself when the battery level reaches 50%. The threshold is a starting value, adjusted
+  once the runtime is measured.
+- **Also on the host:** the Samba LXC (section 5), the backup jobs (restic, sanoid, vzdump,
+  section 9) and the metric exporters (section 10), all installed by Ansible since the host
+  has no Docker.
+- **Updates:** started by hand about once a month, with one command and a notice to the
+  users. The same maintenance updates Doco-CD and the CI runners
+  ([ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md),
+  [ADR 0005](../adr/0005-doco-cd-in-each-vm.md)).
+
+## 3. Storage
+
+Layout and dataset properties: [ADR 0002](../adr/0002-storage-layout.md).
+
+### Pools
+
+| Pool | Disks | Layout | Holds |
+|---|---|---|---|
+| `rpool` | 2 x NVMe 1 TB, whole drives | ZFS RAID1, from the installer | Proxmox and every VM disk |
+| `hdd` | 4 x 8 TB | RAIDZ2 (about 14 TiB) | The datasets below |
+
+- `ashift=12` on both pools, `autotrim=on` on `rpool`.
+- Scrub: Proxmox's default monthly scrub of both pools.
+- No special vdev, L2ARC, SLOG or encryption at rest.
+
+### Datasets on `hdd`
+
+All datasets: `compression=lz4`, `atime=off`. Each one is created with its properties
+before any data is written.
+
+| Dataset | Holds | `recordsize` | Snapshots (sanoid) | Mounted in |
+|---|---|---|---|---|
+| `media` | Libraries and finished downloads | 1M | No | Media VM (read-write), GPU VM (read-only), Samba LXC (read-only) |
+| `media/incomplete` | Torrents in progress | 16K | No | Media VM (read-write) |
+| `immich` | Photo originals | 1M | Daily, kept 30 days | Personal Data VM |
+| `nextcloud` | Nextcloud user files | default | Daily, kept 30 days | Personal Data VM |
+| `samba` | The file share | default | Daily, kept 30 days | Samba LXC |
+| `vzdump` | Weekly VM backups | default | No | Host only |
+
+- `media/incomplete` is ADR 0002's `media-incomplete`, nested under `media` so that one
+  quota covers the whole media branch.
+- **Quota:** on `media`, set to keep about 15% of the pool free, raised at each expansion.
+- **Growth:** one disk at a time, by RAIDZ expansion.
+
+## 4. Network and access
+
+Network, firewall, reverse proxy, DNS and VPN: [ADR 0007](../adr/0007-network-and-access.md).
+
+### Addresses
+
+Every machine is on the LAN, with a fixed address set by Ansible. There is one Proxmox
+bridge, no VLAN and no second network.
+
+| Machine | Address |
+|---|---|
+| Hypervisor Host (Proxmox UI, SSH, WireGuard) | `<host-ip>` |
+| Platform VM | `<platform-vm-ip>`, the old server's address, so what points to it keeps working |
+| Other Role VMs | `<monitoring-vm-ip>`, `<forge-vm-ip>`, `<runner-vm-ip>`, `<media-vm-ip>`, `<personal-data-vm-ip>`, `<gpu-vm-ip>`, `<services-vm-ip>` |
+| Samba LXC | `<samba-ip>` |
+| Backup Host | `<backup-host-ip>` |
+
+### Ports open on the router
+
+| Port | To | For |
+|---|---|---|
+| `<wireguard-port>`/udp | Hypervisor Host | VPN Server |
+| 32400/tcp | GPU VM | Plex |
+
+Everything else that is public goes through the Cloudflare tunnel.
+
+### Public Access
+
+- **Tunnel:** cloudflared in the Platform VM, a remotely managed tunnel whose ingress rules
+  live in the Cloudflare dashboard. Every ingress rule points to Traefik's public entrypoint.
+- **Edge Rules:** geo-block and login rate limit in the Cloudflare dashboard, unchanged.
+- **Uploads:** Cloudflare refuses requests above 100 MB. Large files are sent through the
+  private names, at home or over the VPN.
+
+### Private Access
+
+- **Names:** `<service>.<private-zone>`, public DNS records at Cloudflare that point to
+  Traefik's LAN address. No local DNS server.
+- **The VPN name** `<vpn-name>` is kept up to date by cloudflare-ddns in the Platform VM.
+- **Administration by address:** the Proxmox UI and SSH to every machine stay reachable by
+  address, without the Platform VM or the Internet.
+
+### Traefik
+
+- One Traefik, in the Platform VM, with two entrypoints: `public`, reached only by
+  cloudflared, and `private`, on the LAN address.
+- One route file per service, in `vms/platform/traefik/routes/`, with addresses and the
+  domain in variables. No Docker labels, no Docker socket
+  ([ADR 0008](../adr/0008-repo-layout-and-stack-conventions.md)).
+- Certificates from Let's Encrypt through the Cloudflare DNS challenge, as today, since the
+  private names cannot be reached by an HTTP challenge.
+- CrowdSec reads Traefik's logs and blocks through its bouncer in Traefik.
+
+### Firewall flows
+
+Every flow not listed is refused. The Runner and Media VMs cannot open connections to the
+rest of the LAN apart from the flows below.
+
+| From | To | For |
+|---|---|---|
+| Owner's devices (LAN, VPN) | Every machine, Proxmox API | SSH, Ansible, Proxmox UI |
+| Internet | Hypervisor Host | WireGuard |
+| Internet, LAN, VPN | GPU VM | Plex |
+| LAN, VPN | Platform VM (Traefik `private`) | Private names |
+| LAN, VPN | Forge VM | SSH git |
+| LAN, VPN | Samba LXC | File share |
+| Platform VM (Traefik) | Each routed service | Routes |
+| Monitoring VM | Every VM, the host | Exporters, Doco-CD metrics, Dozzle agents |
+| Every VM with Doco-CD | Monitoring VM (Apprise) | Deployment notifications |
+| Every VM with Doco-CD | Forge VM | Reading the repo |
+| Runner VM, Services VM | Forge VM | Registry (push from Runner, pull from Services) |
+| Runner VM | Forge VM | Fetching jobs, pushing `production` |
+| Personal Data VM (Immich) | GPU VM | Immich machine learning |
+| GPU VM (Open WebUI) | Services VM | SearXNG |
+| Services VM (Homarr) | GPU VM, Media VM | Plex, qBittorrent, Prowlarr, Radarr, Sonarr |
+| `<claude-code-host-ip>` | Services VM | FlareSolverr |
+| Hypervisor Host | Every VM | SSH for backup dumps |
+| Hypervisor Host | Backup Host | rest-server |
+
+Nothing else reaches the Backup Host.
+
+## 5. VMs
+
+Topology and sizing rules: [ADR 0009](../adr/0009-proxmox-host-starting-on-32-gb.md).
+Guest OS and tooling: [ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md).
+
+| VM | RAM min / max (GiB) | vCPUs | System disk | Data disk | Host datasets (virtiofs) | GPU | Doco-CD |
+|---|---|---|---|---|---|---|---|
+| Platform | 1 / 2 | 2 | 20 GiB | 10 GiB | none | no | yes |
+| Monitoring | 1.5 / 3 | 2 | 20 GiB | 30 GiB | none | no | yes |
+| Forge | 1.5 / 3 | 2 | 20 GiB | 40 GiB | none | no | yes |
+| Runner | 2 / 4 | 6 | 60 GiB | none | none | no | no |
+| Media | 3 / 8 | 4 | 20 GiB | 40 GiB | `media`, `media/incomplete` (read-write) | no | yes |
+| Personal Data | 3 / 6 | 6 | 20 GiB | 50 GiB | `immich`, `nextcloud` | no | yes |
+| GPU | 8 (fixed) | 6 | 20 GiB | 80 GiB | `media` (read-only) | RTX 2080 Ti | yes |
+| Services | 1.5 / 3 | 2 | 20 GiB | 20 GiB | none | no | yes |
+| **Total** | **21.5 / 37** | | | | | | |
+
+- **Memory:** ballooning on every VM except the GPU VM, whose memory VFIO pins. The minimums
+  plus the host (about 2.5 GiB), the ARC (3.2 GiB) and the GPU VM fit in the 31.3 GiB the
+  host sees, with about 4 GiB to spare; only the maximums overcommit. Sizes change with a
+  reboot of the VM.
+- **vCPUs and disk sizes** are starting values: the CPU overcommit is harmless at the measured
+  load, and a disk grows with one setting (it cannot shrink). The Runner's system disk is
+  large because it holds the image build cache; the GPU VM's data disk holds the LLM and
+  Immich models.
+- **GPU VM:** the whole 2080 Ti is passed through (VFIO). The read-only `media` comes from a
+  read-only bind mount on the host, since virtiofs has no read-only option. If virtiofs and
+  the GPU passthrough do not work together in this VM, NFS from the host replaces virtiofs
+  there.
+- **Samba LXC:** not a VM: a container on the host with no Docker, 512 MiB,
+  sharing `samba` (read-write) and `media` (read-only, since the *arr own the library)
+  ([ADR 0009](../adr/0009-proxmox-host-starting-on-32-gb.md) allows LXC for this case).
+- **Experiment VM:** at most one at a time, ballooned with a 2 GiB minimum, stopped when not
+  in use, never the GPU, no Doco-CD.
+
+### Settings common to every VM
+
+- Ubuntu 26.04 LTS, from Ubuntu's cloud image and cloud-init, created and configured by
+  Ansible.
+- Two disks on `rpool`: a disposable system disk, and a data disk for Docker's data (none on
+  the Runner). Recreating a VM is one command that replaces the system disk and keeps the
+  previous one until the new one works.
+- zram swap sized at half of the VM's maximum memory.
+- QEMU guest agent, so that vzdump can freeze the filesystems.
+- Automatic updates at night, Docker and the NVIDIA driver included, with reboots one VM at a
+  time after the backups (section 9). Docker major versions and new NVIDIA driver branches are
+  started by hand.
+- `vms/common/`: node-exporter, cAdvisor and the Dozzle agent. Doco-CD deploys it on every VM
+  that has Doco-CD; Ansible starts it on the Runner VM.
+- One variables file per VM, written by Ansible outside the repo (section 8).
+
+## 6. Services
+
+Stack conventions: [ADR 0008](../adr/0008-repo-layout-and-stack-conventions.md). Every
+application is a stack in `vms/<vm>/<stack>/`, with its own Dedicated Database and cache.
+
+Data: **Critical** is copied every night (section 9); **media** is re-downloadable;
+**none** holds nothing that is not rebuilt or downloaded again.
+
+| VM | Stack | Contains | Access | Data |
+|---|---|---|---|---|
+| Platform | `traefik` | Traefik, route files | Private (dashboard) | none |
+| Platform | `crowdsec` | CrowdSec | none | none |
+| Platform | `cloudflared` | Cloudflare tunnel | none | none |
+| Platform | `cloudflare-ddns` | DDNS for the VPN name | none | none |
+| Monitoring | `prometheus` | Prometheus, alert rules | Private | none |
+| Monitoring | `grafana` | Grafana, provisioned dashboards and alerts | Private | none |
+| Monitoring | `apprise` | Notification relay for Doco-CD | none | none |
+| Monitoring | `dozzle` | Dozzle UI, actions disabled | Private | none |
+| Forge | `forgejo` | Forgejo LTS, SQLite, registry | Private (web, SSH git) | Critical |
+| Media | `downloads` | Gluetun, qBittorrent, Sonarr, Radarr, Lidarr, Prowlarr, Recyclarr, FlareSolverr | Private | media; configuration Critical |
+| Media | `seerr` | Seerr | Public (tunnel) | none |
+| Personal Data | `immich` | Immich server, Postgres, Redis | Public (tunnel) | Critical |
+| Personal Data | `nextcloud` | Nextcloud (official image), Postgres, Redis | Public (tunnel) | Critical |
+| Personal Data | `vaultwarden` | Vaultwarden | Public (tunnel) | Critical |
+| GPU | `plex` | Plex (Plex Pass) | Public (router port) | none (metadata rebuilt from media) |
+| GPU | `immich-ml` | Immich machine learning | none (reached by Immich) | none |
+| GPU | `llm` | Ollama, Open WebUI | Private | none |
+| GPU | `nvidia-gpu-exporter` | GPU metrics | none (reached by Prometheus) | none |
+| Services | `homarr` | Homarr | Private | none |
+| Services | `searxng` | SearXNG, its own Gluetun, Valkey, FlareSolverr | Private | none |
+| Services | `portfolio` | Portfolio (Custom App) | Public (tunnel) | none |
+| Services | `flaresolverr` | FlareSolverr for Claude Code | Private (one machine) | none |
+| Host | Samba LXC | Shares `samba` and `media` | Private | none (`samba` is not Critical, section 9) |
+
+### Notable settings
+
+- **Immich:** machine learning runs in the GPU VM with the `ViT-B-16-SigLIP__webli` search
+  model, chosen for French queries. Videos are converted by the CPU in the Personal Data VM;
+  only machine learning uses the GPU. Originals live in the `immich` dataset, the database
+  and thumbnails on the VM disk.
+- **Nextcloud:** the official image in an ordinary compose file, without the Docker socket.
+  Major versions are merged by hand, one at a time. Nextcloud Talk is not installed and port
+  3478 is never opened. A one-way copy of OneDrive (its originals stay on OneDrive) lives in a
+  separate location of the `nextcloud` dataset, excluded from the backups.
+- **Vaultwarden:** for people only, never a source of secrets for the infrastructure
+  ([ADR 0006](../adr/0006-secrets-in-a-private-repo.md)).
+- **Plex:** transcodes on the GPU (NVENC) and reads `media` read-only.
+- **Ollama:** default model `qwen3.5:9b`, one model in memory, unloaded after 5 minutes,
+  2 GB of VRAM always left free for Plex and Immich (`OLLAMA_GPU_OVERHEAD`); when VRAM is
+  short, the model spills to the CPU. Its API is not published: only Open WebUI, in the same
+  stack, reaches it. Models are downloaded again, not backed up. `nvidia-persistenced` runs
+  before the containers start. The GPU keeps its stock power limit (260 W).
+- **Open WebUI:** SQLite, started empty; web search through SearXNG.
+- **Gluetun** (in `downloads` and `searxng`): PIA over OpenVPN with port forwarding, handled
+  by Gluetun itself, so no watchdog or port script. If OpenVPN turns out too slow, these
+  stacks keep WireGuard and its repair script.
+- **Homarr:** the current board and its encryption key are kept; no Docker socket, so no
+  container widget.
+- **Dozzle:** the UI in the Monitoring VM reads the agent of every VM.
+- **Unhealthy containers:** restarted by Doco-CD (its default), databases included; no
+  autoheal.
+
+### Every stack
+
+- The stack is named after its folder; no `container_name`.
+- A healthcheck whenever the image allows one.
+- `cap_drop: ALL` and `no-new-privileges`, as today.
+- Images pinned to a version, updated by Renovate.
+- Named volumes created by Compose; large files in the host datasets, by absolute path.
+- One network per stack; between stacks, a published port opened by the firewall to the
+  machines that need it.
+
+### Removed
+
+GitLab (replaced by Forgejo), Portainer (replaced by Dozzle), Nextcloud AIO (replaced by the
+official image), n8n (each tool notifies Discord directly), Nextcloud Talk, Webmin, the
+shared Postgres, the WireGuard container (the VPN Server moves to the host), the
+smartctl-exporter container (the host's exporters replace it), and the bash scripts of
+`scripts/` (replaced by Doco-CD, restic, NUT, smartd and Grafana alerts).
+
+## 7. Delivery
+
+Forge and CI: [ADR 0003](../adr/0003-forgejo-as-the-forge.md). Deployment:
+[ADR 0005](../adr/0005-doco-cd-in-each-vm.md). Repo layout:
+[ADR 0008](../adr/0008-repo-layout-and-stack-conventions.md).
+
+- **Forgejo** (LTS line) in the Forge VM, one user, registration closed. It holds the 19
+  personal projects, this repo and the Secrets Repo.
+- **CI:** Forgejo Actions, with two runners in the Runner VM, installed by Ansible: one without
+  Docker access for ordinary jobs, one with Docker access that only builds images.
+- **Path of a commit:** `main` → pipeline passes → CI moves `production` to that commit. Only
+  CI moves `production`.
+- **Doco-CD** in every VM except Runner, at a pinned version updated by Ansible. Each instance
+  polls `production` about every 5 minutes, discovers the stacks in its own `vms/<vm>/` folder
+  and only redeploys the stacks whose files changed. Removing a stack from the repo deletes
+  nothing.
+- **Night window:** no deployment between 01:00 and 06:00. What was merged during the night is
+  deployed from 06:00.
+- **GitHub mirror:** Forgejo push-mirrors `main` and `production` of this repo to the public
+  GitHub repo. When Forgejo is down, an Ansible command switches every Doco-CD to the mirror.
+- **Renovate:** a scheduled CI job. Automerge only after the pipeline passes.
+- **Custom Apps:** each project's CI builds a versioned image into the Forgejo registry;
+  Renovate updates the version here, outside the night window. The `Dockerfile` lives in the
+  project it builds.
+- **CI checks** the Ansible files but never runs Ansible.
+- **Notifications:** deployment failures go to the alerts channel, successes to the activity
+  channel (section 10). A failure is fixed by a revert in git.
+
+## 8. Secrets
+
+[ADR 0006](../adr/0006-secrets-in-a-private-repo.md).
+
+- **Secrets Repo:** on Forgejo and on the owner's personal computer, never on GitHub,
+  encrypted with Ansible Vault. It holds every secret, every private value (addresses, domain,
+  real paths, Ansible inventory) and a copy of Ansible's SSH key.
+- **On each VM:** Ansible writes that VM's variables file, `<vm-env-file>`, and the
+  configuration files that cannot use variables. Doco-CD reads them by absolute path. The
+  repo holds a template without values in `vms/<vm>/.env.example`; variables are prefixed with
+  their stack's name.
+- **On the host:** the restic repository passwords, the rest-server credentials, the B2 key and
+  the SSH key used for the backup dumps.
+- **CI secrets:** entered by hand in Forgejo, with a copy in the Secrets Repo.
+- **Vault password and backup recovery keys:** on the personal computer, plus two copies that
+  survive the loss of the home. Their locations are known to the owner and not written here.
+
+## 9. Backups
+
+The Hypervisor Host drives every backup; no VM holds backup credentials.
+
+### Critical Data
+
+| Source | Captured as |
+|---|---|
+| Immich | Postgres dump from the Personal Data VM, plus the `immich` dataset |
+| Nextcloud | Postgres dump from the Personal Data VM, plus the `nextcloud` dataset without the OneDrive copy |
+| Vaultwarden | Its data, from the Personal Data VM |
+| Forgejo | `forgejo dump` from the Forge VM (repositories, database, configuration); the registry too, separately if the dump leaves it out |
+| *arr | Their configuration and databases, from the Media VM |
+| Proxmox | `/etc/pve` on the host |
+
+Not backed up: `media`, `samba`, the OneDrive copy in Nextcloud, and every stack marked
+**none** in section 6. A disaster loses the file share; RAIDZ2 and the snapshots protect it
+against everything else.
+
+### Nightly copies
+
+- **Tool:** restic, scheduled by resticprofile, its configuration in this repo. The host asks
+  each VM over SSH for its dumps, reads the datasets directly and sends everything to two
+  independent repositories:
+  - **Backup Host:** rest-server in append-only mode; pruning runs on the Backup Host with its
+    own key.
+  - **Backblaze B2, Toronto region,** through the S3 API, with a key that cannot hard-delete and
+    a lifecycle rule that keeps hidden files 30 days.
+- **Schedule:** from 02:00, after the Backup Host has woken up, then the VM updates and
+  reboots; done before 06:00.
+- **Retention:** 7 daily, 4 weekly, 12 monthly, on both repositories.
+- **Checks:** a weekly `restic check` of both repositories.
+
+### On the host
+
+- **vzdump:** weekly, every VM except the Runner, into the `vzdump` dataset, 2 versions kept.
+  It is there to rebuild quickly after a host reinstall, not as an off-site copy.
+- **sanoid:** daily snapshots of `immich`, `nextcloud` and `samba`, kept 30 days.
+
+### Restore tests
+
+A real restore of one application into an Experiment VM, twice a year.
+
+## 10. Monitoring
+
+- **Stack:** Prometheus and Grafana in the Monitoring VM. Alert rules are Grafana alerts
+  provisioned from this repo; no Alertmanager, no Loki. Logs are read in Dozzle.
+- **Exporters:** node-exporter and cAdvisor in every VM (`vms/common/`), nvidia_gpu_exporter in
+  the GPU VM, Doco-CD's own metrics. On the host, installed by Ansible: node-exporter, smartd
+  with its regular self-tests and a SMART exporter, the ZFS exporter (ZED events), the NUT
+  exporter.
+- **Discord, two channels:** `<alerts-channel>` (needs an action) and `<activity-channel>`
+  (deployments, updates). Grafana, CrowdSec, Forgejo and Doco-CD (through Apprise) write to
+  them directly. No "all is well" message.
+- **Night:** non-urgent alerts are held until 06:00; urgent ones (failed disk, power outage)
+  are sent at once. A VM that is not back by 06:00 raises an alert.
+- **healthchecks.io** (free plan): receives a heartbeat from an always-firing Grafana alert,
+  which tests the whole chain, and the result of each of the two nightly backups. It notifies
+  by Discord and by email when one is missing. Check names reveal nothing about the homelab.
+- **No status page.** Planned outages are announced in an existing conversation with the
+  users.
+- **Dashboards:** the "Homelab overview" dashboard is rebuilt without the table n8n used to
+  fill.
+
+### Alerts
+
+| Area | Alert |
+|---|---|
+| Memory | Pressure on the host or in a VM: PSI, or less than 10% available for 15 minutes. Sustained pressure triggers the move to 64 GB. |
+| ZFS | Pool health, resilver, pool fill, media quota |
+| Disks | SMART failures and failed self-tests |
+| UPS | On battery, low battery, NUT losing contact with the UPS |
+| GPU | GPU not visible in the GPU VM after a reboot |
+| Updates | Failed nightly update, reboot pending, VM not back, host updates pending |
+| Containers | Unhealthy for more than 15 minutes |
+| Deployment | A Doco-CD instance stopped, a failed deployment |
+| Backups | A night without a successful copy to either repository (healthchecks.io), failed weekly check, failed vzdump, failed sanoid run, Backup Host SSD fill |
+| Access | VPN Server down, certificates close to expiry |
+
+The Backup Host is off outside the backup window: it never raises an "offline" alert.
+
+## 11. Backup Host
+
+Defined in `GLOSSARY.md`; OS and tooling as the VMs
+([ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md)).
+
+- **Machine:** the old server, a Dell OptiPlex 790 (i5-2400, 16 GB), with the Samsung 870
+  500 GB SSD as its only disk.
+- **OS:** Ubuntu 26.04 LTS, configured by Ansible like the rest. No Docker, no Community Stack.
+- **Role:** the local copy of the Critical Data only, through rest-server in append-only mode,
+  pruned by the Backup Host itself with its own key and the same retention as B2.
+- **Power:** off between backups. It wakes itself every night by RTC alarm before 02:00 and
+  powers off once the backup is in and pruning is done. Wake on LAN is the fallback. It is not
+  on the UPS and runs no NUT client.
+- **Updates:** security updates while it is awake.
+- **Network:** reachable only from the Hypervisor Host and the owner (section 4).
+- **Not here:** the forge, the monitoring, a status page, the admin workstation.
