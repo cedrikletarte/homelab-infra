@@ -1,0 +1,280 @@
+# New server: migration plan
+
+- **Status:** Draft
+
+How the homelab moves from the Ubuntu install it runs today to the target described in
+[architecture.md](architecture.md). Each section is one phase, run in order; the Backup Host
+is set up outside the sequence. Inside a phase, the steps are numbered, **Done when** is the
+check that ends the phase, and **Rollback** says how to go back, where going back is still
+possible. Progress is tracked in the tickets of the execution effort, not here.
+
+This file says what is done, not how: no commands, no Ansible code. VM, stack and dataset
+names are those of [architecture.md](architecture.md), and the reasons for a decision live
+in its ADR. While this file is `Draft` or `In execution`, it is corrected whenever reality
+contradicts it; it is `Archived` at the end of the stabilization, like architecture.md.
+
+Private values are placeholders, such as `<home>` for the owner's home folder on the old
+install. Their real values are in the Secrets Repo
+([ADR 0006](../adr/0006-secrets-in-a-private-repo.md)).
+
+Dates, a maximum length for the outage and the notices to the users are the owner's call
+and are not planned here.
+
+## Starting point
+
+- The production runs on the new hardware, from the old Ubuntu 24.04 install: system and
+  Docker volumes on the Samsung 870 SATA SSD (LVM, ext4), files on IronWolf #1 (ext4,
+  4.5 TB used, 4.0 TB of it media). Legacy BIOS boot.
+- The two NVMe drives are not mounted yet. The three other IronWolf disks are not bought.
+- The old Dell has no disk and is out of service.
+
+## Old to new
+
+Where each piece of today's production goes, and where its data comes from. Sizes are the
+inventory of 2026-11-26. The sources are:
+
+- **In place:** stays on IronWolf #1, moved by a rename into the folder of its future
+  dataset (phase 2), then copied into the pool (phase 4).
+- **B2 restore:** restored from the one-off restic snapshot sent to Backblaze B2 at the start
+  of the outage (phase 2). This is the first restore test.
+- **SSD 870:** copied from the old install's SSD, mounted read-only on the host.
+- **Empty:** starts without data; its configuration is in the repo or the Secrets Repo.
+
+| Today (compose project: service) | New (VM: stack) | Data source | Size |
+|---|---|---|---|
+| `network`: traefik | Platform: `traefik` | Empty; certificates issued again | - |
+| `network`: crowdsec | Platform: `crowdsec` | Empty; new bouncer key | - |
+| `network`: cloudflared | Platform: `cloudflared` | Empty; same tunnel, ingress rules recreated in the dashboard | - |
+| `network`: cloudflare-ddns | Platform: `cloudflare-ddns` | Empty | - |
+| `network`: wireguard | Hypervisor Host: VPN Server | Empty; new keys and pre-shared keys | - |
+| `database`: postgres | Removed; each stack has its Dedicated Database | Not migrated (databases of n8n and of the alerts table) | 99 MB |
+| `gitlab`: gitlab | Forge: `forgejo` | SSD 870: the temporary Forgejo, itself imported from GitLab (phase 1) | GitLab: 7.4 GB data |
+| `gitlab`: gitlab-runner | Runner VM, two runners installed by Ansible | Empty | - |
+| `immich`: server, redis | Personal Data: `immich` | Photo originals in place; thumbnails and converted videos copied from IronWolf #1 to the VM disk | 15 GB + 0.9 GB |
+| `immich`: postgres (14) | Personal Data: `immich` (Immich's newer Postgres) | B2 restore of the native dump | 153 MB database |
+| `immich`: machine_learning | GPU: `immich-ml` | Empty; new search model downloaded | - |
+| `management`: vaultwarden | Personal Data: `vaultwarden` | B2 restore | 5 MB |
+| `management`: homarr | Services: `homarr` | SSD 870; encryption key from the Secrets Repo | small, not measured |
+| `management`: n8n | Removed | Workflows exported in phase 1, then not migrated | 7 MB + 30 MB database |
+| `management`: portainer | Monitoring: `dozzle` (replaced) | Empty | - |
+| `monitoring`: prometheus | Monitoring: `prometheus` | Empty; the old metrics are not kept | 1.1 GB today |
+| `monitoring`: grafana | Monitoring: `grafana` | Empty; dashboards and alerts provisioned from the repo | - |
+| `monitoring`: node-exporter, cadvisor | `vms/common/` in every VM | Empty | - |
+| `monitoring`: smartctl-exporter | Hypervisor Host exporters | Empty | - |
+| `monitoring`: nvidia_gpu_exporter | GPU: `nvidia-gpu-exporter` | Empty | - |
+| `multimedia`: plex | GPU: `plex` | SSD 870 (metadata and watch history) | 1.6 GB |
+| `multimedia`: gluetun, qbittorrent, sonarr, radarr, lidarr, prowlarr, recyclarr, flaresolverr | Media: `downloads` | SSD 870 (configuration and databases) | about 0.9 GB with Seerr |
+| `multimedia`: seerr | Media: `seerr` | SSD 870 | included above |
+| None (today's FlareSolverr also serves Claude Code) | Services: `flaresolverr` | Empty | - |
+| Media library (`media` on IronWolf #1) | `media` and `media/incomplete` | In place | 4.0 TB |
+| `searxng`: core, gluetun, valkey, flaresolverr | Services: `searxng` | Empty | - |
+| `llm`: ollama, open-webui | GPU: `llm` | Empty; models downloaded again | - |
+| `nextcloud`: AIO mastercontainer and `nextcloud-aio` | Personal Data: `nextcloud` (official image) | User files in place; database from the B2 restore of the AIO dump; the AIO application folder is not migrated | 313 MB files, 123 MB database |
+| `nextcloud-aio`: talk | Removed | Not migrated | - |
+| `opt`: portfolio-app | Services: `portfolio` | Empty; image built again by the new CI into the Forgejo registry | - |
+| Host: Samba | Samba LXC, `samba` dataset | Empty; the owner copies back what they want, outside this plan | - |
+| Host: Webmin | Removed | - | - |
+| Host: crons of `scripts/` | Doco-CD, restic, NUT, smartd, Grafana alerts | - | - |
+| `tileserver-gl` (stopped) | Removed in phase 0 | Copied to the personal computer | 340 GB |
+
+Every application comes back on the version it ran on the old install, so that its data and
+dumps load as they are. Renovate updates resume in phase 3.
+
+## 0. Triage
+
+Clears what belongs to no running service. The old install keeps running.
+
+1. Copy to the owner's personal computer (about 0.55 TB free needed): the tileserver data
+   (340 GB), the CS2 project (136 GB), the building data (12 GB), the Minecraft folder of
+   `<home>` (worlds, servers, mod packs), the plain files of `<home>`, and the development
+   folders that are not git projects.
+2. Check every git project in the development folder of `<home>`: no unpushed commit, stash
+   or untracked file worth keeping remains. Only projects already on GitLab move to the
+   forge.
+3. Delete from the server what step 1 copied, then, without a copy: the stale Immich copy of
+   May 2026 (16 GB), the orphan Docker volumes (about 140 GB), `/opt` (JDK, Maven, old
+   Bitwarden folder), the empty folders and the caches of `<home>`.
+
+- **Done when:** the copies are checked on the personal computer (same file count and size),
+  then deleted from the server, and every running service still works.
+- **Rollback:** none after a deletion; nothing is deleted before its copy is checked.
+
+## 1. Preparation
+
+Everything that can be done while the old install keeps serving, so that the outage lasts
+days, not weeks. On the old install, only reads and exports: every configuration change
+(Immich videos on the CPU, search model, PIA over OpenVPN, NUT) is made in the new stacks
+only.
+
+1. **Playbooks**, developed against a nested Proxmox on the personal computer, with the
+   Proxmox answer file. They build the whole of architecture.md: the host (ARC at 10% of the
+   installed memory, no swap, firewall, VPN Server, NUT, exporters, restic and resticprofile,
+   sanoid, vzdump, Samba LXC), the VMs (ballooning minimums and maximums, zram, guest agent,
+   Doco-CD, variables files) and the Backup Host.
+2. **Repo:** the stacks of `vms/` next to the old folders
+   ([ADR 0008](../adr/0008-repo-layout-and-stack-conventions.md)), the Traefik route files,
+   the Grafana alerts (memory pressure included), the resticprofile configuration, the
+   Forgejo Actions workflows (written now, run in phase 2), `renovate.json` and CI adapted to
+   `vms/`. The portfolio's `Dockerfile` moves into its own project. The old deployment keeps
+   ignoring `vms/`.
+3. **Secrets Repo**, on the personal computer for now: every secret that is easy to replace is
+   generated again; the keys that encrypt existing data are copied (Homarr's); WireGuard keys
+   and one pre-shared key per device are generated. The vault password and the recovery keys
+   get their copies outside the home.
+4. **Accounts:** a Backblaze B2 bucket in Toronto with a key that cannot hard-delete and the
+   30-day lifecycle rule, a healthchecks.io account, the two Discord channels.
+5. **Exports and measurements:**
+   - n8n workflows exported (webhook addresses removed).
+   - PIA over OpenVPN measured in a temporary Gluetun. If it is too slow, the `downloads`
+     and `searxng` stacks keep WireGuard and its repair script (architecture.md, section 6).
+   - The Cloudflare tunnel's ingress rules and the router's port forwards written down, to
+     put them back on a rollback.
+6. **Rehearsal**, one evening on the real hardware:
+   - Photograph the BIOS settings. Mount the two NVMe drives; unplug the SSD 870 and
+     IronWolf #1.
+   - Final BIOS settings: UEFI, CSM disabled. Install Proxmox from the answer file.
+   - Dump the IOMMU groups. Pass the GPU through to a test VM that also mounts a dataset by
+     virtiofs: both together, first.
+   - Cable the server to the router's 10 Gbps port and check the 2.5 GbE link.
+   - At the end: BIOS back to CSM and legacy boot, disks plugged back, the old Ubuntu boots
+     unchanged. Proxmox stays installed on the NVMe drives.
+   - A second evening only if something failed.
+7. **Last step, 1 to 3 days before the outage:**
+   - A full GitLab backup, kept off the server with its secrets file: the way back of
+     [ADR 0003](../adr/0003-forgejo-as-the-forge.md). It restores only on the same version and
+     edition.
+   - The 19 projects imported with their issues and merge requests into a temporary Forgejo:
+     a container on the old install, outside the repo, at the version the Forge VM will run.
+   - GitLab stopped.
+   - **The freeze starts:** no CI, no Renovate, no deployment. Pushes go to the temporary
+     Forgejo; an emergency is fixed by hand.
+
+- **Done when:** the playbooks build the whole server from nothing in the nested Proxmox; the
+  rehearsal passed (IOMMU, GPU and virtiofs together, link speed); the old install runs as
+  before; the temporary Forgejo holds the 19 projects with their issues and merge requests;
+  the GitLab backup is off the server.
+- **Rollback:** before the outage, start GitLab again; the temporary Forgejo is dropped.
+
+## 2. The outage
+
+One continuous outage, from Ubuntu's shutdown to the reopening. Vaultwarden works only from
+the clients' offline cache.
+
+The data a stack needs is in place before Doco-CD first deploys that stack. Until the forge
+is back, the Doco-CD instances read `main` from the GitHub mirror; the mirror's `main` is
+brought up to date by hand before the shutdown, since GitLab no longer mirrors it.
+
+1. **Start:**
+   - Stop every service. Take the native dumps (Immich and Nextcloud databases, Vaultwarden,
+     the temporary Forgejo).
+   - One restic snapshot of the Critical Data to B2 (about 26 GB).
+   - Shut Ubuntu down.
+2. **Host:**
+   - BIOS in UEFI with CSM disabled; boot the Proxmox installed at the rehearsal. Ansible
+     configures the host.
+   - IronWolf #1 stays in ext4, mounted by the host. Its folders are renamed into the
+     folders of the future datasets (`media`, `media/incomplete`, `immich`, `nextcloud`,
+     `samba`), on the same filesystem, from a written list that also allows undoing them. The
+     old Immich database folder belongs to no dataset: it stays aside and is not copied.
+   - The SSD 870 stays plugged in; its LVM is mounted read-only by the host.
+   - Network, firewall, VPN Server with the new keys, NUT with the UPS on USB.
+   - Router: the WireGuard port forwarded to the host, 32400 to the GPU VM.
+3. **Platform VM,** on the old server's address: Traefik, cloudflared (ingress rules
+   recreated by hand, every rule to Traefik's `public` entrypoint), CrowdSec with a new bouncer
+   key, cloudflare-ddns. The Cloudflare DNS records of the private names.
+4. **Forge and Runner VMs:**
+   - The temporary Forgejo's data copied as it is (same version) from the SSD 870.
+   - The Forge VM's Doco-CD starts from the GitHub mirror, then reads Forgejo.
+   - The Secrets Repo is pushed to Forgejo.
+   - The runners start. CI variables, schedules, push mirrors (this repo and the projects
+     mirrored today) and Discord notifications are recreated by hand.
+   - The first pipeline on `main` creates `production`; Ansible then points every Doco-CD at
+     Forgejo's `production`.
+   - The freeze ends for CI; Renovate stays off.
+5. **Personal Data VM:**
+   - Restore the databases and Vaultwarden from the B2 snapshot.
+   - Immich: its database moves from Postgres 14 to the Postgres of the new stack; videos are
+     converted by the CPU.
+   - Nextcloud: from AIO to the official image, on the AIO's major version, with the user
+     files in place and the database from the AIO dump.
+   - The nightly backups to B2 start, with their healthchecks.io check.
+6. **GPU VM:** Plex with its metadata from the SSD 870; Immich machine learning with the new
+   search model, then Smart Search run again on every photo; Ollama and Open WebUI empty, the
+   default model downloaded.
+7. **Reopening:** the owner checks the photos and their search, Vaultwarden and Nextcloud from
+   a user's device, then decides to reopen. **The reopening is the point of no return.**
+
+- **Done when:** the services of the Platform, Forge, Runner, Personal Data and GPU VMs work
+  for the users, and a nightly backup to B2 succeeded.
+- **Rollback, until the reopening:** undo the renames from the written list, put the router's
+  port forwards and the Cloudflare ingress rules back as written down, shut the host down, BIOS
+  back to CSM and legacy boot, boot the old Ubuntu from the SSD 870. It comes back as it was
+  during the freeze. After the reopening, problems are fixed forward.
+
+## 3. Stabilization
+
+1. **Monitoring VM:** Prometheus, Grafana with its alerts, Apprise, Dozzle; healthchecks.io
+   receives the heartbeat. A test alert reaches each Discord channel.
+2. **Media VM:** `downloads` and `seerr`, with their configuration from the SSD 870.
+3. **Services VM:** Homarr (board from the SSD 870), SearXNG, FlareSolverr, and the portfolio
+   once the new CI has built its image into the registry.
+4. **Checks on the whole server:** a power cut test (NUT shuts the guests and the host down,
+   the BIOS powers the server on again); a weekly vzdump, written to a `vzdump` folder on
+   IronWolf #1 until the pool exists.
+5. **Renovate:** branch automerge checked on Forgejo (it waits for the pipeline) before
+   Renovate is turned back on. Updates of the applications resume.
+6. **Clean-up:** once every stack of `vms/` runs, the old folders (`stacks/`,
+   `stacks-unused/`, `infrastructure/`, `dockerfiles/`, `deployments/`, `scripts/`) are
+   deleted from the repo.
+
+- **Done when:** every stack of architecture.md runs from `vms/`, the alerts reach Discord,
+  Renovate merges on its own, the old folders are gone. architecture.md and this file become
+  `Archived`.
+
+## 4. Pool
+
+Triggers, all three: the services are stable on Proxmox, a restore succeeded (the one of
+phase 2 counts), and the three new IronWolf disks are bought and burned in. Planned outage
+of the Media and Personal Data VMs only.
+
+1. Create the `hdd` RAIDZ2 degraded: the three new disks plus a sparse file of the exact size
+   of IronWolf #1, taken offline at once.
+2. Create the datasets with their properties (architecture.md, section 3).
+3. Copy each folder of IronWolf #1 into its dataset: a first pass with everything running,
+   then a final pass with the Media and Personal Data VMs stopped. The `vzdump` folder too.
+4. Point the virtiofs sources and the Samba LXC at the datasets; start the two VMs again and
+   restart the GPU VM and the Samba LXC on the new sources.
+5. Wipe IronWolf #1, then replace the sparse file with it in the pool. Only one more disk
+   failure is tolerated until the resilver ends (a few hours).
+6. The media quota, the sanoid snapshots and the `hdd` alerts start.
+
+- **Done when:** the resilver is done, the pool is healthy with four disks, the services read
+  and write the datasets, and sanoid took its first snapshots.
+- **Rollback:** until IronWolf #1 is wiped, point the virtiofs sources back at its folders.
+  After that, none: the B2 copy covers the Critical Data, the media is downloaded again.
+
+## 5. After the pool
+
+1. The one-way copy of OneDrive (about 800 GB) into its own location of the `nextcloud`
+   dataset, excluded from the backups. It waits for the pool so it is not copied twice.
+2. `Server Backup Encrypted` is deleted from OneDrive once 30 nights in a row reached B2 and
+   the restore of phase 2 succeeded.
+
+- **Done when:** the OneDrive copy is complete and visible in Nextcloud, and the old OneDrive
+  backup is gone.
+
+## Backup Host, outside the sequence
+
+At a time the owner picks, once the SSD 870 is free: no longer needed for the rollback (after
+the reopening) nor as a read-only source (after phase 3). Until then, the nightly backups go
+to B2 only.
+
+1. Unmount the SSD 870 and take it out of the server. Wipe it.
+2. Put it in the Dell as its only disk. Install Ubuntu 26.04; Ansible configures the rest:
+   rest-server in append-only mode, its own pruning key, the firewall, the RTC wake before
+   02:00 and Wake on LAN as the fallback.
+3. Add the Backup Host to the nightly backups and its check to healthchecks.io.
+
+- **Done when:** a night sent the Critical Data to both repositories, and the Backup Host woke
+  itself, pruned and powered itself off.
+- **Rollback:** take the Backup Host out of the nightly backups; B2 alone keeps them going.
