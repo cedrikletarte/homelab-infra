@@ -72,7 +72,7 @@ inventory of 2026-11-26. The sources are:
 | Media library (`media` on IronWolf #1) | `media` and `media/incomplete` | In place | 4.0 TB |
 | `searxng`: core, gluetun, valkey, flaresolverr | Services: `searxng` | Empty | - |
 | `llm`: ollama, open-webui | GPU: `llm` | Empty; models downloaded again | - |
-| `nextcloud`: AIO mastercontainer and `nextcloud-aio` | Personal Data: `nextcloud` (official image) | User files in place; database from the B2 restore of the AIO dump; the AIO application folder is not migrated | 313 MB files, 123 MB database |
+| `nextcloud`: AIO mastercontainer and `nextcloud-aio` | Personal Data: `nextcloud` (official image) | User files in place; database from the B2 restore of the AIO dump; `secret`, `passwordsalt` and `instanceid` of the AIO `config.php` from the Secrets Repo (`secret` encrypts the TOTP secrets and app passwords); the AIO application folder is not migrated | 313 MB files, 123 MB database |
 | `nextcloud-aio`: talk | Removed | Not migrated | - |
 | `opt`: portfolio-app | Services: `portfolio` | Empty; image built again by the new CI into the Forgejo registry | - |
 | Host: Samba | Samba LXC, `samba` dataset | Empty; the owner copies back what they want, outside this plan | - |
@@ -154,9 +154,9 @@ only.
    the nested Proxmox is rebuilt from nothing and every stack deployed again, without touching
    the code.
 3. **Secrets Repo**, on the personal computer for now: every secret that is easy to replace is
-   generated again; the keys that encrypt existing data are copied (Homarr's); WireGuard keys
-   and one pre-shared key per device are generated. The vault password and the recovery keys
-   get their copies outside the home.
+   generated again; the keys that encrypt existing data are copied (Homarr's, and Nextcloud's
+   `secret`); WireGuard keys and one pre-shared key per device are generated. The vault password
+   and the recovery keys get their copies outside the home.
 4. **Accounts:** a Backblaze B2 bucket in Toronto with a key that cannot hard-delete and the
    30-day lifecycle rule, a healthchecks.io account, the two Discord channels.
 5. **Exports and measurements:**
