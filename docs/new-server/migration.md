@@ -134,7 +134,9 @@ only.
    nested Proxmox is a Hyper-V VM rebuilt from the answer file by a script; it gets its own
    inventory, with smaller VMs, no GPU passthrough, dummy secrets, and nothing that reaches a
    real outside service (tunnel, DDNS, B2, healthchecks.io, Discord): restic writes to a
-   local repository there.
+   local repository there, and the `cloudflared` and `cloudflare-ddns` stacks are not deployed.
+   Its Doco-CD instances read `main` from the working clone, served read-only from the personal
+   computer, so a local commit is enough to deploy there.
    The code lives in `ansible/` (playbooks, roles, the `prod` and `lab` inventories without
    private values; the old install's roles are renamed `ansible-ubuntu/`), `proxmox/` (answer
    file and ISO preparation) and `lab/` (the Hyper-V script). The private part of each
@@ -144,7 +146,13 @@ only.
    the Grafana alerts (memory pressure included), the resticprofile configuration, the
    Forgejo Actions workflows (written now, run in phase 2), `renovate.json` and CI adapted to
    `vms/`. The portfolio's `Dockerfile` moves into its own project. The old deployment keeps
-   ignoring `vms/`.
+   ignoring `vms/`. Each stack is deployed by Doco-CD in the nested Proxmox, one VM at a time,
+   with synthetic data; only what needs an outside service is left unchecked there. Step 2.4 is
+   played there too (the repo pushed to a Forgejo, `production` created by the workflow, the
+   Doco-CD instances switched to it). The Immich and Nextcloud database migrations of step 2.5
+   are rehearsed there with real database dumps, read from the old install, then deleted. Last,
+   the nested Proxmox is rebuilt from nothing and every stack deployed again, without touching
+   the code.
 3. **Secrets Repo**, on the personal computer for now: every secret that is easy to replace is
    generated again; the keys that encrypt existing data are copied (Homarr's); WireGuard keys
    and one pre-shared key per device are generated. The vault password and the recovery keys
@@ -177,9 +185,9 @@ only.
    - **The freeze starts:** no CI, no Renovate, no deployment. Pushes go to the temporary
      Forgejo; an emergency is fixed by hand.
 
-- **Done when:** the playbooks build the whole server from nothing in the nested Proxmox; the
-  rehearsal passed (IOMMU, GPU and virtiofs together, link speed); the old install runs as
-  before; the temporary Forgejo holds the 19 projects with their issues and merge requests;
+- **Done when:** the playbooks build the whole server from nothing in the nested Proxmox and
+  Doco-CD deploys every stack of `vms/` there; the rehearsal passed (IOMMU, GPU and virtiofs
+  together, link speed); the old install runs as before; the temporary Forgejo holds the 19 projects with their issues and merge requests;
   the GitLab backup is off the server.
 - **Rollback:** before the outage, start GitLab again; the temporary Forgejo is dropped.
 
