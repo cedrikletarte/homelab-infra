@@ -1,0 +1,10 @@
+---
+# Also used by recreate-vm.yml.
+- name: Ubuntu cloud image
+  ansible.builtin.get_url:
+    url: "{{ pve_vm_image_url }}"
+    checksum: "{{ pve_vm_image_checksum }}"
+    dest: "{{ pve_vm_image }}"
+    owner: root
+    group: root
+    mode: "0644"

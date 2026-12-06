@@ -1,0 +1,40 @@
+---
+# The Role VMs of vm_table (group_vars/all/vms.yml), created on the host from Ubuntu's cloud
+# image and configured by cloud-init for the first boot (ADR 0004); the vms_* roles take over.
+
+# Ubuntu 26.04 LTS, a dated release build (kept online by Ubuntu), so a run does not change with
+# each new daily image. Updated by hand: a new build only reaches new or recreated VMs.
+pve_vm_image_url: https://cloud-images.ubuntu.com/releases/resolute/release-20261129/ubuntu-26.04-server-cloudimg-amd64.img
+pve_vm_image_checksum: sha256:28e6cfe70a195c262710462f8047639f7948b48adcb4a3f1417fe1a53850ab6d
+# In the import folder of the `local` storage, which Proxmox imports disks from.
+pve_vm_image: /var/lib/vz/import/ubuntu-26.04-server-cloudimg-amd64-release-20261129.qcow2
+
+pve_vm_storage: local-zfs
+pve_vm_bridge: vmbr0
+
+# Folders shared by virtiofs, by name (vm_table's datasets): each one becomes a Proxmox directory
+# mapping of the same name, and `<name>-ro` for a read-only share, which reads a read-only bind
+# mount of the folder (virtiofs has no read-only option). Set by each inventory.
+vm_dataset_paths: {}
+pve_vm_readonly_dir: /srv/virtiofs-ro
+# The lab creates the folders. On the real server they are IronWolf #1's (later the hdd
+# pool's), and a missing one stops the run instead of sharing an empty folder of the system disk.
+pve_vm_create_dataset_paths: false
+
+# The PCI mapping of the GPU (Datacenter > Resource Mappings), created at the rehearsal from the
+# IOMMU groups.
+pve_vm_gpu_mapping: gpu
+
+# The public key cloud-init gives to vm_admin_user: Ansible's.
+pve_vm_ssh_public_key: "{{ lookup('ansible.builtin.file', '~/.ssh/id_ed25519_ansible.pub') }}"
+
+# The Proxmox API, for the community.proxmox modules. They run on the personal computer: they
+# need proxmoxer 2.3, newer than Debian's (ansible/README.md, setup).
+pve_vm_api:
+  api_host: "{{ ansible_host }}"
+  api_user: root@pam
+  api_password: "{{ proxmox_root_password }}"
+  validate_certs: false
+  # Seconds for one API call: the host answers slowly while it imports a disk.
+  api_timeout: 60
+  node: "{{ ansible_facts.hostname }}"

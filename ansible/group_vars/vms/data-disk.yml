@@ -1,0 +1,5 @@
+---
+# The data disk of a Role VM (vm_table's data_disk), mounted by ubuntu_base. It holds Docker's
+# and containerd's data (docker role): with Docker's containerd image store, the images and the
+# containers' layers are containerd's, so both must survive recreate-vm.yml.
+vm_data_dir: /var/lib/docker-data

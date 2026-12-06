@@ -1,0 +1,127 @@
+---
+- name: Every VM has an address
+  ansible.builtin.assert:
+    that: vm_table.keys() | difference(vm_ips.keys()) | length == 0
+    fail_msg: "No address in vm_ips (Secrets Repo) for {{ vm_table.keys() | difference(vm_ips.keys()) | join(', ') }}."
+    quiet: true
+
+- name: Ubuntu cloud image
+  ansible.builtin.include_tasks: image.yml
+
+# --- Shared folders (virtiofs) -------------------------------------------------------------
+
+- name: Shared folders in use
+  ansible.builtin.set_fact:
+    pve_vm_datasets: "{{ vm_table.values() | map(attribute='datasets') | flatten | unique }}"
+
+- name: Every shared folder has a path
+  ansible.builtin.assert:
+    that: pve_vm_datasets | map(attribute='name') | difference(vm_dataset_paths.keys()) | length == 0
+    fail_msg: >-
+      No path in vm_dataset_paths for
+      {{ pve_vm_datasets | map(attribute='name') | difference(vm_dataset_paths.keys()) | join(', ') }}.
+    quiet: true
+
+- name: Create the shared folders (lab)
+  ansible.builtin.file:
+    path: "{{ vm_dataset_paths[item] }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: "{{ pve_vm_datasets | map(attribute='name') | unique }}"
+  when: pve_vm_create_dataset_paths | bool
+
+- name: Look for the shared folders
+  ansible.builtin.stat:
+    path: "{{ vm_dataset_paths[item] }}"
+  loop: "{{ pve_vm_datasets | map(attribute='name') | unique }}"
+  register: pve_vm_dataset_stat
+
+- name: The shared folders exist
+  ansible.builtin.assert:
+    that: item.stat.isdir | default(false)
+    fail_msg: "{{ vm_dataset_paths[item.item] }} ({{ item.item }}) is missing: mount its disk first."
+    quiet: true
+  loop: "{{ pve_vm_dataset_stat.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Read-only bind mounts for the read-only shares
+  ansible.posix.mount:
+    src: "{{ vm_dataset_paths[item.name] }}"
+    path: "{{ pve_vm_readonly_dir }}/{{ item.name }}"
+    fstype: none
+    opts: bind,ro
+    state: mounted
+  loop: "{{ pve_vm_datasets | selectattr('readonly') }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Read the directory mappings
+  ansible.builtin.command:
+    argv: [pvesh, get, /cluster/mapping/dir, --output-format, json]
+  register: pve_vm_dir_mappings
+  changed_when: false
+  check_mode: false
+
+- name: Directory mappings, one per share
+  ansible.builtin.command:
+    argv: >-
+      {{ ['pvesh', 'set' if item.id in pve_vm_mapping_paths else 'create',
+          '/cluster/mapping/dir' ~ ('/' ~ item.id if item.id in pve_vm_mapping_paths else '')]
+         + ([] if item.id in pve_vm_mapping_paths else ['--id', item.id])
+         + ['--map', 'node=' ~ ansible_facts.hostname ~ ',path=' ~ item.path] }}
+  vars:
+    # One mapping per share: <name>, or <name>-ro on the read-only bind mount.
+    pve_vm_mappings_yaml: |
+      {% for share in pve_vm_datasets %}
+      - id: "{{ share.name }}{{ '-ro' if share.readonly else '' }}"
+        path: "{{ (pve_vm_readonly_dir ~ '/' ~ share.name) if share.readonly else vm_dataset_paths[share.name] }}"
+      {% endfor %}
+    # Each existing mapping's path on this node.
+    pve_vm_mapping_paths: "{{ pve_vm_mapping_paths_yaml | from_yaml or {} }}"
+    pve_vm_mapping_paths_yaml: |
+      {% for mapping in pve_vm_dir_mappings.stdout | from_json %}
+      {{ mapping.id }}: "{{ (mapping.map | first).split('path=')[1].split(',')[0] }}"
+      {% endfor %}
+  loop: "{{ pve_vm_mappings_yaml | from_yaml or [] }}"
+  loop_control:
+    label: "{{ item.id }}: {{ item.path }}"
+  when: pve_vm_mapping_paths.get(item.id) != item.path
+  changed_when: true
+
+- name: Read the PCI mappings
+  ansible.builtin.command:
+    argv: [pvesh, get, /cluster/mapping/pci, --output-format, json]
+  register: pve_vm_pci_mappings
+  changed_when: false
+  check_mode: false
+  when: vm_table.values() | selectattr('gpu') | length > 0
+
+- name: The GPU's PCI mapping exists
+  ansible.builtin.assert:
+    that: pve_vm_gpu_mapping in (pve_vm_pci_mappings.stdout | from_json | map(attribute='id'))
+    fail_msg: >-
+      No PCI mapping {{ pve_vm_gpu_mapping }}: create it from the IOMMU groups (rehearsal), or
+      set gpu: false for this environment.
+    quiet: true
+  when: vm_table.values() | selectattr('gpu') | length > 0
+
+# --- The VMs ---------------------------------------------------------------------------------
+
+- name: Ansible's public key for cloud-init
+  ansible.builtin.copy:
+    content: "{{ pve_vm_ssh_public_key }}\n"
+    dest: /var/lib/homelab-ansible/ansible.pub
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Each VM
+  ansible.builtin.include_tasks: vm.yml
+  loop: "{{ vm_table | dict2items }}"
+  loop_control:
+    loop_var: pve_vm
+    label: "{{ pve_vm.key }}"
+  when: pve_vm_only | default('') in ['', pve_vm.key]

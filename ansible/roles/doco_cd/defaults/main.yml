@@ -1,0 +1,39 @@
+---
+# Doco-CD in a Role VM (ADR 0005, docs/new-server/architecture.md section 7): started by
+# Ansible, never by itself, at a pinned version. It polls the repo and deploys the stacks of
+# vms/<vm>/ and vms/common/, with the VM's variables file.
+doco_cd_version: 0.140.0
+# On the data disk, like the container that mounts them: when the VM is recreated, Docker starts
+# the container again as soon as it is installed, before Ansible writes anything on the new
+# system disk.
+doco_cd_dir: "{{ vm_data_dir }}/doco-cd"
+
+# The source: Forgejo's production branch. The lab reads main from the working clone (lab/).
+# doco_cd_source_url is set by each inventory.
+doco_cd_reference: production
+doco_cd_poll_interval: 5m
+
+# No deployment during the night window (01:00 to 06:00): backups, updates and reboots run then.
+doco_cd_sync_windows:
+  - name: night
+    kind: deny
+    schedule: "0 1 * * *"
+    duration: 5h
+    timezone: "{{ ubuntu_base_timezone | default('America/Toronto') }}"
+
+# Stacks an environment does not deploy, by VM (the lab: those that reach a real outside
+# service). A VM with exclusions gets its stacks listed one by one from the working clone,
+# since auto-discovery cannot leave a folder out: a new stack there needs an Ansible run.
+doco_cd_excluded_stacks: {}
+
+# The VM's variables file (ADR 0008): built from vms/common/.env.example and
+# vms/<vm>/.env.example, with the values of vm_env[<vm>] (Secrets Repo). Doco-CD reads it by
+# absolute path. On the data disk too, for the same reason.
+doco_cd_env_dir: "{{ vm_data_dir }}/env"
+doco_cd_env_file: "{{ doco_cd_env_dir }}/stacks.env"
+doco_cd_env_values: "{{ (vm_env | default({})).get(inventory_hostname, {}) }}"
+
+# The working clone this playbook runs from: the .env.example templates, and the stacks of a VM
+# with exclusions.
+doco_cd_repo_dir: "{{ playbook_dir | dirname }}"
+doco_cd_folders: [common, "{{ inventory_hostname }}"]

@@ -10,8 +10,7 @@ pve_firewall_host_rules:
   - comment: VPN Server (pve_wireguard), from anywhere
     proto: udp
     dport: "{{ wireguard_port }}"
-  # monitoring_vm_ip: Secrets Repo, until the VM table holds the VMs' addresses.
   - comment: node-exporter (pve_monitoring), scraped by Prometheus
-    source: "{{ monitoring_vm_ip }}"
+    source: "{{ vm_ips.monitoring }}"
     proto: tcp
     dport: 9100

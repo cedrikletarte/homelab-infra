@@ -1,0 +1,24 @@
+# {{ ansible_managed }}
+# Written by Ansible (ansible/roles/doco_cd). Every stack folder of vms/common/ and
+# vms/{{ inventory_hostname }}/, with the VM's variables file.
+{% set excluded = doco_cd_excluded_stacks.get(inventory_hostname, []) %}
+- url: {{ doco_cd_source_url }}
+  reference: {{ doco_cd_reference }}
+  interval: {{ doco_cd_poll_interval }}
+  deployments:
+{% for folder in doco_cd_folders %}
+{% if folder == inventory_hostname and excluded | length > 0 %}
+{% for stack in doco_cd_stacks_on_disk.files | map(attribute='path') | map('basename') | sort | difference(excluded) %}
+    - name: {{ stack }}
+      working_dir: vms/{{ folder }}/{{ stack }}
+      env_files: [{{ doco_cd_env_file }}]
+{% endfor %}
+{% else %}
+    - name: {{ folder }}
+      working_dir: vms/{{ folder }}
+      auto_discovery:
+        enabled: true
+        depth: 1
+      env_files: [{{ doco_cd_env_file }}]
+{% endif %}
+{% endfor %}

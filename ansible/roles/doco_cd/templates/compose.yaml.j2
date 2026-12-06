@@ -1,0 +1,36 @@
+# {{ ansible_managed }}
+# Written by Ansible (ansible/roles/doco_cd): Doco-CD is not deployed by Doco-CD.
+name: doco-cd
+services:
+  app:
+    image: ghcr.io/kimdre/doco-cd:{{ doco_cd_version }}
+    restart: unless-stopped
+    environment:
+      TZ: {{ ubuntu_base_timezone | default('America/Toronto') }}
+      LOG_LEVEL: info
+      VERSION_CHECK_ENABLED: "false"
+      POLL_CONFIG_FILE: /config/poll.yaml
+{% if doco_cd_sync_windows | length > 0 %}
+      SYNC_WINDOWS_FILE: /config/sync-windows.yaml
+{% endif %}
+      METRICS_PORT: "{{ doco_cd_metrics_port }}"
+    ports:
+      - "{{ doco_cd_metrics_port }}:{{ doco_cd_metrics_port }}"   # metrics, for Prometheus
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - data:/data
+      - {{ doco_cd_dir }}/poll.yaml:/config/poll.yaml:ro
+      - {{ doco_cd_dir }}/sync-windows.yaml:/config/sync-windows.yaml:ro
+      - {{ doco_cd_env_dir }}:{{ doco_cd_env_dir }}:ro
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      start_period: 15s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  data:

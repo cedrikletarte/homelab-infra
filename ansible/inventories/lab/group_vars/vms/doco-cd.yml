@@ -1,0 +1,11 @@
+---
+# The lab's Doco-CD instances follow main in the working clone, served by lab/git-daemon.sh
+# through Windows (lab/setup-host.ps1): a local commit is enough, nothing is pushed.
+doco_cd_source_url: "git://{{ vm_gateway }}/homelab-infra/.git"
+doco_cd_reference: main
+doco_cd_poll_interval: 1m
+# The lab is worked on at any hour.
+doco_cd_sync_windows: []
+# Stacks that would reach a real outside service.
+doco_cd_excluded_stacks:
+  platform: [cloudflared, cloudflare-ddns]

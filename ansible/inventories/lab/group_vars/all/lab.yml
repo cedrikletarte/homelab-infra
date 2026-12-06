@@ -1,0 +1,8 @@
+---
+# The lab reaches no real outside service (docs/new-server/migration.md, step 1.1): no tunnel,
+# DDNS, B2, healthchecks.io or Discord.
+lab: true
+
+# The nested Proxmox is slow under load: more time for SSH and sudo to answer. Building every VM
+# at once also needs -f 2 (lab/README.md).
+ansible_timeout: 60

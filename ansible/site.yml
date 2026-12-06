@@ -3,3 +3,6 @@
 # changed=0. Operations (updates, recreating a VM) are separate playbooks.
 - name: Hypervisor Host
   ansible.builtin.import_playbook: host.yml
+
+- name: Role VMs
+  ansible.builtin.import_playbook: vms.yml

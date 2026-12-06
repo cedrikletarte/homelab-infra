@@ -1,0 +1,27 @@
+---
+# What every Role VM gets from Ubuntu (docs/new-server/architecture.md, section 5, "Settings
+# common to every VM"). Its line of vm_table is vm_table[inventory_hostname].
+ubuntu_base_vm: "{{ vm_table[inventory_hostname] }}"
+ubuntu_base_timezone: America/Toronto
+
+# The data disk (scsi1), mounted on vm_data_dir (group_vars/vms). Formatted once, found again by
+# its label when the VM is recreated on a new system disk.
+ubuntu_base_data_disk: /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1
+ubuntu_base_data_label: docker-data
+
+# Where a shared folder (vm_table's datasets) is mounted: /srv/<name>, the absolute path the
+# stacks use.
+ubuntu_base_shares_dir: /srv
+
+# Nightly updates, one VM at a time: each VM gets a 10-minute slot from this hour, in vmid order,
+# after the backups (section 9) and before 06:00. Starting values.
+ubuntu_base_update_start: "04:00"
+ubuntu_base_update_slot_minutes: 10
+# Origins updated at night beyond Ubuntu's security updates (Docker's role adds its own).
+ubuntu_base_update_origins:
+  - "${distro_id}:${distro_codename}"
+  - "${distro_id}:${distro_codename}-security"
+  - "${distro_id}:${distro_codename}-updates"
+  - "${distro_id}ESMApps:${distro_codename}-apps-security"
+  - "${distro_id}ESM:${distro_codename}-infra-security"
+ubuntu_base_update_extra_origins: []

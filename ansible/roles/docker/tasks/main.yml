@@ -1,0 +1,101 @@
+---
+- name: Docker's apt key
+  ansible.builtin.get_url:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    owner: root
+    group: root
+    mode: "0644"
+    force: false
+
+- name: Docker's apt repository
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: deb
+    uris: https://download.docker.com/linux/ubuntu
+    suites: "{{ ansible_facts.distribution_release }}"
+    components: stable
+    architectures: amd64
+    signed_by: /etc/apt/keyrings/docker.asc
+  register: docker_repo
+
+# The first matching record gives a version its priority: the held major is installable, every
+# other version of these packages is refused.
+- name: Hold Docker's major version
+  ansible.builtin.copy:
+    dest: /etc/apt/preferences.d/docker
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Written by Ansible (ansible/roles/docker): Docker {{ docker_major }}.x only.
+      Package: docker-ce docker-ce-cli docker-ce-rootless-extras
+      Pin: version 5:{{ docker_major }}.*
+      Pin-Priority: 500
+
+      Package: docker-ce docker-ce-cli docker-ce-rootless-extras
+      Pin: version *
+      Pin-Priority: -1
+
+# Written before the packages, whose first start reads them: moving the data afterwards would
+# need a restart of the engine, which stops every container.
+- name: Configuration folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: [/etc/docker, /etc/containerd]
+
+# On the data disk when the VM has one (vm_data_dir): images and layers are containerd's.
+- name: containerd's data
+  ansible.builtin.copy:
+    dest: /etc/containerd/config.toml
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Written by Ansible (ansible/roles/docker).
+      disabled_plugins = ["cri"]
+      {% if docker_on_data_disk %}
+      root = "{{ vm_data_dir }}/containerd"
+      {% endif %}
+
+# The local log driver rotates (5 files of 20 MB per container, compressed) and keeps
+# `docker logs` working; json-file would grow without limit. It applies to containers created
+# after it.
+- name: Docker's data and container logs
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: "0644"
+    content: "{{ docker_daemon | to_nice_json }}\n"
+  vars:
+    docker_daemon: >-
+      {{ {'log-driver': 'local', 'log-opts': {'max-size': '20m', 'max-file': '5'}}
+         | combine({'data-root': vm_data_dir ~ '/docker'} if docker_on_data_disk else {}) }}
+
+- name: Docker packages
+  ansible.builtin.apt:
+    name: "{{ docker_packages }}"
+    state: present
+    update_cache: "{{ docker_repo is changed }}"
+
+- name: Docker running
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+# Nightly updates take Docker's own packages too (ubuntu_base), inside the held major.
+- name: Docker in the nightly updates
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/53homelab-unattended-upgrades-docker
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      // Written by Ansible (ansible/roles/docker).
+      Unattended-Upgrade::Allowed-Origins:: "Docker:${distro_codename}";

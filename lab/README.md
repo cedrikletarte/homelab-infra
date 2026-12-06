@@ -24,10 +24,11 @@ apart from the triage copies), `<lab-subnet>`, `<lab-gateway>` (Windows on the l
 Files:
 
 - `setup-host.ps1`: setup, elevated: "Hyper-V Administrators", switch, NAT, routing between
-  WSL and the switch.
+  WSL and the switch, and `<lab-gateway>:9418` forwarded to the git daemon in WSL.
 - `rebuild.ps1`: destroys and rebuilds the VM, or restores its checkpoint. Run by `rebuild.yml`.
 - `rebuild.yml`: prepares the ISO (`proxmox/prepare-iso.yml`), rebuilds, waits for SSH.
 - `wslconfig.example`: the `.wslconfig` that leaves room for the VM.
+- `git-daemon.sh`: serves the working clone read-only to the lab's Doco-CD instances.
 
 ## Setup, once
 
@@ -39,8 +40,8 @@ Files:
 4. Sign out of Windows and in again: the group membership and the `.wslconfig` take effect.
 
 WSL's network interface is created again at each start of WSL, and loses its routing: after a
-sign-out, a reboot or `wsl --shutdown`, run `setup-host.ps1` again (step 2). `rebuild.yml`
-checks it first and stops if it is missing.
+sign-out, a reboot or `wsl --shutdown`, run `setup-host.ps1` again (step 2), and
+`lab/git-daemon.sh start`. `rebuild.yml` checks the routing first and stops if it is missing.
 
 ## Use
 
@@ -52,6 +53,23 @@ From the repo root, in WSL, with `ANSIBLE_VAULT_PASSWORD_FILE` set:
 
     # Back to the checkpoint "Proxmox installed, before Ansible", in seconds, to replay a playbook.
     ansible-playbook lab/rebuild.yml -i ansible/inventories/lab -i ../homelab-secrets/inventories/lab -e lab_restore=true
+
+## The Role VMs and their stacks
+
+`ansible/site.yml` (or `vms.yml`) creates the Role VMs in the nested Proxmox, smaller than on the
+real server and without the GPU (`ansible/inventories/lab/group_vars/all/vms.yml`), at the lab
+addresses of the Secrets Repo. All eight together fill the nested Proxmox (about 10 of its
+12 GiB): build them with `-f 2` (two configured at a time, else SSH and sudo time out), then
+work on one VM with `-e vm=<name>` and stop the VMs not in use. Their Doco-CD instances follow the working clone's `main`, not
+`production`: a local commit is deployed within a minute, nothing is pushed. The clone is served
+over `git://` by a git daemon in WSL; Windows forwards `<lab-gateway>:9418`, on the lab switch,
+to it (`setup-host.ps1`):
+
+    lab/git-daemon.sh start     # after each start of WSL; also stop, status
+
+Only the clone's own repository is served, read-only: not the issues repo in `.beads/`. The lab
+deploys every stack except `cloudflared` and `cloudflare-ddns`, which would reach real outside
+services. There is no night window in the lab.
 
 The lab's host keys change at each rebuild: they are kept in `~/.ssh/known_hosts_homelab_lab`,
 apart from the real ones, and the rebuild forgets the old one. The web UI is at

@@ -1,0 +1,136 @@
+---
+# One Role VM: pve_vm.key is its name, pve_vm.value its line of vm_table.
+- name: "{{ pve_vm.key }}: read its configuration"
+  ansible.builtin.command:
+    argv: [pvesh, get, "/nodes/{{ ansible_facts.hostname }}/qemu/{{ pve_vm.value.vmid }}/config", --output-format, json]
+  register: pve_vm_config
+  changed_when: false
+  failed_when: pve_vm_config.rc != 0 and 'does not exist' not in pve_vm_config.stderr
+  check_mode: false
+
+# Created stopped, with what never changes afterwards; the settings below follow vm_table.
+# The system disk is imported from the cloud image, the data disk is new and empty.
+- name: "{{ pve_vm.key }}: create"
+  community.proxmox.proxmox_kvm:
+    api_host: "{{ pve_vm_api.api_host }}"
+    api_user: "{{ pve_vm_api.api_user }}"
+    api_password: "{{ pve_vm_api.api_password }}"
+    validate_certs: "{{ pve_vm_api.validate_certs }}"
+    api_timeout: "{{ pve_vm_api.api_timeout }}"
+    node: "{{ pve_vm_api.node }}"
+    vmid: "{{ pve_vm.value.vmid }}"
+    name: "{{ pve_vm.key }}"
+    ostype: l26
+    machine: q35
+    bios: ovmf
+    efidisk0:
+      storage: "{{ pve_vm_storage }}"
+      format: raw
+      efitype: 4m
+      pre_enrolled_keys: false
+    cpu: host
+    cores: "{{ pve_vm.value.cores }}"
+    memory: "{{ pve_vm.value.memory_max }}"
+    scsihw: virtio-scsi-single
+    scsi: >-
+      {{ {'scsi0': pve_vm_storage ~ ':0,import-from=' ~ pve_vm_image ~ ',discard=on,iothread=1,ssd=1'}
+         | combine({'scsi1': pve_vm_storage ~ ':' ~ pve_vm.value.data_disk ~ ',discard=on,iothread=1,ssd=1'}
+                   if pve_vm.value.data_disk > 0 else {}) }}
+    ide:
+      ide2: "{{ pve_vm_storage }}:cloudinit"
+    boot: order=scsi0
+    serial:
+      serial0: socket
+    vga: serial0
+    net:
+      net0: virtio,bridge={{ pve_vm_bridge }},firewall=1
+    state: present
+    timeout: 600   # the import of the system disk
+  delegate_to: localhost
+  when: pve_vm_config.rc != 0
+
+# In check mode, a VM that does not exist yet stays absent: the tasks below skip it.
+- name: "{{ pve_vm.key }}: read its configuration again"
+  ansible.builtin.command:
+    argv: [pvesh, get, "/nodes/{{ ansible_facts.hostname }}/qemu/{{ pve_vm.value.vmid }}/config", --output-format, json]
+  register: pve_vm_config
+  changed_when: false
+  failed_when: pve_vm_config.rc != 0 and not ansible_check_mode
+  check_mode: false
+
+# Every setting vm_table decides, in Proxmox's own notation; `qm set` only gets those that
+# differ, so a clean run changes nothing. Memory and CPU changes apply at the VM's next reboot.
+- name: "{{ pve_vm.key }}: settings"
+  ansible.builtin.command:
+    argv: >-
+      {{ ['qm', 'set', pve_vm.value.vmid | string]
+         + (pve_vm_changed | dict2items | map(attribute='key') | map('regex_replace', '^', '--')
+            | zip(pve_vm_changed.values()) | flatten)
+         + (['--sshkeys', '/var/lib/homelab-ansible/ansible.pub'] if pve_vm_sshkeys_differ | bool else [])
+         + (['--delete', pve_vm_removed | join(',')] if pve_vm_removed else []) }}
+  vars:
+    pve_vm_current: "{{ pve_vm_config.stdout | from_json }}"
+    pve_vm_wanted: "{{ pve_vm_wanted_yaml | from_yaml }}"
+    pve_vm_wanted_yaml: |
+      name: "{{ pve_vm.key }}"
+      memory: "{{ pve_vm.value.memory_max }}"
+      balloon: "{{ pve_vm.value.memory_min if pve_vm.value.memory_min < pve_vm.value.memory_max else 0 }}"
+      cores: "{{ pve_vm.value.cores }}"
+      agent: "1"
+      onboot: "1"
+      startup: "order={{ pve_vm.value.vmid - 100 }}"
+      ciuser: "{{ vm_admin_user }}"
+      ipconfig0: "ip={{ vm_ips[pve_vm.key] }}/{{ vm_prefix }},gw={{ vm_gateway }}"
+      nameserver: "{{ vm_dns }}"
+      {% if pve_vm.value.gpu %}
+      hostpci0: "mapping={{ pve_vm_gpu_mapping }},pcie=1"
+      {% endif %}
+      {% for share in pve_vm.value.datasets %}
+      virtiofs{{ loop.index0 }}: "dirid={{ share.name }}{{ '-ro' if share.readonly else '' }}"
+      {% endfor %}
+    pve_vm_changed: "{{ pve_vm_changed_yaml | from_yaml or {} }}"
+    pve_vm_changed_yaml: |
+      {% for key, value in pve_vm_wanted.items() if (pve_vm_current[key] | default('') | string) != value %}
+      {{ key }}: {{ value | to_json }}
+      {% endfor %}
+    # Keys this role owns that vm_table no longer asks for: the GPU, shares beyond the list.
+    pve_vm_removed: >-
+      {{ pve_vm_current.keys() | select('match', '^(hostpci0|virtiofs[0-9])$')
+         | reject('in', pve_vm_wanted.keys()) | list }}
+    # Proxmox stores the keys URL-encoded.
+    pve_vm_sshkeys_differ: "{{ (pve_vm_current.sshkeys | default('') | urldecode | trim) != (pve_vm_ssh_public_key | trim) }}"
+  when:
+    - pve_vm_config.rc == 0
+    - pve_vm_changed | length > 0 or pve_vm_removed | length > 0 or pve_vm_sshkeys_differ | bool
+  changed_when: true
+
+# A disk only grows: Proxmox cannot shrink one.
+- name: "{{ pve_vm.key }}: disks at their size"
+  ansible.builtin.command:
+    argv: [qm, disk, resize, "{{ pve_vm.value.vmid }}", "{{ item.disk }}", "{{ item.size }}G"]
+  loop:
+    - { disk: scsi0, size: "{{ pve_vm.value.system_disk }}" }
+    - { disk: scsi1, size: "{{ pve_vm.value.data_disk }}" }
+  loop_control:
+    label: "{{ item.disk }}: {{ item.size }} GiB"
+  vars:
+    pve_vm_disk: "{{ (pve_vm_config.stdout | from_json).get(item.disk, '') }}"
+  when:
+    - pve_vm_config.rc == 0
+    - item.size | int > 0
+    - pve_vm_disk != ''
+    - (pve_vm_disk.split('size=')[1].split(',')[0] | human_to_bytes) < (item.size ~ 'G') | human_to_bytes
+  changed_when: true
+
+- name: "{{ pve_vm.key }}: running"
+  community.proxmox.proxmox_kvm:
+    api_host: "{{ pve_vm_api.api_host }}"
+    api_user: "{{ pve_vm_api.api_user }}"
+    api_password: "{{ pve_vm_api.api_password }}"
+    validate_certs: "{{ pve_vm_api.validate_certs }}"
+    api_timeout: "{{ pve_vm_api.api_timeout }}"
+    node: "{{ pve_vm_api.node }}"
+    vmid: "{{ pve_vm.value.vmid }}"
+    state: started
+  delegate_to: localhost
+  when: pve_vm_config.rc == 0

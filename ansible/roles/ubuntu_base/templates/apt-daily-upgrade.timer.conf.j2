@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+# Written by Ansible (ansible/roles/ubuntu_base): this VM's update slot, one VM at a time.
+{% set slot = (ubuntu_base_update_start.split(':')[0] | int) * 60
+            + (ubuntu_base_update_start.split(':')[1] | int)
+            + (ubuntu_base_vm.vmid - 101) * ubuntu_base_update_slot_minutes %}
+[Timer]
+OnCalendar=
+OnCalendar=*-*-* {{ '%02d:%02d' | format(slot // 60, slot % 60) }}
+RandomizedDelaySec=0

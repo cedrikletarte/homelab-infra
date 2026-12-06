@@ -1,0 +1,18 @@
+# {{ ansible_managed }}
+# Written by Ansible (ansible/roles/pve_firewall) from vm_table: a change made in the web UI is
+# overwritten. Role VM {{ item.vm }}.
+{% set vm = vm_table[item.vm] %}
+[OPTIONS]
+enable: 1
+policy_in: DROP
+policy_out: ACCEPT
+
+[RULES]
+IN SSH(ACCEPT) -source +dc/management -log nolog # SSH and Ansible
+IN Ping(ACCEPT) -source +dc/management -log nolog # ping from the admin sources
+{% if vm.doco_cd %}
+IN ACCEPT -source {{ vm_ips.monitoring }} -p tcp -dport {{ doco_cd_metrics_port }} -log nolog # Doco-CD metrics, scraped by Prometheus
+{% endif %}
+{% for rule in vm.firewall_rules %}
+IN ACCEPT{% if rule.source is defined %} -source {{ rule.source }}{% endif %} -p {{ rule.proto }} -dport {{ rule.dport }} -log nolog # {{ rule.comment }}
+{% endfor %}

@@ -1,0 +1,6 @@
+---
+# How Ansible reaches the Role VMs: the user cloud-init created, at its address (Secrets Repo).
+ansible_host: "{{ vm_ips[inventory_hostname] }}"
+ansible_user: "{{ vm_admin_user }}"
+ansible_ssh_private_key_file: ~/.ssh/id_ed25519_ansible
+ansible_become: true

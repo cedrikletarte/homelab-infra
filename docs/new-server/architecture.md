@@ -241,9 +241,11 @@ Guest OS and tooling: [ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md).
 
 - Ubuntu 26.04 LTS, from Ubuntu's cloud image and cloud-init, created and configured by
   Ansible.
-- Two disks on `rpool`: a disposable system disk, and a data disk for Docker's data (none on
-  the Runner). Recreating a VM is one command that replaces the system disk and keeps the
-  previous one until the new one works.
+- Two disks on `rpool`: a disposable system disk, and a data disk (none on the Runner) for
+  Docker's and containerd's data, and for the files Ansible writes for the containers (Doco-CD's
+  and the variables file): when the VM is recreated, Docker starts the containers again before
+  Ansible writes anything else. Recreating a VM is one command that replaces the system disk
+  and keeps the previous one until the new one works.
 - zram swap sized at half of the VM's maximum memory.
 - QEMU guest agent, so that vzdump can freeze the filesystems.
 - Automatic updates at night, Docker and the NVIDIA driver included, with reboots one VM at a
@@ -371,11 +373,12 @@ Forge and CI: [ADR 0003](../adr/0003-forgejo-as-the-forge.md). Deployment:
 - **Secrets Repo:** on Forgejo and on the owner's personal computer, never on GitHub,
   encrypted with Ansible Vault. It holds every secret, every private value (addresses, domain,
   real paths, the private part of the Ansible inventory) and a copy of Ansible's SSH key.
-- **On each VM:** Ansible writes that VM's variables file, `<vm-env-file>`, and the
+- **On each VM:** Ansible writes that VM's variables file, on the data disk, and the
   configuration files that cannot use variables. Doco-CD reads them by absolute path. The
-  repo holds a template without values in `vms/<vm>/.env.example`; variables are prefixed with
-  their stack's name. Ansible builds the file from that template, taking each value from the
-  Secrets Repo or the inventory: a key without a value, or a value without a key, stops the run.
+  repo holds a template without values in `vms/<vm>/.env.example` (and
+  `vms/common/.env.example`); variables are prefixed with their stack's name. Ansible builds
+  the file from those templates, taking each value from the Secrets Repo or the inventory: a key
+  without a value, or a value without a key, stops the run.
 - **On the host:** the restic repository passwords, the rest-server credentials, the B2 key and
   the SSH key used for the backup dumps.
 - **CI secrets:** entered by hand in Forgejo, with a copy in the Secrets Repo.

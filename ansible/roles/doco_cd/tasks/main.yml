@@ -1,0 +1,88 @@
+---
+- name: The source is set
+  ansible.builtin.assert:
+    that: doco_cd_source_url is defined
+    fail_msg: doco_cd_source_url is not set for this environment.
+    quiet: true
+
+# --- The variables file ----------------------------------------------------------------------
+
+- name: Find the templates of the variables file
+  ansible.builtin.set_fact:
+    doco_cd_env_templates: >-
+      {{ query('ansible.builtin.fileglob',
+               *(doco_cd_folders | map('regex_replace', '^', doco_cd_repo_dir ~ '/vms/')
+                 | map('regex_replace', '$', '/.env.example'))) }}
+
+- name: Keys of the templates
+  ansible.builtin.set_fact:
+    doco_cd_env_keys: >-
+      {{ query('ansible.builtin.file', *doco_cd_env_templates)
+         | map('regex_findall', '(?m)^([A-Za-z_][A-Za-z0-9_]*)=') | flatten }}
+
+- name: Every key has a value and every value a key
+  ansible.builtin.assert:
+    that:
+      - doco_cd_env_keys | difference(doco_cd_env_values.keys()) | length == 0
+      - doco_cd_env_values.keys() | difference(doco_cd_env_keys) | length == 0
+      - doco_cd_env_values.values() | map('string') | select('search', "'") | length == 0
+    fail_msg: >-
+      {{ inventory_hostname }}: keys without a value in vm_env (Secrets Repo):
+      {{ doco_cd_env_keys | difference(doco_cd_env_values.keys()) | join(', ') or 'none' }};
+      values without a key in .env.example:
+      {{ doco_cd_env_values.keys() | difference(doco_cd_env_keys) | join(', ') or 'none' }}.
+      A value cannot hold a single quote.
+    quiet: true
+
+- name: Folder of the variables file
+  ansible.builtin.file:
+    path: "{{ doco_cd_env_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Variables file
+  ansible.builtin.template:
+    src: stacks.env.j2
+    dest: "{{ doco_cd_env_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+
+# --- Doco-CD ---------------------------------------------------------------------------------
+
+- name: Stacks of the working clone, for a VM with exclusions
+  ansible.builtin.find:
+    paths: "{{ doco_cd_repo_dir }}/vms/{{ inventory_hostname }}"
+    file_type: directory
+  delegate_to: localhost
+  become: false
+  register: doco_cd_stacks_on_disk
+  when: doco_cd_excluded_stacks.get(inventory_hostname, []) | length > 0
+
+- name: Doco-CD's folder
+  ansible.builtin.file:
+    path: "{{ doco_cd_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Doco-CD's files
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ doco_cd_dir }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [compose.yaml, poll.yaml, sync-windows.yaml]
+  # Doco-CD reads the poll configuration and the windows only when it starts.
+  notify: Restart Doco-CD
+
+- name: Doco-CD running
+  community.docker.docker_compose_v2:
+    project_src: "{{ doco_cd_dir }}"
+    state: present
+    wait: true
+    wait_timeout: 120

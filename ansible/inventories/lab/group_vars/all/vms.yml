@@ -1,0 +1,21 @@
+---
+# The lab's Role VMs (ansible/group_vars/all/vms.yml): the nested Proxmox has 12 GiB and a
+# 100 GiB pool, so the VMs are smaller and have no GPU. A stack ticket raises the VM it tests
+# to its real minimum, one VM at a time (Choisir comment tester les stacks avant la panne).
+vms_overrides:
+  platform: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6 }
+  monitoring: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6 }
+  forge: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6 }
+  runner: { memory_min: 1024, memory_max: 2048, system_disk: 12 }
+  media: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6, cores: 2 }
+  personal-data: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6, cores: 2 }
+  gpu: { memory_min: 2048, memory_max: 2048, system_disk: 8, data_disk: 6, cores: 2, gpu: false }
+  services: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6 }
+
+# No IronWolf #1: the shared folders are plain folders of the host, created by pve_vm.
+vm_dataset_paths:
+  media: /srv/lab-datasets/media
+  media-incomplete: /srv/lab-datasets/media/incomplete
+  immich: /srv/lab-datasets/immich
+  nextcloud: /srv/lab-datasets/nextcloud
+pve_vm_create_dataset_paths: true

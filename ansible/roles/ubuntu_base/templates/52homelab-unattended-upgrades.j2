@@ -1,0 +1,12 @@
+// {{ ansible_managed }}
+// Written by Ansible (ansible/roles/ubuntu_base). Runs at this VM's slot
+// (apt-daily-upgrade.timer), then reboots at once if an update needs it.
+Unattended-Upgrade::Allowed-Origins {
+{% for origin in ubuntu_base_update_origins + ubuntu_base_update_extra_origins %}
+    "{{ origin }}";
+{% endfor %}
+};
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
+Unattended-Upgrade::Automatic-Reboot-Time "now";

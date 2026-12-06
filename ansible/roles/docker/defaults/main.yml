@@ -1,0 +1,8 @@
+---
+# Docker Engine from Docker's repository. Its major version is held: the nightly updates
+# stay inside it; a new major is started by hand by changing this value (ADR 0004).
+docker_major: 29
+docker_packages: [docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin]
+
+# Docker's and containerd's data on the VM's data disk, when it has one (the Runner has none).
+docker_on_data_disk: "{{ vm_table[inventory_hostname].data_disk > 0 }}"

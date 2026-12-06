@@ -14,10 +14,20 @@ pve_firewall_admin_sources: "{{ [lan_subnet] + pve_firewall_extra_admin_sources 
 #   - { comment: node-exporter, source: <monitoring-vm-ip>, proto: tcp, dport: 9100 }
 pve_firewall_host_rules: []
 
-# Where the files of /etc/pve are rendered before being copied in.
+# Where the files of /etc/pve are rendered before being copied in, one per name.
 pve_firewall_render_dir: /var/lib/homelab-ansible/pve-firewall
-pve_firewall_files:
-  - src: cluster.fw.j2
+pve_firewall_files: "{{ pve_firewall_host_files + pve_firewall_vm_files }}"
+pve_firewall_host_files:
+  - name: cluster.fw
+    src: cluster.fw.j2
     dest: /etc/pve/firewall/cluster.fw
-  - src: host.fw.j2
+  - name: host.fw
+    src: host.fw.j2
     dest: /etc/pve/nodes/{{ ansible_facts.hostname }}/host.fw
+# One <vmid>.fw per Role VM of vm_table (group_vars/all/vms.yml), written before the VM exists
+# so that it starts behind its rules.
+pve_firewall_vm_files: "{{ pve_firewall_vm_files_yaml | from_yaml or [] }}"
+pve_firewall_vm_files_yaml: |
+  {% for name, vm in (vm_table | default({})).items() %}
+  - { name: "{{ vm.vmid }}.fw", src: vm.fw.j2, dest: "/etc/pve/firewall/{{ vm.vmid }}.fw", vm: "{{ name }}" }
+  {% endfor %}

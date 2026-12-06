@@ -36,7 +36,7 @@
 - name: Render the firewall files
   ansible.builtin.template:
     src: "{{ item.src }}"
-    dest: "{{ pve_firewall_render_dir }}/{{ item.src | basename | splitext | first }}"
+    dest: "{{ pve_firewall_render_dir }}/{{ item.name }}"
     owner: root
     group: root
     mode: "0600"
@@ -46,7 +46,7 @@
 
 - name: Compare them with /etc/pve
   ansible.builtin.command:
-    argv: [cmp, -s, "{{ pve_firewall_render_dir }}/{{ item.src | basename | splitext | first }}", "{{ item.dest }}"]
+    argv: [cmp, -s, "{{ pve_firewall_render_dir }}/{{ item.name }}", "{{ item.dest }}"]
   loop: "{{ pve_firewall_files }}"
   loop_control:
     label: "{{ item.dest }}"
@@ -57,7 +57,7 @@
 
 - name: Write the firewall files into /etc/pve
   ansible.builtin.command:
-    argv: [cp, "{{ pve_firewall_render_dir }}/{{ item.item.src | basename | splitext | first }}", "{{ item.item.dest }}"]
+    argv: [cp, "{{ pve_firewall_render_dir }}/{{ item.item.name }}", "{{ item.item.dest }}"]
   loop: "{{ pve_firewall_cmp.results }}"
   loop_control:
     label: "{{ item.item.dest }}"

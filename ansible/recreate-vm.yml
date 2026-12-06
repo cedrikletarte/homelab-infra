@@ -1,0 +1,98 @@
+---
+# Operation, outside site.yml: recreates a Role VM on a fresh system disk from the cloud image,
+# keeping its data disk (Docker's data), then configures it like site.yml (ADR 0004). The old
+# system disk stays attached as unused, until the new one is known to work.
+#
+#   ansible-playbook recreate-vm.yml -i inventories/<env> -i ../../homelab-secrets/inventories/<env> -e vm=<name>
+#
+# Once the VM works again, delete the old system disk (it cannot be recreated twice before):
+#
+#   ansible-playbook recreate-vm.yml ... -e vm=<name> -e drop_old_system_disk=true
+#
+# Going back before that: stop the VM, then in Proxmox detach scsi0 and attach the unused disk
+# as scsi0 (qm set <vmid> --scsi0 <unused volume>).
+- name: Replace the system disk
+  hosts: pve
+  vars:
+    recreate_vm: "{{ vm_table[vm] }}"
+    drop_old_system_disk: false
+  tasks:
+    - name: Name the VM
+      ansible.builtin.assert:
+        that:
+          - vm is defined
+          - vm in vm_table
+        fail_msg: "Name the VM: -e vm=<{{ vm_table.keys() | join('|') }}>."
+        quiet: true
+
+    - name: Read its configuration
+      ansible.builtin.command:
+        argv: [pvesh, get, "/nodes/{{ ansible_facts.hostname }}/qemu/{{ recreate_vm.vmid }}/config", --output-format, json]
+      register: recreate_config
+      changed_when: false
+      check_mode: false
+
+    - name: Old system disks waiting to be dropped
+      ansible.builtin.set_fact:
+        recreate_unused: "{{ (recreate_config.stdout | from_json).keys() | select('match', '^unused[0-9]+$') | list }}"
+
+    # Proxmox deletes an unused disk's volume along with its line.
+    - name: Delete the old system disk
+      ansible.builtin.command:
+        argv: [qm, set, "{{ recreate_vm.vmid }}", --delete, "{{ recreate_unused | join(',') }}"]
+      when:
+        - drop_old_system_disk | bool
+        - recreate_unused | length > 0
+      changed_when: true
+
+    - name: Nothing else to do when dropping
+      ansible.builtin.meta: end_play
+      when: drop_old_system_disk | bool
+
+    - name: One old system disk at a time
+      ansible.builtin.assert:
+        that: recreate_unused | length == 0
+        fail_msg: >-
+          {{ vm }} still has an old system disk ({{ recreate_unused | join(', ') }}): check the
+          VM, then drop it with -e drop_old_system_disk=true before recreating again.
+        quiet: true
+
+    - name: The cloud image is there
+      ansible.builtin.include_role:
+        name: pve_vm
+        tasks_from: image.yml
+        public: true   # its defaults, below
+
+    - name: Shut the VM down
+      ansible.builtin.command:
+        argv: [qm, shutdown, "{{ recreate_vm.vmid }}", --timeout, "180", --forceStop, "1"]
+      changed_when: true
+
+    # The disk in place becomes unused0.
+    - name: New system disk from the cloud image
+      ansible.builtin.command:
+        argv:
+          - qm
+          - set
+          - "{{ recreate_vm.vmid }}"
+          - --scsi0
+          - "{{ pve_vm_storage }}:0,import-from={{ pve_vm_image }},discard=on,iothread=1,ssd=1"
+      changed_when: true
+
+    - name: At its size
+      ansible.builtin.command:
+        argv: [qm, disk, resize, "{{ recreate_vm.vmid }}", scsi0, "{{ recreate_vm.system_disk }}G"]
+      changed_when: true
+
+    - name: Forget the VM's old host key
+      ansible.builtin.known_hosts:
+        path: "{{ lab_known_hosts_file | default('~/.ssh/known_hosts') }}"
+        name: "{{ vm_ips[vm] }}"
+        state: absent
+      delegate_to: localhost
+      become: false
+
+# Starts the VM (cloud-init runs again on the new disk, the data disk keeps its filesystem) and
+# configures it.
+- name: Configure it as site.yml does
+  ansible.builtin.import_playbook: vms.yml

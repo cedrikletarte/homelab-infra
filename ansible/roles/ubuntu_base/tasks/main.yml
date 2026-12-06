@@ -1,0 +1,119 @@
+---
+- name: Wait for SSH
+  ansible.builtin.wait_for_connection:
+    timeout: 600
+
+- name: Wait for cloud-init's first boot to end
+  ansible.builtin.command: cloud-init status --wait
+  register: ubuntu_base_cloud_init
+  changed_when: false
+  failed_when: ubuntu_base_cloud_init.rc not in [0, 2]   # 2: done, with warnings
+  check_mode: false
+
+- name: Gather facts
+  ansible.builtin.setup:
+
+- name: Time zone
+  community.general.timezone:
+    name: "{{ ubuntu_base_timezone }}"
+
+- name: SSH by key only, no root login
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/homelab.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Written by Ansible (ansible/roles/ubuntu_base).
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+  notify: Reload SSH
+
+# zram swap, half of the VM's maximum memory. Written before the package, whose first start
+# reads it; a change applies at the next boot, like the memory size it follows (the device
+# cannot be resized while it is swap, and resetting it removes it).
+- name: zram swap
+  ansible.builtin.copy:
+    dest: /etc/systemd/zram-generator.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Written by Ansible (ansible/roles/ubuntu_base): half of the VM's maximum memory.
+      [zram0]
+      zram-size = {{ (ubuntu_base_vm.memory_max / 2) | int }}
+      compression-algorithm = zstd
+
+- name: Packages
+  ansible.builtin.apt:
+    name:
+      - qemu-guest-agent        # vzdump freezes the filesystems through it
+      - systemd-zram-generator
+      - unattended-upgrades
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: QEMU guest agent running
+  ansible.builtin.service:
+    name: qemu-guest-agent
+    state: started
+
+# --- Data disk: Docker's and containerd's data ------------------------------------------------------------
+
+- name: Data disk formatted (only if it holds no filesystem)
+  community.general.filesystem:
+    dev: "{{ ubuntu_base_data_disk }}"
+    fstype: ext4
+    opts: -L {{ ubuntu_base_data_label }}
+  when: ubuntu_base_vm.data_disk > 0
+
+- name: Data disk mounted
+  ansible.posix.mount:
+    src: LABEL={{ ubuntu_base_data_label }}
+    path: "{{ vm_data_dir }}"
+    fstype: ext4
+    opts: defaults,discard
+    state: mounted
+  when: ubuntu_base_vm.data_disk > 0
+
+# --- Shared folders (virtiofs) ---------------------------------------------------------------
+
+- name: Shared folders mounted
+  ansible.posix.mount:
+    src: "{{ item.name }}{{ '-ro' if item.readonly else '' }}"
+    path: "{{ ubuntu_base_shares_dir }}/{{ item.name }}"
+    fstype: virtiofs
+    opts: "{{ 'ro,' if item.readonly else '' }}nofail"
+    state: mounted
+  loop: "{{ ubuntu_base_vm.datasets }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+# --- Nightly updates -------------------------------------------------------------------------
+
+- name: Nightly updates, with a reboot when one is needed
+  ansible.builtin.template:
+    src: 52homelab-unattended-upgrades.j2
+    dest: /etc/apt/apt.conf.d/52homelab-unattended-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Folder for the timer's override
+  ansible.builtin.file:
+    path: /etc/systemd/system/apt-daily-upgrade.timer.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Updates at this VM's slot
+  ansible.builtin.template:
+    src: apt-daily-upgrade.timer.conf.j2
+    dest: /etc/systemd/system/apt-daily-upgrade.timer.d/homelab.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload the update timer

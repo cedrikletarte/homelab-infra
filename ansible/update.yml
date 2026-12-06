@@ -1,5 +1,5 @@
 ---
-# The monthly maintenance, started by hand after a notice to the users
+# The monthly maintenance of the host and the Role VMs, started by hand after a notice to the users
 # (docs/new-server/architecture.md, section 2). Reboots the host when a new kernel was
 # installed: its guests are shut down and started again by Proxmox. Keep the host up with
 # -e update_reboot=false (the reboot is then reported as pending).
@@ -35,3 +35,30 @@
       when:
         - not update_reboot | bool
         - update_newest_kernel.stdout != ansible_facts.kernel
+
+# The Role VMs, one at a time: what their nightly updates leave aside (a held Docker major
+# stays held), then Doco-CD at the version pinned in its role.
+- name: Update the Role VMs
+  hosts: vms
+  serial: 1
+  tasks:
+    - name: Upgrade every package
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+        autoremove: true
+
+    - name: Is a reboot needed
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: update_vm_reboot
+
+    - name: Reboot
+      ansible.builtin.reboot:
+        reboot_timeout: 600
+      when: update_vm_reboot.stat.exists
+
+    - name: Doco-CD
+      ansible.builtin.include_role:
+        name: doco_cd
+      when: vm_table[inventory_hostname].doco_cd

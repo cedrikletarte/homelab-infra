@@ -1,0 +1,117 @@
+---
+# The Role VMs (docs/new-server/architecture.md, section 5): the only table of them. An
+# environment changes it through vms_overrides (the lab: smaller sizes, no GPU), merged over it
+# into vm_table, which the roles read. Addresses are private: vm_ips, in the Secrets Repo.
+#
+#   vmid           Proxmox id; also the start order at boot (lowest first)
+#   memory_min/max MiB; equal means no ballooning (the GPU VM: VFIO pins its memory)
+#   system_disk    GiB, disposable: recreate-vm.yml replaces it
+#   data_disk      GiB, Docker's data (/var/lib/docker), kept when the VM is recreated; 0: none
+#   datasets       host folders shared by virtiofs: { name, readonly }, path in vm_dataset_paths
+#   gpu            the RTX 2080 Ti passed through (pve_vm_gpu_mapping)
+#   doco_cd        Doco-CD deploys vms/<name>/ (and vms/common/)
+#   firewall_rules incoming flows beyond SSH and ping from the management set, and Doco-CD's
+#                  metrics from the Monitoring VM: { comment, source, proto, dport }
+vms:
+  platform:
+    vmid: 101
+    memory_min: 1024
+    memory_max: 2048
+    cores: 2
+    system_disk: 20
+    data_disk: 10
+    datasets: []
+    gpu: false
+    doco_cd: true
+    firewall_rules: []
+  monitoring:
+    vmid: 102
+    memory_min: 1536
+    memory_max: 3072
+    cores: 2
+    system_disk: 20
+    data_disk: 30
+    datasets: []
+    gpu: false
+    doco_cd: true
+    firewall_rules: []
+  forge:
+    vmid: 103
+    memory_min: 1536
+    memory_max: 3072
+    cores: 2
+    system_disk: 20
+    data_disk: 40
+    datasets: []
+    gpu: false
+    doco_cd: true
+    firewall_rules: []
+  runner:
+    vmid: 104
+    memory_min: 2048
+    memory_max: 4096
+    cores: 6
+    system_disk: 60
+    data_disk: 0
+    datasets: []
+    gpu: false
+    doco_cd: false
+    firewall_rules: []
+  media:
+    vmid: 105
+    memory_min: 3072
+    memory_max: 8192
+    cores: 4
+    system_disk: 20
+    data_disk: 40
+    # Host folders by name in vm_dataset_paths: IronWolf #1's until the hdd pool (phase 4).
+    datasets:
+      - { name: media, readonly: false }
+      - { name: media-incomplete, readonly: false }
+    gpu: false
+    doco_cd: true
+    firewall_rules: []
+  personal-data:
+    vmid: 106
+    memory_min: 3072
+    memory_max: 6144
+    cores: 6
+    system_disk: 20
+    data_disk: 50
+    datasets:
+      - { name: immich, readonly: false }
+      - { name: nextcloud, readonly: false }
+    gpu: false
+    doco_cd: true
+    firewall_rules: []
+  gpu:
+    vmid: 107
+    memory_min: 8192
+    memory_max: 8192
+    cores: 6
+    system_disk: 20
+    data_disk: 80
+    # virtiofs has no read-only option: the host shares a read-only bind mount of media.
+    datasets:
+      - { name: media, readonly: true }
+    gpu: true
+    doco_cd: true
+    firewall_rules: []
+  services:
+    vmid: 108
+    memory_min: 1536
+    memory_max: 3072
+    cores: 2
+    system_disk: 20
+    data_disk: 20
+    datasets: []
+    gpu: false
+    doco_cd: true
+    firewall_rules: []
+
+# vms_overrides is set by an inventory only: a value here would win over it.
+vm_table: "{{ vms | combine(vms_overrides | default({}), recursive=True) }}"
+
+# Doco-CD's Prometheus metrics, published on every VM that runs it (doco_cd role) and opened to
+# the Monitoring VM by its firewall (pve_firewall).
+doco_cd_metrics_port: 9120
