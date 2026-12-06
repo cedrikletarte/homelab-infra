@@ -1,0 +1,15 @@
+#!/bin/bash
+# Written by Ansible (ansible/roles/pve_backups): the hook script of the weekly vzdump job. It
+# records the job's result in the metrics, for the "failed vzdump" alert: a guest whose backup
+# aborted fails the whole job.
+flag=/run/homelab-vzdump-failed
+
+case "$1" in
+    job-start)    rm -f "$flag" ;;
+    backup-abort) touch "$flag" ;;
+    job-end)      /usr/local/lib/homelab/homelab-backup-metric vzdump "$([ -e "$flag" ] && echo 1 || echo 0)"
+                  rm -f "$flag" ;;
+    job-abort)    /usr/local/lib/homelab/homelab-backup-metric vzdump 1
+                  rm -f "$flag" ;;
+esac
+exit 0

@@ -6,3 +6,6 @@
 
 - name: Role VMs
   ansible.builtin.import_playbook: vms.yml
+
+- name: Backups
+  ansible.builtin.import_playbook: backups.yml

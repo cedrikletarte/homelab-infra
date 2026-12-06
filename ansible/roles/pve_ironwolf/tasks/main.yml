@@ -1,0 +1,69 @@
+---
+- name: Format the lab's disk (only if it holds no filesystem)
+  community.general.filesystem:
+    dev: "{{ pve_ironwolf_lab_device }}"
+    fstype: ext4
+    opts: -L {{ pve_ironwolf_source | regex_replace('^LABEL=', '') }}
+  when:
+    - lab | default(false) | bool
+    - pve_ironwolf_lab_device | length > 0
+
+- name: Find the filesystem
+  ansible.builtin.command:
+    argv: [blkid, -t, "{{ pve_ironwolf_source }}", -o, value, -s, TYPE]
+  register: pve_ironwolf_type
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: It is there, in ext4
+  ansible.builtin.assert:
+    that: pve_ironwolf_type.stdout == 'ext4'
+    fail_msg: >-
+      No ext4 filesystem at {{ pve_ironwolf_source }} ({{ pve_ironwolf_type.stdout or 'not found' }}):
+      is IronWolf #1 plugged in, and its UUID right in the Secrets Repo?
+    quiet: true
+
+- name: Is it mounted
+  ansible.builtin.command:
+    argv: [mountpoint, -q, "{{ ironwolf1_mount }}"]
+  register: pve_ironwolf_mounted
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Mount point
+  ansible.builtin.file:
+    path: "{{ ironwolf1_mount }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: pve_ironwolf_mounted.rc != 0
+
+# The disk is mounted with nofail, so the host still boots without it (VPN, web UI). The empty
+# mount point is then made immutable: nothing (a VM's shared folder, a backup) can write the
+# disk's files onto the system disk instead.
+- name: Read the mount point's attributes
+  ansible.builtin.command:
+    argv: [lsattr, -d, "{{ ironwolf1_mount }}"]
+  register: pve_ironwolf_attrs
+  changed_when: false
+  check_mode: false
+  when: pve_ironwolf_mounted.rc != 0
+
+- name: Make the empty mount point immutable
+  ansible.builtin.command:
+    argv: [chattr, +i, "{{ ironwolf1_mount }}"]
+  changed_when: true
+  when:
+    - pve_ironwolf_mounted.rc != 0
+    - "'i' not in pve_ironwolf_attrs.stdout.split()[0]"
+
+- name: Mounted at boot, and now
+  ansible.posix.mount:
+    src: "{{ pve_ironwolf_source }}"
+    path: "{{ ironwolf1_mount }}"
+    fstype: ext4
+    opts: defaults,nofail
+    state: mounted

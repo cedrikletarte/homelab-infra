@@ -1,0 +1,72 @@
+---
+- name: restic
+  ansible.builtin.apt:
+    name: restic
+    state: present
+
+- name: Folders for the downloads and the tools
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /var/cache/homelab
+    - /usr/local/lib/homelab
+    - /usr/local/lib/homelab/resticprofile-{{ pve_backups_resticprofile_version }}
+
+- name: resticprofile release
+  ansible.builtin.get_url:
+    url: >-
+      https://github.com/creativeprojects/resticprofile/releases/download/v{{ pve_backups_resticprofile_version
+      }}/resticprofile_no_self_update_{{ pve_backups_resticprofile_version }}_linux_amd64.tar.gz
+    dest: /var/cache/homelab/resticprofile-{{ pve_backups_resticprofile_version }}.tar.gz
+    checksum: sha256:{{ pve_backups_resticprofile_sha256 }}
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Unpack resticprofile
+  ansible.builtin.unarchive:
+    src: /var/cache/homelab/resticprofile-{{ pve_backups_resticprofile_version }}.tar.gz
+    remote_src: true
+    dest: /usr/local/lib/homelab/resticprofile-{{ pve_backups_resticprofile_version }}
+    include: [resticprofile]
+    creates: /usr/local/lib/homelab/resticprofile-{{ pve_backups_resticprofile_version }}/resticprofile
+
+- name: resticprofile in the PATH, at the pinned version
+  ansible.builtin.file:
+    src: /usr/local/lib/homelab/resticprofile-{{ pve_backups_resticprofile_version }}/resticprofile
+    dest: /usr/local/bin/resticprofile
+    state: link
+
+- name: Configuration folder, root only
+  ansible.builtin.file:
+    path: "{{ pve_backups_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Repository passwords
+  ansible.builtin.copy:
+    dest: "{{ pve_backups_config_dir }}/{{ item.name }}.password"
+    content: "{{ item.password }}\n"
+    owner: root
+    group: root
+    mode: "0600"
+  loop: "{{ pve_backups_repositories }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+
+# One profile per repository; it holds the backend's credentials.
+- name: resticprofile's profiles
+  ansible.builtin.template:
+    src: profiles.yaml.j2
+    dest: "{{ pve_backups_config_dir }}/profiles.yaml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true

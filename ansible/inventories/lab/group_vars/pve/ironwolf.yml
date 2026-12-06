@@ -1,0 +1,5 @@
+---
+# The 50 GiB disk of the lab VM that plays IronWolf #1 (lab/rebuild.ps1), blank at the rebuild:
+# pve_ironwolf formats it once, with this label.
+pve_ironwolf_lab_device: /dev/sdc
+pve_ironwolf_source: LABEL=lab-ironwolf1

@@ -1,0 +1,44 @@
+# Written by Ansible (ansible/roles/pve_backups): one profile per repository, all with the same
+# sources and retention. Run by homelab-backup, never by hand during the night:
+#   resticprofile -c {{ pve_backups_config_dir }}/profiles.yaml -n <repository> snapshots
+version: "1"
+
+global:
+  restic-binary: /usr/bin/restic
+
+base:
+  # The first backup creates the repository.
+  initialize: true
+  # Shared by the timers and the commands run by hand (CacheDirectory= of the units).
+  cache-dir: /var/cache/restic
+  backup:
+    source:
+{% for path in pve_backups_paths %}
+      - {{ path }}
+{% endfor %}
+{% if pve_backups_excludes %}
+    exclude:
+{% for path in pve_backups_excludes %}
+      - {{ path }}
+{% endfor %}
+{% endif %}
+    tag: [nightly]
+  retention:
+    after-backup: true
+    keep-daily: {{ pve_backups_keep.daily }}
+    keep-weekly: {{ pve_backups_keep.weekly }}
+    keep-monthly: {{ pve_backups_keep.monthly }}
+    prune: true
+{% for repo in pve_backups_repositories %}
+
+{{ repo.name }}:
+  inherit: base
+  repository: {{ repo.repository | to_json }}
+  password-file: {{ pve_backups_config_dir }}/{{ repo.name }}.password
+{% if repo.env %}
+  env:
+{% for key, value in repo.env.items() %}
+    {{ key }}: {{ value | to_json }}
+{% endfor %}
+{% endif %}
+{% endfor %}

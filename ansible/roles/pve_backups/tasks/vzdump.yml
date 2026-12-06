@@ -1,0 +1,109 @@
+---
+- name: "Is IronWolf #1 mounted"
+  ansible.builtin.command:
+    argv: [mountpoint, -q, "{{ pve_backups_vzdump_mount }}"]
+  register: pve_backups_vzdump_mounted
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: It is (pve_ironwolf, host.yml)
+  ansible.builtin.assert:
+    that: pve_backups_vzdump_mounted.rc == 0
+    fail_msg: "{{ pve_backups_vzdump_mount }} is not mounted: run host.yml first."
+    quiet: true
+
+- name: Folder of the vzdump storage
+  ansible.builtin.file:
+    path: "{{ pve_backups_vzdump_path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: vzdump's hook script
+  ansible.builtin.template:
+    src: vzdump-hook.j2
+    dest: /usr/local/lib/homelab/vzdump-hook
+    owner: root
+    group: root
+    mode: "0755"
+
+# --- Storage ------------------------------------------------------------------------------------
+
+- name: Read the storages and the backup jobs
+  ansible.builtin.command:
+    argv: [pvesh, get, "{{ item }}", --output-format, json]
+  loop: [/storage, /cluster/backup]
+  register: pve_backups_pve
+  changed_when: false
+  check_mode: false
+
+- name: What Proxmox has, and what it should have
+  ansible.builtin.set_fact:
+    pve_backups_storage: >-
+      {{ pve_backups_pve.results[0].stdout | from_json
+         | selectattr('storage', 'eq', pve_backups_vzdump_storage) | first | default({}) }}
+    pve_backups_job: >-
+      {{ pve_backups_pve.results[1].stdout | from_json
+         | selectattr('id', 'eq', pve_backups_vzdump_job) | first | default({}) }}
+    # is_mountpoint: Proxmox refuses to write there when IronWolf #1 is not mounted.
+    pve_backups_storage_wanted:
+      content: backup
+      is_mountpoint: "{{ pve_backups_vzdump_mount }}"
+      prune-backups: keep-last={{ pve_backups_vzdump_keep }}
+    pve_backups_job_wanted:
+      schedule: "{{ pve_backups_vzdump_schedule }}"
+      storage: "{{ pve_backups_vzdump_storage }}"
+      vmid: "{{ vm_table.values() | selectattr('vzdump') | map(attribute='vmid') | sort | join(',') }}"
+      mode: snapshot
+      compress: zstd
+      enabled: "1"
+      script: /usr/local/lib/homelab/vzdump-hook
+      comment: Weekly copy of the Role VMs (ansible/roles/pve_backups)
+
+- name: A storage's folder cannot change
+  ansible.builtin.assert:
+    that: pve_backups_storage.path | default(pve_backups_vzdump_path) == pve_backups_vzdump_path
+    fail_msg: >-
+      The storage {{ pve_backups_vzdump_storage }} is at {{ pve_backups_storage.path | default('') }},
+      not {{ pve_backups_vzdump_path }}: remove it (pvesm remove {{ pve_backups_vzdump_storage }})
+      and run again.
+    quiet: true
+
+# Proxmox's values, as strings, for the options this role sets.
+- name: Compare them
+  ansible.builtin.set_fact:
+    pve_backups_storage_diff: "{{ pve_backups_storage_wanted != (pve_backups_storage_now | from_yaml) }}"
+    pve_backups_job_diff: "{{ pve_backups_job_wanted != (pve_backups_job_now | from_yaml) }}"
+  vars:
+    pve_backups_storage_now: |
+      {% for key in pve_backups_storage_wanted %}
+      {{ key }}: {{ pve_backups_storage[key] | default('') | string | to_json }}
+      {% endfor %}
+    pve_backups_job_now: |
+      {% for key in pve_backups_job_wanted %}
+      {{ key }}: {{ pve_backups_job[key] | default('') | string | to_json }}
+      {% endfor %}
+
+- name: The vzdump storage
+  ansible.builtin.command:
+    argv: >-
+      {{ (['pvesm', 'set', pve_backups_vzdump_storage] if pve_backups_storage
+          else ['pvesm', 'add', 'dir', pve_backups_vzdump_storage, '--path', pve_backups_vzdump_path])
+         + (pve_backups_storage_wanted.keys() | map('regex_replace', '^', '--')
+            | zip(pve_backups_storage_wanted.values()) | flatten) }}
+  when: pve_backups_storage_diff | bool
+  changed_when: true
+
+# --- Job ----------------------------------------------------------------------------------------
+
+- name: The weekly vzdump job
+  ansible.builtin.command:
+    argv: >-
+      {{ (['pvesh', 'set', '/cluster/backup/' ~ pve_backups_vzdump_job] if pve_backups_job
+          else ['pvesh', 'create', '/cluster/backup', '--id', pve_backups_vzdump_job])
+         + (pve_backups_job_wanted.keys() | map('regex_replace', '^', '--')
+            | zip(pve_backups_job_wanted.values()) | flatten) }}
+  when: pve_backups_job_diff | bool
+  changed_when: true

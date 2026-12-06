@@ -1,0 +1,45 @@
+---
+- name: Backup scripts
+  ansible.builtin.template:
+    src: homelab-backup.j2
+    dest: /usr/local/lib/homelab/homelab-backup
+    owner: root
+    group: root
+    mode: "0700"   # holds the healthchecks.io addresses
+  no_log: true
+
+- name: Metrics script
+  ansible.builtin.template:
+    src: homelab-backup-metric.j2
+    dest: /usr/local/lib/homelab/homelab-backup-metric
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Backup units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - homelab-backup.service
+    - homelab-backup.timer
+    - homelab-backup-check.service
+    - homelab-backup-check.timer
+  register: pve_backups_units
+
+- name: Reload systemd after a unit change
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: pve_backups_units is changed
+
+- name: Backup timers
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - homelab-backup.timer
+    - homelab-backup-check.timer

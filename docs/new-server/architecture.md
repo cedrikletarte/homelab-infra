@@ -380,7 +380,7 @@ Forge and CI: [ADR 0003](../adr/0003-forgejo-as-the-forge.md). Deployment:
   the file from those templates, taking each value from the Secrets Repo or the inventory: a key
   without a value, or a value without a key, stops the run.
 - **On the host:** the restic repository passwords, the rest-server credentials, the B2 key and
-  the SSH key used for the backup dumps.
+  the SSH key used for the backup dumps (generated on the host, never copied out).
 - **CI secrets:** entered by hand in Forgejo, with a copy in the Secrets Repo.
 - **Vault password and backup recovery keys:** on the personal computer, plus two copies that
   survive the loss of the home. Their locations are known to the owner and not written here.
@@ -406,22 +406,26 @@ against everything else.
 
 ### Nightly copies
 
-- **Tool:** restic, scheduled by resticprofile, its configuration in this repo. The host asks
-  each VM over SSH for its dumps, reads the datasets directly and sends everything to two
-  independent repositories:
+- **Tool:** restic, through resticprofile, started by a systemd timer, its configuration in
+  this repo (Ansible). The host asks each VM over SSH, with its own key, for its dumps and keeps
+  them on its system disk until the next night; it then sends one snapshot (the dumps,
+  `/etc/pve` and the datasets, read directly) to each of two independent repositories:
   - **Backup Host:** rest-server in append-only mode; pruning runs on the Backup Host with its
     own key.
   - **Backblaze B2, Toronto region,** through the S3 API, with a key that cannot hard-delete and
     a lifecycle rule that keeps hidden files 30 days.
 - **Schedule:** from 02:00, after the Backup Host has woken up, then the VM updates and
-  reboots; done before 06:00.
-- **Retention:** 7 daily, 4 weekly, 12 monthly, on both repositories.
-- **Checks:** a weekly `restic check` of both repositories.
+  reboots from 04:00; done before 06:00.
+- **Failures:** a failed dump fails the night, but the rest is still sent.
+- **Retention:** 7 daily, 4 weekly, 12 monthly, on both repositories; on B2, applied (forget
+  and prune) after each backup.
+- **Checks:** a weekly `restic check` of both repositories, Sundays at noon.
 
 ### On the host
 
-- **vzdump:** weekly, every VM except the Runner, into the `vzdump` dataset, 2 versions kept.
-  It is there to rebuild quickly after a host reinstall, not as an off-site copy.
+- **vzdump:** weekly, Sundays at 00:30, every VM except the Runner, into the `vzdump` dataset
+  (until the pool exists, a `vzdump` folder on IronWolf #1), 2 versions kept. It is there to
+  rebuild quickly after a host reinstall, not as an off-site copy.
 - **sanoid:** daily snapshots of `immich`, `nextcloud` and `samba`, kept 30 days.
 
 ### Restore tests

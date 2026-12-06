@@ -1,0 +1,15 @@
+# Written by Ansible (ansible/roles/pve_backups).
+[Unit]
+Description=Nightly backup of the Critical Data
+Wants=network-online.target
+After=network-online.target
+# Never a snapshot of an empty mount point.
+RequiresMountsFor={{ (pve_backups_datasets | map('extract', vm_dataset_paths)) | join(' ') }}
+
+[Service]
+Type=oneshot
+# restic's cache (profiles.yaml), without which each run reads the repository's indexes again.
+CacheDirectory=restic
+ExecStart=/usr/local/lib/homelab/homelab-backup
+Nice=10
+IOSchedulingClass=idle

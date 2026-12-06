@@ -48,13 +48,24 @@ its environment:
     ansible-playbook vpn-clients.yml -i inventories/prod -i ../../homelab-secrets/inventories/prod
     qrencode -t ansiutf8 < ~/.local/state/homelab/vpn-clients/phone.conf
 
+On the host, as root, the backups (`pve_backups`):
+
+    systemctl start homelab-backup.service          # the nightly backup, now
+    journalctl -u homelab-backup.service            # what the last one did
+    resticprofile -c /etc/homelab-backup/profiles.yaml -n b2 snapshots
+
+    # Restore a folder in place, or elsewhere with another --target; a dump is read with `dump`.
+    resticprofile -c /etc/homelab-backup/profiles.yaml -n b2 restore latest --target / --include <path>
+    resticprofile -c /etc/homelab-backup/profiles.yaml -n b2 dump latest /var/lib/homelab-backup/dumps/<vm>/<name> > <file>
+
 In the lab, `lab/rebuild.yml -e lab_restore=true` first brings the host back to "Proxmox
 installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 
 ## Layout
 
 - `site.yml`: the desired state of the whole server, idempotent. It imports one playbook per
-  part: `host.yml`, then `vms.yml` (creates the Role VMs on the host, then configures them).
+  part: `host.yml`, then `vms.yml` (creates the Role VMs on the host, then configures them),
+  then `backups.yml` (the host's backups, and their access to the VMs' dumps).
 - Operations, outside `site.yml`: `update.yml` (upgrades the host, reboots it onto a new
   kernel, then each VM in turn, and Doco-CD), `recreate-vm.yml` (a VM on a fresh system disk),
   `vpn-clients.yml` (writes the devices' VPN configurations on the personal computer).
@@ -72,6 +83,7 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 |---|---|
 | `pve_base` | Package repositories (no-subscription), SSH by key only, no swap, KSM, `/etc/network/interfaces` (vmbr0 on the address of the inventory) |
 | `pve_zfs` | ARC cap at 10% of the memory, autotrim on `rpool` |
+| `pve_ironwolf` | IronWolf #1 (ext4) mounted on `/mnt/ironwolf1` until the `hdd` pool, by its UUID; never formatted (the lab formats its blank stand-in) |
 | `pve_wireguard` | VPN Server: `wg0` from the Secrets Repo's keys and devices, IP forwarding, the tunnel's traffic NATed behind the host |
 | `pve_ups` | NUT: driver, local `upsd`, `upsmon` that shuts the host down on low battery (lab: `dummy-ups`) |
 | `pve_monitoring` | node-exporter (port 9100) with Debian's textfile collectors (SMART, NVMe, ZFS pools, pending updates), a UPS collector, unit states; smartd's self-tests and warnings |
@@ -80,6 +92,7 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 | `ubuntu_base` | In each VM: guest agent, zram swap, data disk on `/var/lib/docker-data`, shared folders on `/srv/<name>`, SSH by key only, nightly updates in the VM's slot |
 | `docker` | Docker from Docker's repository, its major version held; its and containerd's data on the data disk |
 | `doco_cd` | Doco-CD at a pinned version, its poll configuration and night window, and the VM's variables file built from `vms/*/.env.example` and `vm_env` |
+| `pve_backups` | restic (Debian) and resticprofile (pinned), one profile per repository (B2; the lab: a local repository); the nightly backup at 02:00 (the VMs' dumps over SSH, then one snapshot, retention, healthchecks.io) and the weekly check; the weekly vzdump to IronWolf #1; each job's result in the metrics |
 
 ## Notes
 
@@ -96,6 +109,20 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 - **Doco-CD** reads its poll configuration only when it starts: Ansible restarts it when the file
   changes. A changed variables file is read at the next deployment.
 
+- **Backups:** every night the host asks each VM for the dumps of `vm_table`'s `backup_dumps`
+  (a command run as root in the VM that writes the dump on its output; each stack ticket adds
+  its own), over SSH with its own key, which `backups.yml` authorizes in those VMs only. The dumps
+  land in `/var/lib/homelab-backup/dumps/<vm>/<name>`, then restic sends one snapshot to each
+  repository: the dumps, `/etc/pve` and the `immich` and `nextcloud` folders. A failed dump
+  fails the night (healthchecks.io, metrics), but the rest is still saved. The repositories'
+  values are in the Secrets Repo: `restic_b2_password`, `restic_b2_repository`
+  (`s3:<endpoint>/<bucket>/<path>`), `restic_b2_key_id`, `restic_b2_application_key`,
+  `healthchecks_backup_b2_url`. The metrics are `homelab_backup_success`,
+  `homelab_backup_last_run_timestamp_seconds` and `homelab_backup_last_success_timestamp_seconds`,
+  by `job` (`dumps`, `restic-<repository>`, `restic-check-<repository>`, `vzdump`).
+- **IronWolf #1** is mounted with `nofail`, so the host boots without it; its empty mount point is
+  immutable, so nothing writes the disk's files onto the system disk, and the vzdump storage
+  refuses to write when it is not mounted. Its UUID is `ironwolf1_uuid` in the Secrets Repo.
 - **Files in `/etc/pve`** (Proxmox's cluster filesystem) refuse the chmod that the template
   and copy modules always do. `pve_firewall` renders them in `/var/lib/homelab-ansible/` and
   copies them in with `cp` when they differ.

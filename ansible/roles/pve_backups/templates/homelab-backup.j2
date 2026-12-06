@@ -1,0 +1,55 @@
+#!/bin/bash
+# Written by Ansible (ansible/roles/pve_backups). Run by systemd:
+#   homelab-backup          the nightly backup: the VMs' dumps, then one snapshot to each
+#                           repository, with its retention (homelab-backup.timer)
+#   homelab-backup check    restic check of each repository (homelab-backup-check.timer)
+# Each repository's result goes to its healthchecks.io check (nightly backup only) and to the
+# metrics (homelab-backup-metric).
+set -uo pipefail
+
+profiles={{ (pve_backups_config_dir ~ '/profiles.yaml') | quote }}
+repos=({% for repo in pve_backups_repositories %}{{ repo.name | quote }}{{ ' ' if not loop.last else '' }}{% endfor %})
+declare -A healthcheck=(
+{% for repo in pve_backups_repositories %}
+    [{{ repo.name | quote }}]={{ repo.healthcheck_url | default('', true) | quote }}
+{% endfor %}
+)
+status=0
+
+# ping <repository> <start|exit status>: healthchecks.io, if the repository has a check. A ping
+# that does not get through never fails the backup.
+ping() {
+    local url=${healthcheck[$1]}
+    [ -n "$url" ] || return 0
+    curl -fsS -m 10 --retry 5 -o /dev/null "$url/$2" || echo "healthchecks.io: ping $1/$2 failed" >&2
+}
+
+if [ "${1:-}" = check ]; then
+    for repo in "${repos[@]}"; do
+        resticprofile -c "$profiles" -n "$repo" check
+        rc=$?
+        /usr/local/lib/homelab/homelab-backup-metric "restic-check-$repo" "$rc"
+        [ "$rc" -eq 0 ] || status=$rc
+    done
+    exit "$status"
+fi
+
+for repo in "${repos[@]}"; do
+    ping "$repo" start
+done
+
+/usr/local/lib/homelab/homelab-backup-dumps
+dumps=$?
+/usr/local/lib/homelab/homelab-backup-metric dumps "$dumps"
+
+for repo in "${repos[@]}"; do
+    resticprofile -c "$profiles" -n "$repo" backup
+    rc=$?
+    # A missing dump fails the night, though the rest is saved.
+    [ "$rc" -ne 0 ] || rc=$dumps
+    /usr/local/lib/homelab/homelab-backup-metric "restic-$repo" "$rc"
+    ping "$repo" "$rc"
+    [ "$rc" -eq 0 ] || status=$rc
+done
+
+exit "$status"

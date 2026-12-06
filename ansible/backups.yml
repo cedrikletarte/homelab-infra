@@ -1,0 +1,43 @@
+---
+# The backups (docs/new-server/architecture.md, section 9), driven by the host: restic and
+# resticprofile, the dumps' SSH access to the VMs, the weekly vzdump. Run after vms.yml: the VMs
+# must exist. One VM only: -e vm=<name>.
+- name: Backups on the Hypervisor Host
+  hosts: pve
+  roles:
+    - pve_backups
+
+# The host's key may ask a VM that has dumps (vm_table's backup_dumps) for them, as
+# vm_admin_user, with no forwarding and no terminal. The host trusts the VM's host key as Ansible
+# reads it, so a recreated VM is trusted again at this play.
+- name: Dump access to the Role VMs
+  hosts: "{{ vm | default('vms') }}"
+  gather_facts: false
+  vars:
+    backups_host: "{{ groups.pve | first }}"
+    backups_public_key: "{{ hostvars[backups_host].pve_backups_public_key | default('') }}"
+    backups_has_dumps: "{{ vm_table[inventory_hostname].backup_dumps | length > 0 }}"
+  tasks:
+    - name: The host's key, authorized only where there are dumps
+      ansible.posix.authorized_key:
+        user: "{{ vm_admin_user }}"
+        key: "{{ backups_public_key }}"
+        key_options: restrict
+        state: "{{ 'present' if backups_has_dumps | bool else 'absent' }}"
+      when: backups_public_key | length > 0
+
+    - name: Read the VM's host key
+      ansible.builtin.slurp:
+        src: /etc/ssh/ssh_host_ed25519_key.pub
+      register: backups_host_key
+      when: backups_has_dumps | bool
+
+    - name: The host trusts it
+      ansible.builtin.known_hosts:
+        path: "{{ hostvars[backups_host].pve_backups_known_hosts_file }}"
+        name: "{{ vm_ips[inventory_hostname] }}"
+        key: "{{ vm_ips[inventory_hostname] }} {{ (backups_host_key.content | b64decode).split()[:2] | join(' ') }}"
+        state: present
+      delegate_to: "{{ backups_host }}"
+      become: false
+      when: backups_has_dumps | bool

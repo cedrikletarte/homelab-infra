@@ -1,0 +1,70 @@
+---
+- name: The night's dumps, from vm_table
+  ansible.builtin.set_fact:
+    pve_backups_dumps: "{{ pve_backups_dumps_yaml | from_yaml or [] }}"
+  vars:
+    pve_backups_dumps_yaml: |
+      {% for vm, vmdef in vm_table.items() %}
+      {% for dump in vmdef.backup_dumps | default([]) %}
+      - { vm: "{{ vm }}", name: {{ dump.name | to_json }}, command: {{ dump.command | to_json }} }
+      {% endfor %}
+      {% endfor %}
+
+- name: Dump names are plain file names
+  ansible.builtin.assert:
+    that: item.name is match('^[A-Za-z0-9][A-Za-z0-9._-]*$')
+    fail_msg: "{{ item.vm }}: the dump name {{ item.name }} must be a plain file name."
+    quiet: true
+  loop: "{{ pve_backups_dumps }}"
+  loop_control:
+    label: "{{ item.vm }}/{{ item.name }}"
+
+- name: The host's SSH key for the dumps
+  ansible.builtin.command:
+    argv: [ssh-keygen, -q, -t, ed25519, -N, "", -C, "backup-dumps@{{ ansible_facts.hostname }}", -f, "{{ pve_backups_ssh_key }}"]
+    creates: "{{ pve_backups_ssh_key }}"
+
+- name: Read its public key
+  ansible.builtin.slurp:
+    src: "{{ pve_backups_ssh_key }}.pub"
+  register: pve_backups_public_key_file
+  failed_when: false   # not there yet in a first --check
+
+# Read by the play on the VMs (backups.yml), which authorizes the key and records their host keys.
+- name: Known hosts file, for the VMs
+  ansible.builtin.set_fact:
+    pve_backups_known_hosts_file: "{{ pve_backups_known_hosts }}"
+
+- name: Public key for the VMs
+  ansible.builtin.set_fact:
+    pve_backups_public_key: "{{ pve_backups_public_key_file.content | b64decode | trim }}"
+  when: pve_backups_public_key_file.content is defined
+
+- name: Folder of the dumps, root only
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - "{{ pve_backups_dir }}"
+    - "{{ pve_backups_dumps_dir }}"
+
+# The VMs' host keys, written by the play on the VMs.
+- name: Known hosts file of the dumps
+  ansible.builtin.copy:
+    dest: "{{ pve_backups_known_hosts }}"
+    content: ""
+    force: false
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Script that fetches the dumps
+  ansible.builtin.template:
+    src: homelab-backup-dumps.j2
+    dest: /usr/local/lib/homelab/homelab-backup-dumps
+    owner: root
+    group: root
+    mode: "0755"

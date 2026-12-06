@@ -1,0 +1,12 @@
+# Written by Ansible (ansible/roles/pve_backups).
+[Unit]
+Description=Nightly backup of the Critical Data
+
+[Timer]
+OnCalendar={{ pve_backups_schedule }}
+# A night missed while the host was off is not caught up during the day: healthchecks.io
+# reports it.
+Persistent=false
+
+[Install]
+WantedBy=timers.target

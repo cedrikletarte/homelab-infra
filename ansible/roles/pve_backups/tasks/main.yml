@@ -1,0 +1,12 @@
+---
+- name: restic and resticprofile
+  ansible.builtin.import_tasks: restic.yml
+
+- name: Dumps from the VMs
+  ansible.builtin.import_tasks: dumps.yml
+
+- name: Nightly backup and weekly check
+  ansible.builtin.import_tasks: schedule.yml
+
+- name: Weekly vzdump
+  ansible.builtin.import_tasks: vzdump.yml

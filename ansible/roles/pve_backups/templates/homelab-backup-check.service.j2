@@ -1,0 +1,13 @@
+# Written by Ansible (ansible/roles/pve_backups).
+[Unit]
+Description=Weekly check of the backup repositories
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# restic's cache (profiles.yaml), without which each run reads the repository's indexes again.
+CacheDirectory=restic
+ExecStart=/usr/local/lib/homelab/homelab-backup check
+Nice=10
+IOSchedulingClass=idle

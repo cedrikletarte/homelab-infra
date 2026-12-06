@@ -1,0 +1,40 @@
+#!/bin/bash
+# Written by Ansible (ansible/roles/pve_backups): asks each VM for its dumps over SSH (vm_table's
+# backup_dumps) and stores them in {{ pve_backups_dumps_dir }}/<vm>/<name>, the folder restic then
+# reads. A failed or empty dump is reported and left out; the others are still kept, and the
+# script fails at the end. The folder holds exactly the night's dumps: the previous ones are
+# replaced only once every dump was asked for.
+set -uo pipefail
+
+dumps={{ pve_backups_dumps_dir | quote }}
+new="$dumps.new"
+failed=0
+
+rm -rf "$new"
+mkdir -m 0700 "$new"
+
+# dump <vm> <address> <name> <remote command>
+dump() {
+    local out="$new/$1/$3"
+    mkdir -p "$new/$1"
+    if ssh -i {{ pve_backups_ssh_key | quote }} -o IdentitiesOnly=yes -o BatchMode=yes \
+           -o StrictHostKeyChecking=yes -o UserKnownHostsFile={{ pve_backups_known_hosts | quote }} \
+           -o ConnectTimeout=30 -o ServerAliveInterval=30 \
+           {{ vm_admin_user | quote }}@"$2" -- "$4" > "$out" && [ -s "$out" ]; then
+        echo "dump $1/$3: $(stat -c %s "$out") bytes"
+    else
+        echo "dump $1/$3: FAILED" >&2
+        rm -f "$out"
+        failed=1
+    fi
+}
+
+{% for d in pve_backups_dumps %}
+dump {{ d.vm | quote }} {{ vm_ips[d.vm] | quote }} {{ d.name | quote }} {{ ('sudo sh -c ' ~ (d.command | quote)) | quote }}
+{% else %}
+# No VM has dumps yet (vm_table's backup_dumps).
+{% endfor %}
+
+rm -rf "$dumps"
+mv "$new" "$dumps"
+exit "$failed"

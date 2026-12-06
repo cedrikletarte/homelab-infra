@@ -1,0 +1,10 @@
+---
+# The lab reaches neither B2 nor healthchecks.io (docs/new-server/migration.md, step 1.1): restic
+# writes to a local repository on the disk that plays IronWolf #1, with the lab's own password
+# (restic_b2_password of the lab's Secrets Repo stands in for B2's).
+pve_backups_repositories:
+  - name: lab
+    repository: "{{ ironwolf1_mount }}/restic-lab"
+    password: "{{ restic_b2_password }}"
+    env: {}
+    healthcheck_url: ""

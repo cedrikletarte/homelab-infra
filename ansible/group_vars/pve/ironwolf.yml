@@ -1,0 +1,5 @@
+---
+# IronWolf #1, the old install's data disk (ext4), mounted by the host (pve_ironwolf) until the
+# hdd pool exists (docs/new-server/migration.md, phases 2 to 4): it holds the folders of the
+# future datasets, which vm_dataset_paths points at, and the weekly vzdump (pve_vzdump).
+ironwolf1_mount: /mnt/ironwolf1

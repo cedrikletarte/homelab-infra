@@ -1,0 +1,9 @@
+---
+# IronWolf #1's filesystem, as fstab names it. Its UUID is private: ironwolf1_uuid, in the Secrets
+# Repo.
+pve_ironwolf_source: UUID={{ ironwolf1_uuid }}
+
+# Lab only: the blank disk that plays IronWolf #1, formatted once with the label
+# pve_ironwolf_source names. The real IronWolf #1 holds the production's files and is never
+# formatted: without this variable, the role only mounts an ext4 filesystem that already exists.
+pve_ironwolf_lab_device: ""

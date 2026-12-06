@@ -1,0 +1,10 @@
+# Written by Ansible (ansible/roles/pve_backups).
+[Unit]
+Description=Weekly check of the backup repositories
+
+[Timer]
+OnCalendar={{ pve_backups_check_schedule }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -12,6 +12,11 @@
 #   doco_cd        Doco-CD deploys vms/<name>/ (and vms/common/)
 #   firewall_rules incoming flows beyond SSH and ping from the management set, and Doco-CD's
 #                  metrics from the Monitoring VM: { comment, source, proto, dport }
+#   vzdump         in the weekly vzdump (pve_vzdump)
+#   backup_dumps   the VM's Critical Data, asked for over SSH by the host every night (pve_restic):
+#                  { name, command }. The command runs as root in the VM and writes the dump on
+#                  its standard output; the host stores it as dumps/<vm>/<name>. Each stack
+#                  ticket adds its own.
 vms:
   platform:
     vmid: 101
@@ -24,6 +29,8 @@ vms:
     gpu: false
     doco_cd: true
     firewall_rules: []
+    vzdump: true
+    backup_dumps: []
   monitoring:
     vmid: 102
     memory_min: 1536
@@ -35,6 +42,8 @@ vms:
     gpu: false
     doco_cd: true
     firewall_rules: []
+    vzdump: true
+    backup_dumps: []
   forge:
     vmid: 103
     memory_min: 1536
@@ -46,6 +55,8 @@ vms:
     gpu: false
     doco_cd: true
     firewall_rules: []
+    vzdump: true
+    backup_dumps: []
   runner:
     vmid: 104
     memory_min: 2048
@@ -57,6 +68,8 @@ vms:
     gpu: false
     doco_cd: false
     firewall_rules: []
+    vzdump: false
+    backup_dumps: []
   media:
     vmid: 105
     memory_min: 3072
@@ -71,6 +84,8 @@ vms:
     gpu: false
     doco_cd: true
     firewall_rules: []
+    vzdump: true
+    backup_dumps: []
   personal-data:
     vmid: 106
     memory_min: 3072
@@ -84,6 +99,8 @@ vms:
     gpu: false
     doco_cd: true
     firewall_rules: []
+    vzdump: true
+    backup_dumps: []
   gpu:
     vmid: 107
     memory_min: 8192
@@ -97,6 +114,8 @@ vms:
     gpu: true
     doco_cd: true
     firewall_rules: []
+    vzdump: true
+    backup_dumps: []
   services:
     vmid: 108
     memory_min: 1536
@@ -108,6 +127,8 @@ vms:
     gpu: false
     doco_cd: true
     firewall_rules: []
+    vzdump: true
+    backup_dumps: []
 
 # vms_overrides is set by an inventory only: a value here would win over it.
 vm_table: "{{ vms | combine(vms_overrides | default({}), recursive=True) }}"

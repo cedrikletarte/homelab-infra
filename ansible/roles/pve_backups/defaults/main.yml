@@ -1,0 +1,72 @@
+---
+# The host drives every backup (docs/new-server/architecture.md, section 9): no VM holds backup
+# credentials. Every night, the host asks the VMs for their dumps over SSH, then restic sends one
+# snapshot (dumps, the Critical Data datasets, /etc/pve) to each repository; every week, vzdump
+# writes every VM except the Runner to IronWolf #1.
+
+# --- restic -----------------------------------------------------------------------------------
+
+# restic from Debian (updated with the host); resticprofile, which Debian does not package, at a
+# pinned release (the build without self-update), checked against its sum.
+pve_backups_resticprofile_version: 0.35.0
+pve_backups_resticprofile_sha256: 26d56039d33cd7ae3e8b7c56e5ef39a4b43d6848b36c7603261bf609ac34208e
+
+# The repositories, each a resticprofile profile: name, repository, password, env (the
+# backend's credentials), healthcheck_url (healthchecks.io's check of that repository, pinged
+# with each night's result; empty: none). B2 only until the Backup Host (next effort). The lab
+# replaces it with a local repository and no healthchecks.io.
+pve_backups_repositories:
+  - name: b2
+    repository: "{{ restic_b2_repository }}"
+    password: "{{ restic_b2_password }}"
+    env:
+      AWS_ACCESS_KEY_ID: "{{ restic_b2_key_id }}"
+      AWS_SECRET_ACCESS_KEY: "{{ restic_b2_application_key }}"
+    healthcheck_url: "{{ healthchecks_backup_b2_url }}"
+
+# What each snapshot holds: the night's dumps, Proxmox's configuration, and the datasets of
+# Critical Data, read directly on the host (vm_dataset_paths).
+pve_backups_datasets: [immich, nextcloud]
+pve_backups_paths: >-
+  {{ [pve_backups_dumps_dir, '/etc/pve']
+     + (pve_backups_datasets | map('extract', vm_dataset_paths) | list) }}
+# Left out of every snapshot. Phase 5 adds the OneDrive copy in the nextcloud dataset.
+pve_backups_excludes: []
+
+# Retention, on every repository: 7 daily, 4 weekly, 12 monthly; forget and prune after each
+# backup. On B2 the key cannot hard-delete: a pruned file is hidden, and B2's lifecycle rule
+# deletes it after 30 days.
+pve_backups_keep: { daily: 7, weekly: 4, monthly: 12 }
+
+# From 02:00, before the VMs' nightly updates (04:00, ubuntu_base_update_start), which reboot
+# them. The check of every repository is weekly, outside the night.
+pve_backups_schedule: "*-*-* 02:00:00"
+pve_backups_check_schedule: "Sun *-*-* 12:00:00"
+
+# --- Dumps --------------------------------------------------------------------------------------
+
+# The host's own key for the dumps (generated here, never copied out), authorized in each VM
+# that has backup_dumps (vm_table) for vm_admin_user, with no forwarding and no terminal.
+pve_backups_dir: /var/lib/homelab-backup
+pve_backups_dumps_dir: "{{ pve_backups_dir }}/dumps"
+pve_backups_config_dir: /etc/homelab-backup
+pve_backups_ssh_key: /root/.ssh/id_ed25519_backup
+pve_backups_known_hosts: "{{ pve_backups_config_dir }}/known_hosts"
+
+# --- vzdump -------------------------------------------------------------------------------------
+
+# Weekly, every VM whose vzdump is true in vm_table, into a folder of IronWolf #1 (the vzdump
+# dataset once the pool exists), 2 versions kept. It is there to rebuild quickly after a host
+# reinstall, not as an off-site copy. Sunday 00:30, done before the nightly backup.
+pve_backups_vzdump_storage: vzdump
+pve_backups_vzdump_path: "{{ ironwolf1_mount }}/vzdump"
+pve_backups_vzdump_mount: "{{ ironwolf1_mount }}"
+pve_backups_vzdump_keep: 2
+pve_backups_vzdump_schedule: sun 00:30
+pve_backups_vzdump_job: homelab-weekly
+
+# --- Metrics ------------------------------------------------------------------------------------
+
+# Each job's result, for the backup alerts (failed night, failed weekly check, failed vzdump):
+# node-exporter's textfile collector (pve_monitoring).
+pve_backups_textfile_dir: /var/lib/prometheus/node-exporter
