@@ -12,6 +12,8 @@ services:
     environment:
       TZ: America/Toronto
       SECRET_ENCRYPTION_KEY: ${HOMARR_SECRET_ENCRYPTION_KEY}
+      # Info logs every request of its background jobs: only what goes wrong, in Dozzle.
+      LOG_LEVEL: warn
     ports:
       - "7575:7575"   # Traefik, from the Platform VM only (firewall)
     volumes:
