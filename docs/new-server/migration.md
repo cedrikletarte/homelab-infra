@@ -130,8 +130,11 @@ only.
    Proxmox answer file. They build the whole of architecture.md except the `hdd` pool and what
    only exists with it (phase 4): the host (ARC at 10% of the installed memory, no swap,
    firewall, VPN Server, NUT, exporters, restic and resticprofile, vzdump, Samba LXC), the VMs
-   (ballooning minimums and maximums, zram, guest agent, Doco-CD, variables files) and the
-   Backup Host.
+   (ballooning minimums and maximums, zram, guest agent, Doco-CD, variables files). The
+   nested Proxmox is a Hyper-V VM rebuilt from the answer file by a script; it gets its own
+   inventory, with smaller VMs, no GPU passthrough, dummy secrets, and nothing that reaches a
+   real outside service (tunnel, DDNS, B2, healthchecks.io, Discord): restic writes to a
+   local repository there.
 2. **Repo:** the stacks of `vms/` next to the old folders
    ([ADR 0008](../adr/0008-repo-layout-and-stack-conventions.md)), the Traefik route files,
    the Grafana alerts (memory pressure included), the resticprofile configuration, the
@@ -294,7 +297,8 @@ the reopening) nor as a read-only source (after phase 3). Until then, the nightl
 to B2 only.
 
 1. Unmount the SSD 870 and take it out of the server. Wipe it.
-2. Put it in the Dell as its only disk. Install Ubuntu 26.04; Ansible configures the rest:
+2. Put it in the Dell as its only disk. Install Ubuntu 26.04; Ansible, whose playbook for
+   the Backup Host is written at this point, configures the rest:
    rest-server in append-only mode, its own pruning key, the firewall, the RTC wake before
    02:00 and Wake on LAN as the fallback.
 3. Add the Backup Host to the nightly backups and its check to healthchecks.io.
