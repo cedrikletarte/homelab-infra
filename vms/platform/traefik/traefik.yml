@@ -6,6 +6,7 @@ entryPoints:
   web:
     address: ":80"
     http:
+      aliasHeadersStrategy: delete
       redirections:
         entryPoint:
           to: private
@@ -20,6 +21,9 @@ entryPoints:
     address: ":443"
     http:
       tls: {}
+      # A header that aliases another (X_Forwarded_For for X-Forwarded-For) is dropped: PHP and
+      # CGI backends would read it as the one Traefik manages.
+      aliasHeadersStrategy: delete
       # For Nextcloud's file names (WebDAV).
       encodedCharacters:
         allowEncodedSlash: true
@@ -40,6 +44,7 @@ entryPoints:
     forwardedHeaders:
       insecure: true      # every request comes from cloudflared
     http:
+      aliasHeadersStrategy: delete
       # Every public route goes through CrowdSec: a route cannot forget it.
       middlewares:
         - crowdsec@file
@@ -54,6 +59,8 @@ entryPoints:
   # Prometheus metrics and the healthcheck's ping, opened to the Monitoring VM only.
   metrics:
     address: ":8082"
+    http:
+      aliasHeadersStrategy: delete
     observability:
       accessLogs: false
       metrics: false
