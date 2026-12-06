@@ -1,0 +1,79 @@
+---
+# Before the firewall goes on: the machine running Ansible must be in the management set, or
+# this run would be its last.
+- name: Check that Ansible stays allowed
+  ansible.builtin.command:
+    argv: "{{ ['python3', '-c', pve_firewall_in_sources, ansible_facts.env.SSH_CLIENT.split()[0]] + pve_firewall_admin_sources }}"
+  vars:
+    pve_firewall_in_sources: >-
+      import ipaddress, sys;
+      a = ipaddress.ip_address(sys.argv[1]);
+      sys.exit(0 if any(a in ipaddress.ip_network(n, strict=False) for n in sys.argv[2:]) else 1)
+  register: pve_firewall_controller_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Refuse to lock Ansible out
+  ansible.builtin.assert:
+    that: pve_firewall_controller_check.rc == 0
+    fail_msg: >-
+      This connection comes from {{ ansible_facts.env.SSH_CLIENT.split()[0] }}, outside
+      {{ pve_firewall_admin_sources | join(', ') }}: the firewall would cut it.
+    quiet: true
+
+# /etc/pve is Proxmox's cluster filesystem: it sets owners and modes itself and refuses chmod,
+# which every write of the template and copy modules does. The files are rendered next to it,
+# then copied in by cp whenever /etc/pve differs (a change made in the web UI is undone too).
+- name: Folder for the rendered files
+  ansible.builtin.file:
+    path: "{{ pve_firewall_render_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Render the firewall files
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ pve_firewall_render_dir }}/{{ item.src | basename | splitext | first }}"
+    owner: root
+    group: root
+    mode: "0600"
+  loop: "{{ pve_firewall_files }}"
+  loop_control:
+    label: "{{ item.dest }}"
+
+- name: Compare them with /etc/pve
+  ansible.builtin.command:
+    argv: [cmp, -s, "{{ pve_firewall_render_dir }}/{{ item.src | basename | splitext | first }}", "{{ item.dest }}"]
+  loop: "{{ pve_firewall_files }}"
+  loop_control:
+    label: "{{ item.dest }}"
+  register: pve_firewall_cmp
+  changed_when: false
+  failed_when: pve_firewall_cmp.rc > 2
+  check_mode: false
+
+- name: Write the firewall files into /etc/pve
+  ansible.builtin.command:
+    argv: [cp, "{{ pve_firewall_render_dir }}/{{ item.item.src | basename | splitext | first }}", "{{ item.item.dest }}"]
+  loop: "{{ pve_firewall_cmp.results }}"
+  loop_control:
+    label: "{{ item.item.dest }}"
+  when: item.rc != 0
+  changed_when: true
+
+- name: Check the rules
+  ansible.builtin.command: pve-firewall compile
+  changed_when: false
+  check_mode: false
+
+- name: Wait for the firewall to load them
+  ansible.builtin.command: pve-firewall status
+  register: pve_firewall_status
+  until: "'enabled/running' in pve_firewall_status.stdout"
+  retries: 6
+  delay: 5
+  changed_when: false
+  check_mode: false

@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+# Written by Ansible (ansible/roles/pve_firewall): a change made in the web UI is overwritten.
+# SSH and the web UI are allowed from the management IP set by Proxmox itself.
+[OPTIONS]
+enable: 1
+
+[RULES]
+IN Ping(ACCEPT) -source +dc/management -log nolog # ping from the admin sources
+{% for rule in pve_firewall_host_rules %}
+IN ACCEPT{% if rule.source is defined %} -source {{ rule.source }}{% endif %} -p {{ rule.proto }} -dport {{ rule.dport }} -log nolog # {{ rule.comment }}
+{% endfor %}

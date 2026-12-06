@@ -1,0 +1,64 @@
+---
+- name: Package repositories
+  ansible.builtin.deb822_repository:
+    name: "{{ item.name }}"
+    enabled: "{{ item.enabled }}"
+    types: deb
+    uris: "{{ item.uris }}"
+    suites: "{{ ansible_facts.distribution_release }}"
+    components: "{{ item.components }}"
+    signed_by: /usr/share/keyrings/proxmox-archive-keyring.gpg
+  loop: "{{ pve_base_repositories }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: pve_base_repos
+
+- name: Refresh the package lists after a repository change
+  ansible.builtin.apt:
+    update_cache: true
+  when: pve_base_repos is changed
+
+- name: SSH by key only
+  ansible.builtin.template:
+    src: sshd_config.conf.j2
+    dest: /etc/ssh/sshd_config.d/homelab.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload SSH
+
+- name: The host has no swap
+  ansible.builtin.assert:
+    that: ansible_facts.swaptotal_mb == 0
+    fail_msg: >-
+      The host must not swap (ADR 0009: swap on ZFS can deadlock it). The installer creates
+      none on ZFS: find out where this one comes from.
+    quiet: true
+
+- name: KSM stays enabled
+  ansible.builtin.service:
+    name: ksmtuned
+    state: started
+    enabled: true
+
+# Changing the address or the bridge port over SSH would cut the connection: it is done at the
+# console, then the inventory follows.
+- name: The network matches the inventory
+  ansible.builtin.assert:
+    that:
+      - pve_base_bridge_port in ansible_facts.interfaces
+      - ansible_facts.vmbr0.ipv4.address == ansible_host
+    fail_msg: >-
+      vmbr0 has {{ ansible_facts.vmbr0.ipv4.address | default('no address') }} and the
+      inventory says {{ ansible_host }} on {{ pve_base_bridge_port }}: change the network at
+      the console, not over SSH.
+    quiet: true
+
+- name: Network interfaces
+  ansible.builtin.template:
+    src: interfaces.j2
+    dest: /etc/network/interfaces
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload the network

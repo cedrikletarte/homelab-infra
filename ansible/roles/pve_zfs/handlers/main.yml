@@ -1,0 +1,5 @@
+---
+# The root filesystem is on ZFS: the module options are read from the initramfs at boot.
+- name: Rebuild the initramfs
+  ansible.builtin.command: update-initramfs -u -k all
+  changed_when: true

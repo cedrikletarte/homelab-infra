@@ -1,0 +1,9 @@
+---
+# The Hypervisor Host's own configuration (docs/new-server/architecture.md, section 2).
+# The firewall comes last, once the rest is in place.
+- name: Configure the Hypervisor Host
+  hosts: pve
+  roles:
+    - pve_base
+    - pve_zfs
+    - pve_firewall

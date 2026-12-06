@@ -1,0 +1,10 @@
+---
+# Collections used by the playbooks, pinned; Renovate updates them.
+#   ansible-galaxy collection install -r requirements.yml
+collections:
+  - name: ansible.posix
+    version: 2.2.2
+  - name: community.general
+    version: 14.1.0
+  - name: community.proxmox
+    version: 2.1.0

@@ -1,0 +1,38 @@
+---
+- name: Cap the ARC
+  ansible.builtin.template:
+    src: zfs.conf.j2
+    dest: /etc/modprobe.d/zfs.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Rebuild the initramfs
+
+- name: Read the ARC cap in use
+  ansible.builtin.slurp:
+    src: /sys/module/zfs/parameters/zfs_arc_max
+  register: pve_zfs_arc_max_live
+
+- name: Apply the ARC cap without a reboot
+  ansible.builtin.shell:
+    cmd: echo {{ pve_zfs_arc_max }} > /sys/module/zfs/parameters/zfs_arc_max
+  changed_when: true
+  when: (pve_zfs_arc_max_live.content | b64decode | trim) != (pve_zfs_arc_max | string)
+
+- name: Read autotrim
+  ansible.builtin.command:
+    argv: [zpool, get, -H, -o, value, autotrim, "{{ item }}"]
+  loop: "{{ pve_zfs_autotrim_pools }}"
+  register: pve_zfs_autotrim
+  changed_when: false
+  check_mode: false
+
+- name: Turn autotrim on
+  ansible.builtin.command:
+    argv: [zpool, set, autotrim=on, "{{ item.item }}"]
+  loop: "{{ pve_zfs_autotrim.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stdout != 'on'
+  changed_when: true

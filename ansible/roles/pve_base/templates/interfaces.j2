@@ -1,0 +1,18 @@
+# {{ ansible_managed }}
+# Written by Ansible (ansible/roles/pve_base): change the inventory, not this file or the
+# network page of the web UI.
+
+auto lo
+iface lo inet loopback
+
+iface {{ pve_base_bridge_port }} inet manual
+
+auto vmbr0
+iface vmbr0 inet static
+	address {{ ansible_host }}/{{ proxmox_network_prefix }}
+	gateway {{ proxmox_network_gateway }}
+	bridge-ports {{ pve_base_bridge_port }}
+	bridge-stp off
+	bridge-fd 0
+
+source /etc/network/interfaces.d/*

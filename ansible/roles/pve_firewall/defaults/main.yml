@@ -1,0 +1,23 @@
+---
+# The Proxmox firewall (ADR 0007, docs/new-server/architecture.md section 4): every incoming
+# connection that is not listed is refused, on the host and, once their own rules exist, on the
+# guests.
+
+# Proxmox's `management` IP set: the sources allowed SSH, Ansible and the web UI. The whole LAN,
+# plus the VPN's subnet once the VPN Server exists. lan_subnet is in the Secrets Repo. The lab
+# adds the network WSL reaches it from.
+pve_firewall_extra_admin_sources: []
+pve_firewall_admin_sources: "{{ [lan_subnet] + pve_firewall_extra_admin_sources }}"
+
+# The host's other incoming flows, one entry each, added by the roles that need them:
+#   - { comment: WireGuard, proto: udp, dport: 51820 }
+#   - { comment: node-exporter, source: <monitoring-vm-ip>, proto: tcp, dport: 9100 }
+pve_firewall_host_rules: []
+
+# Where the files of /etc/pve are rendered before being copied in.
+pve_firewall_render_dir: /var/lib/homelab-ansible/pve-firewall
+pve_firewall_files:
+  - src: cluster.fw.j2
+    dest: /etc/pve/firewall/cluster.fw
+  - src: host.fw.j2
+    dest: /etc/pve/nodes/{{ ansible_facts.hostname }}/host.fw

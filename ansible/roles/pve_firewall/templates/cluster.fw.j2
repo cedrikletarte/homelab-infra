@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+# Written by Ansible (ansible/roles/pve_firewall): a change made in the web UI is overwritten.
+[OPTIONS]
+enable: 1
+policy_in: DROP
+policy_out: ACCEPT
+
+[IPSET management] # SSH, Ansible and the web UI
+{% for source in pve_firewall_admin_sources %}
+{{ source }}
+{% endfor %}

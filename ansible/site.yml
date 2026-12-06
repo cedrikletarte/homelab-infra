@@ -1,0 +1,5 @@
+---
+# The desired state of the whole server. Idempotent: on production, --check --diff must report
+# changed=0. Operations (updates, recreating a VM) are separate playbooks.
+- name: Hypervisor Host
+  ansible.builtin.import_playbook: host.yml

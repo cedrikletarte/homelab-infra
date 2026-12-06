@@ -1,0 +1,21 @@
+---
+# Proxmox's package repositories: the free no-subscription one, the enterprise ones turned off
+# (they need a subscription). Ceph is not used: its client libraries come from the main
+# repository.
+pve_base_repositories:
+  - name: pve-enterprise
+    enabled: false
+    uris: https://enterprise.proxmox.com/debian/pve
+    components: pve-enterprise
+  - name: ceph
+    enabled: false
+    uris: https://enterprise.proxmox.com/debian/ceph-tentacle
+    components: enterprise
+  - name: proxmox
+    enabled: true
+    uris: http://download.proxmox.com/debian/pve
+    components: pve-no-subscription
+
+# The port under vmbr0. The answer file pins interface names (nic0, nic1...); on the real
+# hardware the onboard 2.5 GbE port's name is read at the rehearsal.
+pve_base_bridge_port: nic0

@@ -1,0 +1,37 @@
+---
+# The monthly maintenance, started by hand after a notice to the users
+# (docs/new-server/architecture.md, section 2). Reboots the host when a new kernel was
+# installed: its guests are shut down and started again by Proxmox. Keep the host up with
+# -e update_reboot=false (the reboot is then reported as pending).
+- name: Update the Hypervisor Host
+  hosts: pve
+  vars:
+    update_reboot: true
+  tasks:
+    - name: Upgrade every package
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+        autoremove: true
+
+    - name: Find the newest installed kernel
+      ansible.builtin.shell:
+        cmd: set -o pipefail && ls /boot/vmlinuz-* | sed 's|/boot/vmlinuz-||' | sort -V | tail -n 1
+        executable: /bin/bash
+      register: update_newest_kernel
+      changed_when: false
+      check_mode: false
+
+    - name: Reboot onto the new kernel
+      ansible.builtin.reboot:
+        reboot_timeout: 900
+      when:
+        - update_reboot | bool
+        - update_newest_kernel.stdout != ansible_facts.kernel
+
+    - name: Report a pending reboot
+      ansible.builtin.debug:
+        msg: "Reboot pending: running {{ ansible_facts.kernel }}, installed {{ update_newest_kernel.stdout }}"
+      when:
+        - not update_reboot | bool
+        - update_newest_kernel.stdout != ansible_facts.kernel

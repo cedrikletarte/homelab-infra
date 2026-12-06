@@ -1,0 +1,6 @@
+# {{ ansible_managed }}
+# Read before /etc/ssh/sshd_config, so these values win. root keeps SSH (Ansible, Proxmox),
+# by key only; the web UI still uses root's password.
+PermitRootLogin prohibit-password
+PasswordAuthentication no
+KbdInteractiveAuthentication no

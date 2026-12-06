@@ -1,0 +1,15 @@
+---
+- name: Check the SSH configuration
+  ansible.builtin.command: sshd -t
+  changed_when: false
+  listen: Reload SSH
+
+- name: Reload the SSH server
+  ansible.builtin.service:
+    name: ssh
+    state: reloaded
+  listen: Reload SSH
+
+- name: Reload the network
+  ansible.builtin.command: ifreload -a
+  changed_when: true

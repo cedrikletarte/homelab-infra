@@ -62,6 +62,8 @@ switch (the server uses the router's fast port).
 - **ZFS ARC:** capped at 10% of the installed memory, set by Ansible so it follows a memory
   upgrade (about 3.2 GiB on 32 GB).
 - **Swap:** none on the host. KSM stays enabled.
+- **Packages:** Proxmox's no-subscription repository; the enterprise ones are turned off.
+- **SSH:** by key only, root included; the Proxmox UI keeps root's password.
 - **Firewall:** the Proxmox firewall is enabled for the host and every guest, and refuses
   every connection that section 4 does not list
   ([ADR 0007](../adr/0007-network-and-access.md)).
@@ -173,7 +175,7 @@ rest of the LAN apart from the flows below.
 
 | From | To | For |
 |---|---|---|
-| Owner's devices (LAN, VPN) | Every machine, Proxmox API | SSH, Ansible, Proxmox UI |
+| The whole LAN, the VPN | Every machine, Proxmox API | SSH, Ansible, Proxmox UI |
 | Internet | Hypervisor Host | WireGuard |
 | Internet, LAN, VPN | GPU VM | Plex |
 | LAN, VPN | Platform VM (Traefik `private`) | Private names |
