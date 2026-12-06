@@ -17,3 +17,6 @@
     - docker
     - role: doco_cd
       when: vm_table[inventory_hostname].doco_cd
+    # vms/common/, which Doco-CD deploys on the others.
+    - role: common_stacks
+      when: not vm_table[inventory_hostname].doco_cd

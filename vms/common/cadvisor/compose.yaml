@@ -1,0 +1,25 @@
+# cAdvisor: CPU, memory and network of each container of the VM, scraped by Prometheus in the
+# Monitoring VM through its published port, which the Proxmox firewall opens to the Monitoring
+# VM only (pve_firewall). Tuned down: only what the dashboards read.
+services:
+  cadvisor:
+    image: ghcr.io/google/cadvisor:v0.61.1
+    restart: unless-stopped
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=30s
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.project,com.docker.compose.service
+      - --disable_metrics=advtcp,cpuset,cpu_topology,disk,hugetlb,memory_numa,percpu,process,referenced_memory,resctrl,sched,tcp,udp
+    ports:
+      - "9080:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+    devices:
+      - /dev/kmsg
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

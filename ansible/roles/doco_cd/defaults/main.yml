@@ -26,8 +26,9 @@ doco_cd_sync_windows:
 # since auto-discovery cannot leave a folder out: a new stack there needs an Ansible run.
 doco_cd_excluded_stacks: {}
 
-# The VM's variables file (ADR 0008): built from vms/common/.env.example and
-# vms/<vm>/.env.example, with the values of vm_env[<vm>] (Secrets Repo). Doco-CD reads it by
+# The VM's variables file (ADR 0008): built from vms/<vm>/.env.example, with the values of
+# vm_env[<vm>] (Secrets Repo). vms/common/ takes no variables: the Runner, which starts it
+# without Doco-CD (common_stacks), has no variables file. Doco-CD reads it by
 # absolute path. On the data disk too, for the same reason.
 doco_cd_env_dir: "{{ vm_data_dir }}/env"
 doco_cd_env_file: "{{ doco_cd_env_dir }}/stacks.env"

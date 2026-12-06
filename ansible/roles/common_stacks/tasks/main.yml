@@ -1,0 +1,40 @@
+---
+- name: Stacks of vms/common/ in the working clone
+  ansible.builtin.find:
+    paths: "{{ common_stacks_repo_dir }}/vms/common"
+    file_type: directory
+  delegate_to: localhost
+  become: false
+  register: common_stacks_found
+
+- name: Their names
+  ansible.builtin.set_fact:
+    common_stacks: "{{ common_stacks_found.files | map(attribute='path') | map('basename') | sort }}"
+
+- name: Folder of the stacks
+  ansible.builtin.file:
+    path: "{{ common_stacks_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# The trailing slash copies the folder's content; a file removed from the repo stays here.
+- name: Files of each stack
+  ansible.builtin.copy:
+    src: "{{ common_stacks_repo_dir }}/vms/common/{{ item }}/"
+    dest: "{{ common_stacks_dir }}/{{ item }}/"
+    owner: root
+    group: root
+    mode: u=rwX,g=rX,o=rX
+  loop: "{{ common_stacks }}"
+
+- name: Each stack running
+  community.docker.docker_compose_v2:
+    project_src: "{{ common_stacks_dir }}/{{ item }}"
+    project_name: "{{ item }}"
+    state: present
+    remove_orphans: true
+    wait: true
+    wait_timeout: 120
+  loop: "{{ common_stacks }}"

@@ -11,8 +11,7 @@
   ansible.builtin.set_fact:
     doco_cd_env_templates: >-
       {{ query('ansible.builtin.fileglob',
-               *(doco_cd_folders | map('regex_replace', '^', doco_cd_repo_dir ~ '/vms/')
-                 | map('regex_replace', '$', '/.env.example'))) }}
+               doco_cd_repo_dir ~ '/vms/' ~ inventory_hostname ~ '/.env.example') }}
 
 - name: Keys of the templates
   ansible.builtin.set_fact:

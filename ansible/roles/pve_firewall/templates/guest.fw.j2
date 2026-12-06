@@ -10,6 +10,11 @@ policy_out: ACCEPT
 [RULES]
 IN SSH(ACCEPT) -source +dc/management -log nolog # SSH and Ansible
 IN Ping(ACCEPT) -source +dc/management -log nolog # ping from the admin sources
+{% if item.guest in vm_table %}
+{% for rule in vm_common_ports %}
+IN ACCEPT -source {{ vm_ips.monitoring }} -p {{ rule.proto }} -dport {{ rule.dport }} -log nolog # {{ rule.comment }}
+{% endfor %}
+{% endif %}
 {% if vm.doco_cd %}
 IN ACCEPT -source {{ vm_ips.monitoring }} -p tcp -dport {{ doco_cd_metrics_port }} -log nolog # Doco-CD metrics, scraped by Prometheus
 {% endif %}

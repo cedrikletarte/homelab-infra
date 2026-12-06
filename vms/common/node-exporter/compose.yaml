@@ -1,0 +1,26 @@
+# node-exporter: the VM's own metrics (CPU, memory and its pressure, disks, network), scraped by
+# Prometheus in the Monitoring VM. On the host network to see the VM's real interfaces and
+# mounts; the Proxmox firewall opens its port to the Monitoring VM only (pve_firewall).
+services:
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=:9100
+      # The data disk (/var/lib/docker-data) is kept; the containers' own mounts under it are not.
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|run|sys|snap/.+|var/lib/docker/.+|var/lib/containerd/.+|var/lib/docker-data/.+)($$|/)
+    volumes:
+      - /:/host:ro,rslave
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9100/metrics"]
+      start_period: 15s
+      interval: 30s
+      timeout: 5s
+      retries: 3

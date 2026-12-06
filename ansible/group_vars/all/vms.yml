@@ -136,3 +136,11 @@ vm_table: "{{ vms | combine(vms_overrides | default({}), recursive=True) }}"
 # Doco-CD's Prometheus metrics, published on every VM that runs it (doco_cd role) and opened to
 # the Monitoring VM by its firewall (pve_firewall).
 doco_cd_metrics_port: 9120
+
+# The stacks of vms/common/, on every Role VM (Doco-CD deploys them, or common_stacks on the
+# Runner), publish these ports, set in their compose files; pve_firewall opens them to the
+# Monitoring VM only.
+vm_common_ports:
+  - { comment: node-exporter (vms/common), scraped by Prometheus, proto: tcp, dport: 9100 }
+  - { comment: cAdvisor (vms/common), scraped by Prometheus, proto: tcp, dport: 9080 }
+  - { comment: Dozzle agent (vms/common), read by the Dozzle UI, proto: tcp, dport: 7007 }

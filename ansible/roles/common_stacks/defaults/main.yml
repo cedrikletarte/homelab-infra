@@ -1,0 +1,7 @@
+---
+# The stacks of vms/common/ on a Role VM without Doco-CD: the Runner (ADR 0008). Ansible copies
+# them from the working clone it runs from and starts them, each named after its folder like
+# Doco-CD does elsewhere. They take no variables. A change reaches the Runner at the next run of
+# vms.yml or update.yml.
+common_stacks_dir: /opt/homelab/common
+common_stacks_repo_dir: "{{ playbook_dir | dirname }}"

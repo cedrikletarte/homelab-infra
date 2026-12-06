@@ -37,7 +37,8 @@
         - update_newest_kernel.stdout != ansible_facts.kernel
 
 # The Role VMs, one at a time: what their nightly updates leave aside (a held Docker major
-# stays held), then Doco-CD at the version pinned in its role.
+# stays held), then Doco-CD at the version pinned in its role, or, on the Runner, the stacks of
+# vms/common/ as the working clone has them.
 - name: Update the Role VMs
   hosts: vms
   serial: 1
@@ -62,3 +63,8 @@
       ansible.builtin.include_role:
         name: doco_cd
       when: vm_table[inventory_hostname].doco_cd
+
+    - name: Stacks of vms/common/, where Doco-CD does not run
+      ansible.builtin.include_role:
+        name: common_stacks
+      when: not vm_table[inventory_hostname].doco_cd

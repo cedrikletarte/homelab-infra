@@ -1,0 +1,25 @@
+# Dozzle agent: hands this VM's container logs to the Dozzle UI of the Monitoring VM. The agent
+# refuses actions and shell access from the UI (their default). Its connection uses the
+# certificate built into the image: the Proxmox firewall, which opens its port to the Monitoring
+# VM only (pve_firewall), is what keeps others out.
+services:
+  dozzle-agent:
+    image: amir20/dozzle:v11.6.1
+    restart: unless-stopped
+    command: agent
+    environment:
+      DOZZLE_NO_ANALYTICS: "true"
+    ports:
+      - "7007:7007"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "/dozzle", "healthcheck"]
+      start_period: 15s
+      interval: 30s
+      timeout: 5s
+      retries: 3
