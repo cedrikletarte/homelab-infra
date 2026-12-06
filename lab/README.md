@@ -74,7 +74,9 @@ to it (`setup-host.ps1`):
 
 Only the clone's own repository is served, read-only: not the issues repo in `.beads/`. The lab
 deploys every stack except `cloudflared` and `cloudflare-ddns`, which would reach real outside
-services. There is no night window in the lab.
+services, and `nvidia-gpu-exporter`, which needs a GPU (`doco_cd_excluded_stacks`). The other
+stacks of the GPU VM run on the CPU, Ollama with a very small model. There is no night window
+in the lab.
 
 The lab's host keys change at each rebuild: they are kept in `~/.ssh/known_hosts_homelab_lab`,
 apart from the real ones. The rebuild forgets the old key of the host, and `pve_vm` and `pve_samba`

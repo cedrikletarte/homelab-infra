@@ -132,7 +132,8 @@ only.
    nested Proxmox is a Hyper-V VM rebuilt from the answer file by a script; it gets its own
    inventory, with smaller VMs, no GPU passthrough, dummy secrets, and nothing that reaches a
    real outside service (tunnel, DDNS, B2, healthchecks.io, Discord): restic writes to a
-   local repository there, and the `cloudflared` and `cloudflare-ddns` stacks are not deployed.
+   local repository there, the `cloudflared` and `cloudflare-ddns` stacks are not deployed, and
+   the GPU VM's stacks run on the CPU, without `nvidia-gpu-exporter`.
    Its Doco-CD instances read `main` from the working clone, served read-only from the personal
    computer, so a local commit is enough to deploy there.
    The code lives in `ansible/` (playbooks, roles, the `prod` and `lab` inventories without

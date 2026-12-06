@@ -318,13 +318,20 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
   separate location of the `nextcloud` dataset, excluded from the backups.
 - **Vaultwarden:** for people only, never a source of secrets for the infrastructure
   ([ADR 0006](../adr/0006-secrets-in-a-private-repo.md)).
-- **Plex:** transcodes on the GPU (NVENC) and reads `media` read-only.
+- **GPU in the containers:** the GPU VM runs Ubuntu's server driver (open kernel modules,
+  prebuilt for Ubuntu's kernel) and NVIDIA's container toolkit, whose runtime is Docker's
+  default there: a container gets the GPU by setting `NVIDIA_VISIBLE_DEVICES`, and the same
+  compose file runs on the CPU in the nested Proxmox.
+- **Plex:** transcodes on the GPU (NVENC) and reads `media` read-only. It runs on the VM's own
+  network rather than its stack's, as on the old install, to tell local clients from remote
+  ones; the firewall only lets 32400 in.
 - **Ollama:** default model `qwen3.5:9b`, one model in memory, unloaded after 5 minutes,
   2 GB of VRAM always left free for Plex and Immich (`OLLAMA_GPU_OVERHEAD`); when VRAM is
   short, the model spills to the CPU. Its API is not published: only Open WebUI, in the same
   stack, reaches it. Models are downloaded again, not backed up. `nvidia-persistenced` runs
   before the containers start. The GPU keeps its stock power limit (260 W).
-- **Open WebUI:** SQLite, started empty; web search through SearXNG.
+- **Open WebUI:** SQLite, started empty; web search through SearXNG. Private name
+  `open-webui.<private-zone>`.
 - **Gluetun** (in `downloads` and `searxng`): PIA over OpenVPN with port forwarding, handled
   by Gluetun itself, so no watchdog or port script. If OpenVPN turns out too slow, these
   stacks keep WireGuard and its repair script.

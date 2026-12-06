@@ -94,7 +94,8 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 | `pve_firewall` | Proxmox firewall: incoming refused by default, the `management` IP set (`lan_subnet` and the VPN), the host's rules, one `<vmid>.fw` per Role VM (with the ports of `vms/common/` for the Monitoring VM) and for the Samba LXC |
 | `pve_vm` | The Role VMs of `vm_table`: Ubuntu's cloud image, creation (system disk imported from it, empty data disk, cloud-init), memory, CPUs, address, the GPU (PCI mapping) and the shared folders (directory mappings, read-only bind mounts) |
 | `ubuntu_base` | In each VM: guest agent, zram swap, data disk on `/var/lib/docker-data`, shared folders on `/srv/<name>`, SSH by key only, nightly updates in the VM's slot |
-| `docker` | Docker from Docker's repository, its major version held; its and containerd's data on the data disk |
+| `nvidia` | In the GPU VM, before `docker`: Ubuntu's server driver (open modules, no DKMS, NVENC and NVDEC), nouveau kept off, NVIDIA's container toolkit in the nightly updates, `nvidia-persistenced` started before Docker |
+| `docker` | Docker from Docker's repository, its major version held; its and containerd's data on the data disk; in the GPU VM, NVIDIA's runtime as the default |
 | `doco_cd` | Doco-CD at a pinned version, its poll configuration and night window, and the VM's variables file built from `vms/<vm>/.env.example` and `vm_env` |
 | `common_stacks` | On a VM without Doco-CD (the Runner): the stacks of `vms/common/`, copied from the working clone and started |
 | `pve_samba` | The Samba LXC of `samba_lxc` (`group_vars/all/samba.yml`): Proxmox's Ubuntu 26.04 template, an unprivileged container, its address, memory, and one mount point per share (a read-only one for `media`); the read-write folders owned by its owner's account |
@@ -109,7 +110,9 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
   `pve_samba` forget the old key of its address when they create it. The private part (`vm_ips`, `vm_prefix`, `vm_gateway`,
   `vm_dns`, `vm_admin_user`, `vm_env`, `vm_dataset_paths`) is in the Secrets Repo or the
   inventory. A shared folder that does not exist stops the run (except in the lab, which creates
-  them); the GPU needs its PCI mapping, made at the rehearsal from the IOMMU groups.
+  them); the GPU needs its PCI mapping, made at the rehearsal from the IOMMU groups. The `nvidia`
+  role runs only where `gpu` is true, so never in the lab: it reboots the VM onto a new driver and
+  stops if `nvidia-smi` sees no GPU. A new driver branch is started by hand (`nvidia_driver_branch`).
 - **What lives on the data disk** (`/var/lib/docker-data`): Docker's and containerd's data,
   Doco-CD's files and the variables file. When the VM is recreated, Docker starts the old
   containers as soon as it is installed, before anything else is written: a file a container
