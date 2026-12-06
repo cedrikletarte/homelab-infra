@@ -1,0 +1,30 @@
+# Middlewares shared by the routes of several services. Values from the environment of the
+# traefik container (compose.yaml), through Traefik's templating of this folder.
+http:
+  middlewares:
+    # On every route of the public entrypoint (traefik.yml). The visitor's address is the
+    # Cf-Connecting-Ip header that cloudflared passes on, trusted from the Docker networks only.
+    crowdsec:
+      plugin:
+        bouncer:
+          enabled: true
+          crowdsecLapiHost: crowdsec:8080
+          crowdsecLapiKey: '{{ env "CROWDSEC_BOUNCER_KEY" }}'
+          crowdsecAppsecEnabled: true
+          crowdsecAppsecHost: crowdsec:7422
+          crowdsecAppsecFailureBlock: true
+          crowdsecAppsecUnreachableBlock: true
+          forwardedHeadersCustomName: Cf-Connecting-Ip
+          forwardedHeadersTrustedIPs:
+            - 127.0.0.1/32
+            - 172.16.0.0/12
+
+    # Longer window than Cloudflare's free rate limit (10 s), for the login endpoints of public
+    # routes only: it counts by Cf-Connecting-Ip, which only the tunnel sets.
+    login-ratelimit:
+      rateLimit:
+        average: 10
+        period: 1m
+        burst: 5
+        sourceCriterion:
+          requestHeaderName: Cf-Connecting-Ip

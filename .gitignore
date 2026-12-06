@@ -6,9 +6,9 @@
 wg0.conf
 wg0.conf.bak-*
 
-# -- Traefik --
-traefik.yml
-middlewares.yml
+# -- Traefik (the old install's configuration; vms/platform/traefik/ holds no private value) --
+/infrastructure/network/traefik/traefik.yml
+/infrastructure/network/traefik/dynamic/middlewares.yml
 
 # -- SearXNG --
 stacks/searxng/core-config/settings.yml

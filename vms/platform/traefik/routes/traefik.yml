@@ -1,0 +1,15 @@
+# Traefik's dashboard, private. This route also requests the *.<private-zone> certificate that
+# every private route uses: keep its tls block if the dashboard route ever goes.
+http:
+  routers:
+    traefik:
+      rule: Host(`traefik.{{ env "PRIVATE_ZONE" }}`)
+      entryPoints:
+        - private
+      service: api@internal
+{{- if ne (env "CERT_RESOLVER") "none" }}
+      tls:
+        certResolver: {{ env "CERT_RESOLVER" }}
+        domains:
+          - main: '*.{{ env "PRIVATE_ZONE" }}'
+{{- end }}

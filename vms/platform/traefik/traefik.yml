@@ -1,0 +1,101 @@
+# Traefik's static configuration. No private value here: the domain, the token and the keys
+# are in the VM's variables file, read by routes/ (docs/new-server/architecture.md, section 4).
+
+entryPoints:
+  # Plain HTTP on the LAN address: sent to the private names in HTTPS.
+  web:
+    address: ":80"
+    http:
+      redirections:
+        entryPoint:
+          to: private
+          scheme: https
+          permanent: true
+    observability:
+      accessLogs: false
+
+  # Private Access: <service>.<private-zone>, from the LAN and the VPN (Proxmox firewall). One
+  # *.<private-zone> certificate, requested by routes/traefik.yml, serves every route.
+  private:
+    address: ":443"
+    http:
+      tls: {}
+      # For Nextcloud's file names (WebDAV).
+      encodedCharacters:
+        allowEncodedSlash: true
+        allowEncodedQuestionMark: true
+        allowEncodedPercent: true
+    transport:
+      respondingTimeouts:
+        readTimeout: 24h   # Nextcloud's large uploads
+    # The LAN is not CrowdSec's business, and its traffic would fill the log.
+    observability:
+      accessLogs: false
+
+  # Public Access: published on the VM's loopback only, so cloudflared, on the VM's network, is
+  # the only client. The tunnel's ingress rules point to http://localhost:8000. Cloudflare
+  # already speaks TLS to the visitor.
+  public:
+    address: ":8000"
+    forwardedHeaders:
+      insecure: true      # every request comes from cloudflared
+    http:
+      # Every public route goes through CrowdSec: a route cannot forget it.
+      middlewares:
+        - crowdsec@file
+      encodedCharacters:
+        allowEncodedSlash: true
+        allowEncodedQuestionMark: true
+        allowEncodedPercent: true
+    transport:
+      respondingTimeouts:
+        readTimeout: 24h
+
+  # Prometheus metrics and the healthcheck's ping, opened to the Monitoring VM only.
+  metrics:
+    address: ":8082"
+    observability:
+      accessLogs: false
+      metrics: false
+
+ping:
+  entryPoint: metrics
+
+metrics:
+  prometheus:
+    entryPoint: metrics
+    addRoutersLabels: true
+    addServicesLabels: true
+
+api:
+  dashboard: true   # served by routes/traefik.yml, never on an open port
+
+providers:
+  file:
+    directory: /etc/traefik/routes
+    watch: true
+
+log:
+  level: INFO
+  format: json
+
+# Read by CrowdSec: the public entrypoint's requests only (see observability above).
+accessLog:
+  filePath: /var/log/traefik/access.log
+  format: json
+
+certificatesResolvers:
+  letsencrypt:
+    acme:
+      storage: /etc/traefik/acme/acme.json
+      dnsChallenge:
+        provider: cloudflare   # token: CF_DNS_API_TOKEN
+        resolvers:
+          - "1.1.1.1:53"
+          - "8.8.8.8:53"
+
+experimental:
+  plugins:
+    bouncer:
+      moduleName: github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin
+      version: v1.4.5
