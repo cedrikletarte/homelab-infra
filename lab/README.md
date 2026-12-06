@@ -78,6 +78,14 @@ services, and `nvidia-gpu-exporter`, which needs a GPU (`doco_cd_excluded_stacks
 stacks of the GPU VM run on the CPU, Ollama with a very small model. There is no night window
 in the lab.
 
+Until the lab's Forge has a registry, the portfolio's image is built in WSL, from a clone of
+its project and `dockerfiles/portfolio/Dockerfile`, and loaded into the Services VM under the
+name the stack asks for (`PORTFOLIO_REGISTRY` of the lab's Secrets Repo, and the version of
+`vms/services/portfolio/compose.yaml`); its `pull_policy: missing` keeps Doco-CD from pulling it:
+
+    docker build -f <clone>/dockerfiles/portfolio/Dockerfile -t <lab-registry>/portfolio:<version> <portfolio-clone>
+    docker save <lab-registry>/portfolio:<version> | ssh <admin-user>@<services-vm-ip> sudo docker load
+
 Memory runs out once the stacks run: a VM with a shared folder (virtiofs) never gives its
 memory back to the balloon, and when the nested Proxmox is full its kernel kills whole VMs.
 Platform, Personal Data (up to 6 GiB) and GPU (4 GiB) do not fit together: to test Immich's
