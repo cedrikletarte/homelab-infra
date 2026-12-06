@@ -67,9 +67,9 @@ inventory of 2026-11-26. The sources are:
 | `multimedia`: plex | GPU: `plex` | SSD 870 (metadata and watch history) | 1.6 GB |
 | `multimedia`: gluetun, qbittorrent, sonarr, radarr, lidarr, prowlarr, recyclarr, flaresolverr | Media: `downloads` | SSD 870 (configuration and databases) | about 0.9 GB with Seerr |
 | `multimedia`: seerr | Media: `seerr` | SSD 870 | included above |
-| None (today's FlareSolverr also serves Claude Code) | Services: `flaresolverr` | Empty | - |
+| `searxng`: flaresolverr (serves Claude Code) | Services: `flaresolverr` | Empty | - |
 | Media library (`media` on IronWolf #1) | `media` and `media/incomplete` | In place | 4.0 TB |
-| `searxng`: core, gluetun, valkey, flaresolverr | Services: `searxng` | Empty | - |
+| `searxng`: core, gluetun, valkey (unused), flaresolverr | Services: `searxng` (SearXNG and Gluetun); the FlareSolverr is the `flaresolverr` stack | Empty | - |
 | `llm`: ollama, open-webui | GPU: `llm` | Empty; models downloaded again | - |
 | `nextcloud`: AIO mastercontainer and `nextcloud-aio` | Personal Data: `nextcloud` (official image) | User files in place; database from the B2 restore of the AIO dump; `secret`, `passwordsalt` and `instanceid` of the AIO `config.php` from the Secrets Repo (`secret` encrypts the TOTP secrets and app passwords); the AIO application folder is not migrated | 313 MB files, 123 MB database |
 | `nextcloud-aio`: talk | Removed | Not migrated | - |
@@ -121,7 +121,7 @@ Copies off what belongs to no running service. The old install keeps running.
 
 Everything that can be done while the old install keeps serving, so that the outage lasts
 days, not weeks. On the old install, only reads and exports: every configuration change
-(Immich videos on the CPU, search model, PIA over OpenVPN, NUT) is made in the new stacks
+(Immich videos on the CPU, search model, NUT) is made in the new stacks
 only.
 
 1. **Playbooks**, developed against a nested Proxmox on the personal computer, with the
@@ -159,10 +159,8 @@ only.
 4. **Accounts:** a Backblaze B2 bucket in Toronto with a key that cannot hard-delete and the
    30-day lifecycle rule, a healthchecks.io account, the two Discord channels, and two new
    Cloudflare API tokens (DNS:Edit on the zone), one for Traefik and one for cloudflare-ddns.
-5. **Exports and measurements:**
+5. **Exports and records:**
    - n8n workflows exported (webhook addresses removed).
-   - PIA over OpenVPN measured in a temporary Gluetun. If it is too slow, the `downloads`
-     and `searxng` stacks keep WireGuard and its repair script (architecture.md, section 6).
    - The Cloudflare tunnel's ingress rules and the router's port forwards written down, to
      put them back on a rollback.
 6. **Rehearsal**, one evening on the real hardware:
