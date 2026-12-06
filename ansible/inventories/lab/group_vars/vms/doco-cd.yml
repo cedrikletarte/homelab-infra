@@ -6,6 +6,7 @@ doco_cd_reference: main
 doco_cd_poll_interval: 1m
 # The lab is worked on at any hour.
 doco_cd_sync_windows: []
-# Stacks that would reach a real outside service.
+# Stacks that would reach a real outside service, or need the GPU the lab does not have.
 doco_cd_excluded_stacks:
   platform: [cloudflared, cloudflare-ddns]
+  gpu: [nvidia-gpu-exporter]

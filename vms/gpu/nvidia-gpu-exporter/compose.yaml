@@ -1,0 +1,18 @@
+# The GPU's metrics (docs/new-server/architecture.md, section 10): use of the encoder, decoder
+# and compute, memory, temperature and power, read from the driver (NVML), which NVIDIA's
+# runtime mounts in (ansible/roles/nvidia). Scraped by Prometheus in the Monitoring VM; the
+# "GPU not visible" alert reads them. Not deployed in the lab, which has no GPU.
+services:
+  exporter:
+    image: utkuozdemir/nvidia_gpu_exporter:2.0.0
+    restart: unless-stopped
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: utility
+    ports:
+      - "9835:9835"   # Prometheus, from the Monitoring VM only (firewall)
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # No healthcheck: the image holds only the exporter, without a shell or an HTTP client.

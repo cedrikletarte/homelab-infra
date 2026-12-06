@@ -15,7 +15,9 @@ vms_overrides:
   media: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6, cores: 2 }
   # Its real sizes, apart from the disks: Immich and Nextcloud do not start in 1 GiB.
   personal-data: { system_disk: 8, data_disk: 15, cores: 4 }
-  gpu: { memory_min: 2048, memory_max: 2048, system_disk: 8, data_disk: 6, cores: 2, gpu: false }
+  # Its stacks on the CPU, Ollama with a very small model; the images of Immich's machine
+  # learning, Ollama and Open WebUI carry CUDA (about 15 GB with the models).
+  gpu: { memory_min: 4096, memory_max: 4096, system_disk: 8, data_disk: 30, cores: 4, gpu: false }
   services: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6 }
 
 # The shared folders are plain folders of the host, created by pve_vm and pve_samba, not on the

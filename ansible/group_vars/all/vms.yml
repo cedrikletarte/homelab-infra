@@ -135,8 +135,13 @@ vms:
       - { name: media, readonly: true }
     gpu: true
     doco_cd: true
-    firewall_rules: []
+    firewall_rules:
+      - { comment: Plex, from everywhere (port forwarded by the router), proto: tcp, dport: 32400 }
+      - { comment: Immich machine learning, called by Immich, source: "{{ vm_ips['personal-data'] }}", proto: tcp, dport: 3003 }
+      - { comment: Open WebUI, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 3000 }
+      - { comment: nvidia_gpu_exporter, scraped by Prometheus, source: "{{ vm_ips.monitoring }}", proto: tcp, dport: 9835 }
     vzdump: true
+    # Nothing Critical: Plex's metadata is rebuilt from the media, models are downloaded again.
     backup_dumps: []
   services:
     vmid: 108

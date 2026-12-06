@@ -17,6 +17,7 @@ services:
       CROWDSEC_BOUNCER_KEY: ${TRAEFIK_CROWDSEC_BOUNCER_KEY}
       # The VMs the routes lead to.
       PERSONAL_DATA_VM_IP: ${TRAEFIK_PERSONAL_DATA_VM_IP}
+      GPU_VM_IP: ${TRAEFIK_GPU_VM_IP}
     ports:
       - "80:80"                   # web: redirected to private
       - "443:443"                 # private: LAN and VPN (firewall)

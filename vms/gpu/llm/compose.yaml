@@ -1,0 +1,85 @@
+# The local LLM (docs/new-server/architecture.md, section 6): Ollama, and Open WebUI to chat
+# with it. Ollama's API has no password, so it is not published: only Open WebUI reaches it, on
+# this stack's network. Open WebUI is private, through Traefik in the Platform VM
+# (vms/platform/traefik/routes/open-webui.yml); the first account created becomes the admin, the
+# next ones wait for the admin's approval.
+#
+# Models are downloaded by hand, into the models volume, and downloaded again rather than backed
+# up. The default model, qwen3.5:9b (the lab: a very small one):
+#   docker exec llm-ollama-1 ollama pull qwen3.5:9b
+#
+# The GPU: Docker's default runtime in this VM is NVIDIA's (ansible/roles/nvidia), which also
+# starts nvidia-persistenced before Docker. Without a GPU (the lab), Ollama runs on the CPU.
+services:
+  ollama:
+    image: ollama/ollama:0.40.21
+    restart: unless-stopped
+    environment:
+      TZ: America/Toronto
+      NVIDIA_VISIBLE_DEVICES: all
+      # The GPU is shared with Plex and Immich, which come first: one model in memory at a time,
+      # unloaded after 5 minutes without a request, and 2 GiB of VRAM that Ollama leaves free
+      # when it loads one. A model that does not fit spills to the CPU and slows down.
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_KEEP_ALIVE: 5m
+      OLLAMA_GPU_OVERHEAD: "2147483648"
+      # The default, 4096 tokens, is too short for web search results or a pasted log. 32k costs
+      # about 1 GB of VRAM on qwen3.5:9b.
+      OLLAMA_CONTEXT_LENGTH: "32768"
+      # Ollama compiles its CUDA kernels for the GPU on first use (about 10 times slower until
+      # then): the cache is kept with the models, so it survives an update of the image.
+      CUDA_CACHE_PATH: /root/.ollama/cuda-cache
+      CUDA_CACHE_MAXSIZE: "1073741824"
+    volumes:
+      - models:/root/.ollama
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      start_period: 30s
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.13.5
+    restart: unless-stopped
+    environment:
+      TZ: America/Toronto
+      # Fixed: the generated one would log everyone out each time the container is recreated.
+      WEBUI_SECRET_KEY: ${LLM_WEBUI_SECRET_KEY}
+      OLLAMA_BASE_URL: http://ollama:11434
+      ENABLE_OPENAI_API: "false"
+      DEFAULT_USER_ROLE: pending
+      ENABLE_COMMUNITY_SHARING: "false"
+      # Updates come through Renovate.
+      ENABLE_VERSION_UPDATE_CHECK: "false"
+      # Web search through SearXNG, in the Services VM. These only seed the settings at the first
+      # start: Open WebUI keeps them in its database, changed in its Admin Panel.
+      ENABLE_WEB_SEARCH: "true"
+      WEB_SEARCH_ENGINE: searxng
+      SEARXNG_QUERY_URL: ${LLM_SEARXNG_QUERY_URL}
+    ports:
+      - "3000:8080"   # Traefik, from the Platform VM only (firewall)
+    volumes:
+      # SQLite, uploaded documents and their embeddings.
+      - data:/app/backend/data
+    depends_on:
+      ollama:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/health"]
+      start_period: 2m
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  models:
+  data:

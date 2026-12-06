@@ -1,0 +1,34 @@
+# Immich's machine learning (docs/new-server/architecture.md, section 6), called by the Immich
+# server of the Personal Data VM (vms/personal-data/immich), which the firewall alone lets in.
+# Its address, http://<gpu-vm-ip>:3003, and the search model, ViT-B-16-SigLIP__webli (for French
+# queries), are settings of Immich's administration. Models are downloaded on first use, into
+# the cache volume, and unloaded after 5 minutes without a request, which gives the VRAM back.
+#
+# The GPU: Docker's default runtime in this VM is NVIDIA's (ansible/roles/nvidia); the -cuda
+# image sets NVIDIA_VISIBLE_DEVICES. Without a GPU (the lab), it runs on the CPU.
+services:
+  machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:v3.4.2-cuda
+    restart: unless-stopped
+    environment:
+      TZ: America/Toronto
+      # As in Immich's own compose file for this release.
+      MACHINE_LEARNING_MODEL_REVISION: v2
+      NVIDIA_VISIBLE_DEVICES: all
+    ports:
+      - "3003:3003"   # Immich, from the Personal Data VM only (firewall)
+    volumes:
+      - cache:/cache
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python3", "/usr/src/healthcheck.py"]
+      start_period: 1m
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  cache:

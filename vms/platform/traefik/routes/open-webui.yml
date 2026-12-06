@@ -1,0 +1,14 @@
+# Open WebUI, in the GPU VM (vms/gpu/llm): private only.
+http:
+  routers:
+    open-webui:
+      rule: Host(`open-webui.{{ env "PRIVATE_ZONE" }}`)
+      entryPoints:
+        - private
+      service: open-webui
+
+  services:
+    open-webui:
+      loadBalancer:
+        servers:
+          - url: http://{{ env "GPU_VM_IP" }}:3000
