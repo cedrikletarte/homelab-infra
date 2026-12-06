@@ -1,0 +1,33 @@
+# Homarr, the dashboard (docs/new-server/architecture.md, section 6): private, through Traefik in
+# the Platform VM (vms/platform/traefik/routes/homarr.yml). No Docker socket, so no container
+# widget. Its board and its users live in SQLite in the appdata volume: the old install's are
+# copied there at the cutover, and the secrets they hold (integration keys) are encrypted with
+# SECRET_ENCRYPTION_KEY, kept from the old install (kept-keys.yml in the Secrets Repo). The
+# integrations reach Plex in the GPU VM and the downloads stack in the Media VM directly, at
+# their VM's address.
+services:
+  homarr:
+    image: ghcr.io/homarr-labs/homarr:v2.15.0
+    restart: unless-stopped
+    environment:
+      TZ: America/Toronto
+      SECRET_ENCRYPTION_KEY: ${HOMARR_SECRET_ENCRYPTION_KEY}
+    ports:
+      - "7575:7575"   # Traefik, from the Platform VM only (firewall)
+    volumes:
+      - appdata:/appdata
+    cap_drop:
+      - ALL
+    # Its entrypoint gives /appdata to its own user, then drops root.
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    # The image's healthcheck (/api/health/live).
+
+volumes:
+  appdata:

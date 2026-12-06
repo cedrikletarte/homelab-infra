@@ -153,8 +153,12 @@ vms:
     datasets: []
     gpu: false
     doco_cd: true
-    firewall_rules: []
+    firewall_rules:
+      - { comment: Homarr, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 7575 }
+      - { comment: Portfolio, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 3000 }
+      - { comment: "FlareSolverr, for Claude Code on the owner's personal computer", source: "{{ personal_computer_address }}", proto: tcp, dport: 8191 }
     vzdump: true
+    # Nothing Critical (docs/new-server/architecture.md, section 6).
     backup_dumps: []
 
 # vms_overrides is set by an inventory only: a value here would win over it.

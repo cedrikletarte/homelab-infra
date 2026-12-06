@@ -18,7 +18,8 @@ vms_overrides:
   # Its stacks on the CPU, Ollama with a very small model; the images of Immich's machine
   # learning, Ollama and Open WebUI carry CUDA (about 15 GB with the models).
   gpu: { memory_min: 4096, memory_max: 4096, system_disk: 8, data_disk: 30, cores: 4, gpu: false }
-  services: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6 }
+  # Its real memory: FlareSolverr's browser takes up to 1 GiB or more on a heavy page.
+  services: { system_disk: 8, data_disk: 10 }
 
 # The shared folders are plain folders of the host, created by pve_vm and pve_samba, not on the
 # disk that plays IronWolf #1.

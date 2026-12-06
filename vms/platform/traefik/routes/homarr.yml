@@ -1,0 +1,14 @@
+# Homarr, in the Services VM (vms/services/homarr): private only.
+http:
+  routers:
+    homarr:
+      rule: Host(`homarr.{{ env "PRIVATE_ZONE" }}`)
+      entryPoints:
+        - private
+      service: homarr
+
+  services:
+    homarr:
+      loadBalancer:
+        servers:
+          - url: http://{{ env "SERVICES_VM_IP" }}:7575

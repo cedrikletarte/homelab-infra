@@ -1,0 +1,25 @@
+# FlareSolverr for Claude Code (docs/new-server/architecture.md, section 6): the headless browser
+# that the compare-prix skill and the fetch fallback use when a site blocks a plain request. It
+# has no password: its port is opened to the owner's personal computer only (firewall). Not
+# behind a VPN, whose exits the sites block. The Media VM has its own, for Prowlarr.
+services:
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:v3.5.2
+    restart: unless-stopped
+    environment:
+      TZ: America/Toronto
+      LOG_LEVEL: info
+      LOG_HTML: "false"
+      CAPTCHA_SOLVER: none
+    ports:
+      - "8191:8191"   # the owner's personal computer only (firewall)
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8191/health"]
+      start_period: 30s
+      interval: 30s
+      timeout: 5s
+      retries: 3

@@ -1,0 +1,24 @@
+# The portfolio, a Custom App (GLOSSARY.md): its project's CI builds a versioned image into the
+# Forge's registry, and Renovate updates the version here (docs/new-server/architecture.md,
+# section 7). Public through the tunnel, by Traefik in the Platform VM
+# (vms/platform/traefik/routes/portfolio.yml). Its contact form sends mail with a Gmail account.
+services:
+  portfolio:
+    image: ${PORTFOLIO_REGISTRY}/portfolio:0.1.0
+    restart: unless-stopped
+    environment:
+      TZ: America/Toronto
+      MAIL_USER: ${PORTFOLIO_MAIL_USER}
+      MAIL_PASS: ${PORTFOLIO_MAIL_PASS}
+    ports:
+      - "3000:3000"   # Traefik, from the Platform VM only (firewall)
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/"]
+      start_period: 30s
+      interval: 30s
+      timeout: 5s
+      retries: 3

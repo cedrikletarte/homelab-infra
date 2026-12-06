@@ -1,0 +1,23 @@
+# The portfolio, in the Services VM (vms/services/portfolio): public through the tunnel, on the
+# bare domain and www. Its contact form sends mail: counted by login-ratelimit
+# (middlewares.yml), as a login page would be.
+http:
+  routers:
+    portfolio:
+      rule: Host(`{{ env "PUBLIC_DOMAIN" }}`) || Host(`www.{{ env "PUBLIC_DOMAIN" }}`)
+      entryPoints:
+        - public
+      service: portfolio
+    portfolio-contact:
+      rule: (Host(`{{ env "PUBLIC_DOMAIN" }}`) || Host(`www.{{ env "PUBLIC_DOMAIN" }}`)) && PathPrefix(`/api/contact`)
+      entryPoints:
+        - public
+      middlewares:
+        - login-ratelimit
+      service: portfolio
+
+  services:
+    portfolio:
+      loadBalancer:
+        servers:
+          - url: http://{{ env "SERVICES_VM_IP" }}:3000
