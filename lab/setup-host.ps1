@@ -2,14 +2,19 @@
 #   - adds the current user to "Hyper-V Administrators", so rebuild.ps1 runs without elevation
 #     (takes effect at the next sign-in);
 #   - creates the internal switch, gives Windows the gateway address on it, and the NAT that
-#     takes the lab to the Internet.
+#     takes the lab to the Internet;
+#   - lets Windows route between WSL (NAT networking) and the lab switch, so Ansible in WSL
+#     reaches the lab's addresses. WSL's interface is created again at each start of WSL:
+#     run this script again after a sign-out, a reboot or a wsl --shutdown (rebuild.yml
+#     checks it first).
 # Idempotent: run it again to check. The lab's values are in the Secrets Repo
 # (inventories/lab/host_vars/hypervisor.yml).
 #Requires -RunAsAdministrator
 param(
   [Parameter(Mandatory)] [string] $Subnet,          # <lab-subnet>, e.g. a.b.c.0/24
   [Parameter(Mandatory)] [string] $GatewayAddress,  # <lab-gateway>, Windows on the switch
-  [string] $SwitchName = 'homelab-lab'
+  [string] $SwitchName = 'homelab-lab',
+  [string] $WslInterface = 'vEthernet (WSL (Hyper-V firewall))'
 )
 $ErrorActionPreference = 'Stop'
 $prefixLength = [int]($Subnet -split '/')[1]
@@ -39,4 +44,8 @@ if (-not (Get-NetNat -Name $SwitchName -ErrorAction SilentlyContinue)) {
   New-NetNat -Name $SwitchName -InternalIPInterfaceAddressPrefix $Subnet | Out-Null
   "NAT $SwitchName created for $Subnet."
 }
+foreach ($alias in "vEthernet ($SwitchName)", $WslInterface) {
+  Set-NetIPInterface -InterfaceAlias $alias -AddressFamily IPv4 -Forwarding Enabled
+}
+"Routing enabled between $WslInterface and vEthernet ($SwitchName)."
 Get-NetNat -Name $SwitchName | Select-Object Name, InternalIPInterfaceAddressPrefix

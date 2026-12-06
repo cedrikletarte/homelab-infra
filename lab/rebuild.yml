@@ -4,6 +4,32 @@
 #   ansible-playbook lab/rebuild.yml -i ansible/inventories/lab -i ../homelab-secrets/inventories/lab
 # Back to the checkpoint "Proxmox installed, before Ansible" instead (seconds, no ISO):
 #   ... -e lab_restore=true
+- name: Check that Windows routes between WSL and the lab switch
+  hosts: pve
+  gather_facts: false
+  tasks:
+    - name: Read IP forwarding on both interfaces
+      ansible.builtin.command:
+        argv:
+          - powershell.exe
+          - -NoProfile
+          - -Command
+          - >-
+            Get-NetIPInterface -AddressFamily IPv4 -InterfaceAlias
+            'vEthernet (homelab-lab)','vEthernet (WSL (Hyper-V firewall))' |
+            Select-Object -ExpandProperty Forwarding
+        chdir: /mnt/c
+      register: lab_forwarding
+      changed_when: false
+      delegate_to: localhost
+
+    - name: Routing must be enabled
+      ansible.builtin.assert:
+        that: lab_forwarding.stdout_lines | map('trim') | select('eq', 'Enabled') | list | length == 2
+        fail_msg: >-
+          Windows does not route between WSL and the lab switch (WSL's interface is recreated
+          at each start of WSL): run lab/setup-host.ps1 again in an elevated PowerShell.
+
 - name: Prepare the ISO
   ansible.builtin.import_playbook: ../proxmox/prepare-iso.yml
   when: not (lab_restore | default(false) | bool)

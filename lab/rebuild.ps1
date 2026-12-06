@@ -15,6 +15,8 @@ param(
   [int] $InstallTimeoutMinutes = 40
 )
 $ErrorActionPreference = 'Stop'
+# UTF-8 output: Ansible refuses the console's code page (accents of a translated Windows).
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $checkpoint = 'Proxmox installed, before Ansible'
 
 function Stop-LabVM {

@@ -15,14 +15,16 @@ apart from the triage copies), `<lab-subnet>`, `<lab-gateway>` (Windows on the l
 | Item | Value |
 |---|---|
 | Hyper-V VM | `homelab-lab-pve`, Generation 2, Secure Boot with the "Microsoft UEFI Certificate Authority" template |
-| CPU, memory | 8 vCPUs, 12 GiB static (nested virtualization requires static memory) |
+| CPU, memory | 8 vCPUs, 12 GiB static (nested virtualization requires static memory); WSL capped at 8 GiB and gives its page cache back (`wslconfig.example`) |
 | Disks | two 100 GiB dynamic VHDX, installed as ZFS RAID1 like the two NVMe drives; one 50 GiB VHDX, attached after the install, that plays IronWolf #1 |
 | Network | internal switch `homelab-lab` with a NAT to the Internet; Windows at `<lab-gateway>`, Proxmox at `<lab-host-ip>`, static MAC, MAC spoofing on (else the guests on `vmbr0` get no network) |
+| From WSL | WSL keeps its NAT networking (mirrored networking fails on this computer); Windows routes between WSL's interface and the lab switch |
 | Files | `<lab-dir>`: the Proxmox ISO, the prepared ISO, and the VM's folder with its disks |
 
 Files:
 
-- `setup-host.ps1`: one-time setup, elevated: "Hyper-V Administrators", switch, NAT.
+- `setup-host.ps1`: setup, elevated: "Hyper-V Administrators", switch, NAT, routing between
+  WSL and the switch.
 - `rebuild.ps1`: destroys and rebuilds the VM, or restores its checkpoint. Run by `rebuild.yml`.
 - `rebuild.yml`: prepares the ISO (`proxmox/prepare-iso.yml`), rebuilds, waits for SSH.
 - `wslconfig.example`: the `.wslconfig` that leaves room for the VM.
@@ -35,6 +37,10 @@ Files:
    `powershell -ExecutionPolicy Bypass -File <path-to-clone>\lab\setup-host.ps1 -Subnet <lab-subnet> -GatewayAddress <lab-gateway>`
 3. Copy `wslconfig.example` to `%USERPROFILE%\.wslconfig`.
 4. Sign out of Windows and in again: the group membership and the `.wslconfig` take effect.
+
+WSL's network interface is created again at each start of WSL, and loses its routing: after a
+sign-out, a reboot or `wsl --shutdown`, run `setup-host.ps1` again (step 2). `rebuild.yml`
+checks it first and stops if it is missing.
 
 ## Use
 

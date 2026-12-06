@@ -1,7 +1,13 @@
 # %USERPROFILE%\.wslconfig of the personal computer, while the nested Proxmox exists.
-# The Proxmox VM takes 12 GiB, WSL 10 GiB (Docker Desktop included), Windows keeps the rest.
-# Mirrored networking gives WSL the Windows interfaces, the lab switch included.
+# Memory: the Proxmox VM takes 12 GiB, WSL at most 8 GiB (Docker Desktop included), and
+# Windows with its applications about 14. WSL gives its unused memory (page cache) back to
+# Windows, else the VM cannot start after a big job in WSL, such as building the ISO.
+# Network: WSL keeps the default NAT networking. Mirrored networking fails on this computer
+# (CreateInstance/CreateVm/ConfigureNetworking/0x8007054f, WSL then has no network at all);
+# Windows routes between WSL and the lab switch instead (setup-host.ps1).
 # Applied at the next start of WSL (wsl --shutdown, or a sign-out).
 [wsl2]
-memory=10GB
-networkingMode=mirrored
+memory=8GB
+
+[experimental]
+autoMemoryReclaim=dropCache
