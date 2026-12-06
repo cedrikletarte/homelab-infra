@@ -28,7 +28,12 @@ vms:
     datasets: []
     gpu: false
     doco_cd: true
-    firewall_rules: []
+    # The private names from the LAN and the VPN: the management set (pve_firewall) holds both.
+    firewall_rules:
+      - { comment: Traefik web (redirect to private), source: +dc/management, proto: tcp, dport: 80 }
+      - { comment: Traefik private (private names), source: +dc/management, proto: tcp, dport: 443 }
+      - { comment: Traefik metrics, scraped by Prometheus, source: "{{ vm_ips.monitoring }}", proto: tcp, dport: 8082 }
+      - { comment: CrowdSec metrics, scraped by Prometheus, source: "{{ vm_ips.monitoring }}", proto: tcp, dport: 6060 }
     vzdump: true
     backup_dumps: []
   monitoring:

@@ -4,8 +4,9 @@
 # to its real minimum, one VM at a time (Choisir comment tester les stacks avant la panne).
 vms_overrides:
   platform:
-    memory_min: 512
-    memory_max: 1024
+    # Its real sizes: it stays on while the other VMs are tested (Traefik routes to them).
+    memory_min: 1024
+    memory_max: 2048
     system_disk: 8
     data_disk: 6
     # Platform has no Critical Data: a stand-in dump that proves the chain (SSH from the host,

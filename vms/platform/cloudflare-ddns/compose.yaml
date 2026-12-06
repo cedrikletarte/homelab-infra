@@ -1,0 +1,18 @@
+# Keeps the VPN name pointed at the home address (docs/new-server/architecture.md, section 4).
+# Not deployed in the lab. The image has no shell or client: no healthcheck.
+services:
+  cloudflare-ddns:
+    image: favonia/cloudflare-ddns:1.18.0
+    restart: unless-stopped
+    user: "1000:1000"
+    environment:
+      TZ: America/Toronto
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_DDNS_API_TOKEN}
+      DOMAINS: ${CLOUDFLARE_DDNS_DOMAINS}
+      PROXIED: "false"        # WireGuard is UDP: Cloudflare cannot proxy it
+      IP6_PROVIDER: none      # no global IPv6 at home
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

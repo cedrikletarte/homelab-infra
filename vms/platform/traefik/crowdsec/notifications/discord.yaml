@@ -1,0 +1,22 @@
+# CrowdSec's alerts, to the Discord activity channel: a ban needs no action. The webhook comes
+# from the environment (DISCORD_WEBHOOK, compose.yaml).
+type: http
+name: discord
+log_level: info
+
+# One message per 5 minutes, or sooner once 10 alerts have piled up.
+group_wait: 5m
+group_threshold: 10
+max_retry: 3
+timeout: 20s
+
+url: ${DISCORD_WEBHOOK}
+method: POST
+headers:
+  Content-Type: application/json
+
+# `.` is the batch of alerts. Discord cuts at 2000 characters, hence at most 10 lines.
+format: |
+  {
+    "content": "**CrowdSec : {{ len . }} alerte(s)**\n{{ range $i, $a := . }}{{ if lt $i 10 }}- `{{ $a.Source.Value }}`{{ if $a.Source.Cn }} ({{ $a.Source.Cn }}){{ end }} : {{ $a.Scenario }}\n{{ end }}{{ end }}{{ if gt (len .) 10 }}... et {{ sub (len .) 10 }} de plus\n{{ end }}"
+  }

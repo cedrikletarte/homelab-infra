@@ -1,0 +1,5 @@
+# Traefik's access log: the public entrypoint's requests (traefik.yml).
+filenames:
+  - /var/log/traefik/access.log
+labels:
+  type: traefik

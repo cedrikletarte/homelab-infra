@@ -1,0 +1,110 @@
+# The reverse proxy of every VM (docs/new-server/architecture.md, section 4), with CrowdSec:
+# Traefik's bouncer blocks every public request when CrowdSec cannot be reached, so the two
+# are one stack (ADR 0008). Routes are files in routes/, one per service; no Docker labels, no
+# Docker socket.
+services:
+  traefik:
+    image: traefik:v3.8.0
+    restart: unless-stopped
+    # Names without the TRAEFIK_ prefix: Traefik would read those as static configuration.
+    # routes/ reads them with {{ env "..." }}.
+    environment:
+      TZ: America/Toronto
+      CF_DNS_API_TOKEN: ${TRAEFIK_CLOUDFLARE_API_TOKEN}
+      PRIVATE_ZONE: ${TRAEFIK_PRIVATE_ZONE}
+      CERT_RESOLVER: ${TRAEFIK_CERT_RESOLVER}
+      CROWDSEC_BOUNCER_KEY: ${TRAEFIK_CROWDSEC_BOUNCER_KEY}
+    ports:
+      - "80:80"                   # web: redirected to private
+      - "443:443"                 # private: LAN and VPN (firewall)
+      - "127.0.0.1:8000:8000"     # public: cloudflared only, which runs on the VM's network
+      - "8082:8082"               # metrics and ping, scraped by Prometheus (firewall)
+    volumes:
+      - ./traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./routes:/etc/traefik/routes:ro
+      - acme:/etc/traefik/acme
+      - logs:/var/log/traefik
+    depends_on:
+      crowdsec:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      start_period: 30s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  crowdsec:
+    image: crowdsecurity/crowdsec:v1.8.2
+    restart: unless-stopped
+    environment:
+      TZ: America/Toronto
+      COLLECTIONS: >-
+        crowdsecurity/traefik crowdsecurity/base-http-scenarios crowdsecurity/http-cve
+        crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules
+      # Registers Traefik's bouncer with this key when it does not exist yet. A new key needs
+      # the old bouncer deleted first (cscli bouncers delete traefik).
+      BOUNCER_KEY_traefik: ${TRAEFIK_CROWDSEC_BOUNCER_KEY}
+      DISCORD_WEBHOOK: ${TRAEFIK_CROWDSEC_DISCORD_WEBHOOK}
+    ports:
+      - "6060:6060"               # metrics, scraped by Prometheus (firewall)
+    volumes:
+      - data:/var/lib/crowdsec/data
+      - config:/etc/crowdsec
+      - ./crowdsec/acquis.d/traefik.yaml:/etc/crowdsec/acquis.d/traefik.yaml:ro
+      - ./crowdsec/acquis.d/appsec.yaml:/etc/crowdsec/acquis.d/appsec.yaml:ro
+      - ./crowdsec/profiles.yaml:/etc/crowdsec/profiles.yaml:ro
+      - ./crowdsec/notifications/discord.yaml:/etc/crowdsec/notifications/discord.yaml:ro
+      - logs:/var/log/traefik:ro
+    cap_drop:
+      - ALL
+    # The notification plugins run as another user (SETUID, SETGID) and reach their socket
+    # (DAC_OVERRIDE).
+    cap_add:
+      - DAC_OVERRIDE
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "cscli", "lapi", "status"]
+      start_period: 120s
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Traefik cannot rotate its access log: emptied when it passes 50 MB, once CrowdSec has read
+  # it (CrowdSec follows a truncated file).
+  log-trim:
+    image: busybox:1.37.0
+    restart: unless-stopped
+    command:
+      - sh
+      - -c
+      - |
+        while sleep 3600; do
+          f=/var/log/traefik/access.log
+          [ -f "$$f" ] && [ "$$(stat -c %s "$$f")" -gt 52428800 ] && : > "$$f"
+        done
+    volumes:
+      - logs:/var/log/traefik
+    network_mode: none
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "test", "-w", "/var/log/traefik"]
+      interval: 5m
+      timeout: 5s
+      retries: 3
+
+volumes:
+  acme:
+  logs:
+  data:
+  config:

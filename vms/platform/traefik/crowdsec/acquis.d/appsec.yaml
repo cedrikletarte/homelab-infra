@@ -1,0 +1,6 @@
+# The AppSec component, asked by Traefik's bouncer about each public request.
+source: appsec
+appsec_config: crowdsecurity/appsec-default
+listen_addr: 0.0.0.0:7422
+labels:
+  type: appsec

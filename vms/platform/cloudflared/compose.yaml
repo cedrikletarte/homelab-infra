@@ -1,0 +1,25 @@
+# The Cloudflare tunnel of Public Access (docs/new-server/architecture.md, section 4): remotely
+# managed, its ingress rules in the Cloudflare dashboard, each one to http://localhost:8000,
+# Traefik's public entrypoint, published on the VM's loopback. Not deployed in the lab.
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.2
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARED_TUNNEL_TOKEN}
+      # Readiness for the healthcheck, on the loopback (the default listens everywhere).
+      TUNNEL_METRICS: 127.0.0.1:20241
+    # The VM's network, to reach the loopback.
+    network_mode: host
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:20241", "ready"]
+      start_period: 30s
+      interval: 30s
+      timeout: 5s
+      retries: 3
