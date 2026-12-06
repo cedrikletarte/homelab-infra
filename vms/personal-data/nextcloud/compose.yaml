@@ -1,6 +1,6 @@
 # Nextcloud, official image (docs/new-server/architecture.md, section 6), with its own Postgres
-# and Valkey; no Docker socket, no Talk. Its configuration is homelab.config.php, which wins over
-# the config.php Nextcloud writes. User files on the nextcloud dataset, at the path the AIO used
+# and Valkey; no Docker socket, no Talk. Its configuration is homelab.config.php, copied into the
+# config folder by hooks/ and winning over the config.php Nextcloud writes. User files on the nextcloud dataset, at the path the AIO used
 # (/mnt/ncdata); the database on the VM's data disk. Major versions are merged by hand, one at a
 # time. Reached by Traefik in the Platform VM (vms/platform/traefik/routes/nextcloud.yml).
 x-nextcloud: &nextcloud
@@ -21,7 +21,9 @@ x-nextcloud: &nextcloud
     PHP_UPLOAD_LIMIT: 16G
   volumes: &nextcloud-volumes
     - html:/var/www/html
-    - ./homelab.config.php:/var/www/html/config/homelab.config.php:ro
+    - ./homelab.config.php:/homelab/homelab.config.php:ro
+    - ./hooks/homelab-config.sh:/docker-entrypoint-hooks.d/pre-installation/homelab-config.sh:ro
+    - ./hooks/homelab-config.sh:/docker-entrypoint-hooks.d/before-starting/homelab-config.sh:ro
     - /srv/nextcloud:/mnt/ncdata
   depends_on:
     database:

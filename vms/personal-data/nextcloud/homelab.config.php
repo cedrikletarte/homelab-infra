@@ -1,8 +1,8 @@
 <?php
 // Nextcloud's configuration, read after the config.php it writes, and winning over it: what is
 // here cannot be changed from the administration or occ. Private values come from the stack's
-// environment (compose.yaml). Mounted read-only: the image does not copy its own config files
-// into a config folder that is not empty, so their settings (apps, caches) are here.
+// environment (compose.yaml). Copied as zz-homelab.config.php by hooks/homelab-config.sh, so that
+// it is read after the image's own config files.
 $CONFIG = [
   // Kept from the AIO: secret encrypts the TOTP secrets and the app passwords, instanceid
   // names the appdata folder of the data directory.
