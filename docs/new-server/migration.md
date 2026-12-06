@@ -4,8 +4,7 @@
 
 How the homelab moves from the Ubuntu install it runs today to the target described in
 [architecture.md](architecture.md). Each section is one phase, run in order, except that
-phases 0 and 1 overlap: the triage only has to be finished before the freeze that ends phase 1,
-and its deletions wait for the nested Proxmox build of step 1.1.
+phases 0 and 1 overlap: the triage only has to be finished before the freeze that ends phase 1.
 The Backup Host is set up outside the sequence. Inside a phase, the steps are numbered, **Done when** is the
 check that ends the phase, and **Rollback** says how to go back, where going back is still
 possible. Progress is tracked in the tickets of the execution effort, not here.
@@ -78,14 +77,14 @@ inventory of 2026-11-26. The sources are:
 | Host: Samba | Samba LXC, `samba` dataset | Empty; the owner copies back what they want, outside this plan | - |
 | Host: Webmin | Removed | - | - |
 | Host: crons of `scripts/` | Doco-CD, restic, NUT, smartd, Grafana alerts | - | - |
-| `tileserver-gl` (stopped) | Removed in phase 0 | Copied to the personal computer | 340 GB |
+| `tileserver-gl` (stopped) | Not migrated | Copied to the personal computer | 340 GB |
 
 Every application comes back on the version it ran on the old install, so that its data and
 dumps load as they are. Renovate updates resume in phase 3.
 
 ## 0. Triage
 
-Clears what belongs to no running service. The old install keeps running.
+Copies off what belongs to no running service. The old install keeps running.
 
 1. **Move the working clone** to the owner's personal computer, which is where the work on
    this repo happens from then on:
@@ -107,17 +106,16 @@ Clears what belongs to no running service. The old install keeps running.
 3. Check every git project in the development folder of `<home>`: no unpushed commit, stash
    or untracked file worth keeping remains. Only projects already on GitLab move to the
    forge.
-4. Once the whole server has been built from scratch in the nested Proxmox (step 1.1), delete
-   from the SSD 870 what step 2 copied, then, without a copy: the orphan Docker volumes (about
-   140 GB), `/opt` (JDK, Maven, old Bitwarden folder; Docker's `containerd` folder stays) and
-   the caches of `<home>`. The git projects of `<home>` stay. Nothing is deleted from IronWolf
-   #1: what step 2 copied from it, the stale Immich copy of May 2026 (16 GB) and the empty
-   folders belong to no dataset, so they stay aside at the renames of phase 2 and are erased when
-   IronWolf #1 is wiped in phase 4.
+4. Nothing else is deleted, from either disk of the old install. On the SSD 870, what step 2
+   copied, the orphan Docker volumes (about 140 GB), `/opt` and the caches of `<home>` stay
+   until the SSD is wiped for the Backup Host. On IronWolf #1, what step 2 copied, the stale
+   Immich copy of May 2026 (16 GB) and the empty folders belong to no dataset, so they stay
+   aside at the renames of phase 2 and are erased when IronWolf #1 is wiped in phase 4.
 
-- **Done when:** the copies are checked on the personal computer (same file count and size),
-  then deleted from the SSD 870, and every running service still works.
-- **Rollback:** none after a deletion; nothing is deleted before its copy is checked.
+- **Done when:** the working clone is on the personal computer, the copies are checked there
+  (same file count and size), and every git project of `<home>` is checked.
+- **Rollback:** not needed: the only deletion, the server's `.beads/` and memory, follows a
+  checked copy.
 
 ## 1. Preparation
 
