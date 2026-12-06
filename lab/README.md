@@ -78,6 +78,14 @@ services, and `nvidia-gpu-exporter`, which needs a GPU (`doco_cd_excluded_stacks
 stacks of the GPU VM run on the CPU, Ollama with a very small model. There is no night window
 in the lab.
 
+Memory runs out once the stacks run: a VM with a shared folder (virtiofs) never gives its
+memory back to the balloon, and when the nested Proxmox is full its kernel kills whole VMs.
+Platform, Personal Data (up to 6 GiB) and GPU (4 GiB) do not fit together: to test Immich's
+machine learning, Personal Data runs at its minimum for the test
+(`qm set 106 --memory 3072 --balloon 0`, which the next `vms.yml` undoes). On the CPU, Ollama's
+32k context does not fit in the GPU VM's 4 GiB either: chat with a variant of the small model
+made with `PARAMETER num_ctx 2048` (`ollama create`).
+
 The lab's host keys change at each rebuild: they are kept in `~/.ssh/known_hosts_homelab_lab`,
 apart from the real ones. The rebuild forgets the old key of the host, and `pve_vm` and `pve_samba`
 those of the guests they create. The web UI is at
