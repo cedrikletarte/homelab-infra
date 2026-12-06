@@ -255,8 +255,9 @@ Guest OS and tooling: [ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md).
 - Automatic updates at night, Docker and the NVIDIA driver included, with reboots one VM at a
   time after the backups (section 9). Docker major versions and new NVIDIA driver branches are
   started by hand.
-- `vms/common/`: node-exporter, cAdvisor and the Dozzle agent. Doco-CD deploys it on every VM
-  that has Doco-CD; Ansible starts it on the Runner VM.
+- `vms/common/`: node-exporter, cAdvisor and the Dozzle agent, one stack each, without
+  variables. Doco-CD deploys it on every VM that has Doco-CD; Ansible starts it on the Runner
+  VM.
 - One variables file per VM, written by Ansible outside the repo (section 8).
 
 ## 6. Services
@@ -379,8 +380,8 @@ Forge and CI: [ADR 0003](../adr/0003-forgejo-as-the-forge.md). Deployment:
   real paths, the private part of the Ansible inventory) and a copy of Ansible's SSH key.
 - **On each VM:** Ansible writes that VM's variables file, on the data disk, and the
   configuration files that cannot use variables. Doco-CD reads them by absolute path. The
-  repo holds a template without values in `vms/<vm>/.env.example` (and
-  `vms/common/.env.example`); variables are prefixed with their stack's name. Ansible builds
+  repo holds a template without values in `vms/<vm>/.env.example`; `vms/common/` takes no
+  variables. Variables are prefixed with their stack's name. Ansible builds
   the file from those templates, taking each value from the Secrets Repo or the inventory: a key
   without a value, or a value without a key, stops the run.
 - **On the host:** the restic repository passwords, the rest-server credentials, the B2 key and

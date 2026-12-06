@@ -91,11 +91,12 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 | `pve_wireguard` | VPN Server: `wg0` from the Secrets Repo's keys and devices, IP forwarding, the tunnel's traffic NATed behind the host |
 | `pve_ups` | NUT: driver, local `upsd`, `upsmon` that shuts the host down on low battery (lab: `dummy-ups`) |
 | `pve_monitoring` | node-exporter (port 9100) with Debian's textfile collectors (SMART, NVMe, ZFS pools, pending updates), a UPS collector, unit states; smartd's self-tests and warnings |
-| `pve_firewall` | Proxmox firewall: incoming refused by default, the `management` IP set (`lan_subnet` and the VPN), the host's rules, one `<vmid>.fw` per Role VM and for the Samba LXC |
+| `pve_firewall` | Proxmox firewall: incoming refused by default, the `management` IP set (`lan_subnet` and the VPN), the host's rules, one `<vmid>.fw` per Role VM (with the ports of `vms/common/` for the Monitoring VM) and for the Samba LXC |
 | `pve_vm` | The Role VMs of `vm_table`: Ubuntu's cloud image, creation (system disk imported from it, empty data disk, cloud-init), memory, CPUs, address, the GPU (PCI mapping) and the shared folders (directory mappings, read-only bind mounts) |
 | `ubuntu_base` | In each VM: guest agent, zram swap, data disk on `/var/lib/docker-data`, shared folders on `/srv/<name>`, SSH by key only, nightly updates in the VM's slot |
 | `docker` | Docker from Docker's repository, its major version held; its and containerd's data on the data disk |
-| `doco_cd` | Doco-CD at a pinned version, its poll configuration and night window, and the VM's variables file built from `vms/*/.env.example` and `vm_env` |
+| `doco_cd` | Doco-CD at a pinned version, its poll configuration and night window, and the VM's variables file built from `vms/<vm>/.env.example` and `vm_env` |
+| `common_stacks` | On a VM without Doco-CD (the Runner): the stacks of `vms/common/`, copied from the working clone and started |
 | `pve_samba` | The Samba LXC of `samba_lxc` (`group_vars/all/samba.yml`): Proxmox's Ubuntu 26.04 template, an unprivileged container, its address, memory, and one mount point per share (a read-only one for `media`); the read-write folders owned by its owner's account |
 | `samba` | In the Samba LXC: SSH by key only, Samba (SMB 3 on port 445, no NetBIOS) with the shares `files` and `media` for the owner's account only, its password, nightly updates (`ubuntu_base`'s, at its own slot) |
 | `pve_backups` | restic (Debian) and resticprofile (pinned), one profile per repository (B2; the lab: a local repository); the nightly backup at 02:00 (the VMs' dumps over SSH, then one snapshot, retention, healthchecks.io) and the weekly check; the weekly vzdump to IronWolf #1; each job's result in the metrics |
