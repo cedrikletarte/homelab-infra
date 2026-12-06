@@ -1,0 +1,20 @@
+---
+# The NVIDIA driver and container toolkit in the GPU VM (docs/new-server/architecture.md,
+# sections 5 and 6): the containers of vms/gpu/ get the GPU through NVIDIA's runtime, Docker's
+# default in this VM (docker role), when they set NVIDIA_VISIBLE_DEVICES.
+
+# Ubuntu's server driver, open kernel modules, prebuilt for Ubuntu's kernel (no DKMS). The nightly
+# updates stay inside this branch; a new branch is started by hand by changing this value
+# (ADR 0004), then rebooting the VM. 620 is the current production branch and supports Turing.
+nvidia_driver_branch: "620"
+nvidia_driver_packages:
+  - nvidia-headless-no-dkms-{{ nvidia_driver_branch }}-server-open
+  - linux-modules-nvidia-{{ nvidia_driver_branch }}-server-open-generic
+  - nvidia-utils-{{ nvidia_driver_branch }}-server
+  # NVENC and NVDEC, for Plex.
+  - libnvidia-encode-{{ nvidia_driver_branch }}-server
+  - libnvidia-decode-{{ nvidia_driver_branch }}-server
+
+# NVIDIA's own repository, the only source of the container toolkit, updated at night.
+nvidia_toolkit_repo: https://nvidia.github.io/libnvidia-container/stable/deb/amd64
+nvidia_toolkit_key_url: https://nvidia.github.io/libnvidia-container/gpgkey

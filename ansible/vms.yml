@@ -14,6 +14,9 @@
   gather_facts: false
   roles:
     - ubuntu_base
+    # Before Docker, whose default runtime it provides.
+    - role: nvidia
+      when: vm_table[inventory_hostname].gpu
     - docker
     - role: doco_cd
       when: vm_table[inventory_hostname].doco_cd

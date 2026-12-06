@@ -75,7 +75,10 @@
   vars:
     docker_daemon: >-
       {{ {'log-driver': 'local', 'log-opts': {'max-size': '20m', 'max-file': '5'}}
-         | combine({'data-root': vm_data_dir ~ '/docker'} if docker_on_data_disk else {}) }}
+         | combine({'data-root': vm_data_dir ~ '/docker'} if docker_on_data_disk else {})
+         | combine({'default-runtime': 'nvidia',
+                    'runtimes': {'nvidia': {'path': 'nvidia-container-runtime', 'args': []}}}
+                   if docker_nvidia_runtime else {}) }}
 
 - name: Docker packages
   ansible.builtin.apt:

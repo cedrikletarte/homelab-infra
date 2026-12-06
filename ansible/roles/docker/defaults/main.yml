@@ -6,3 +6,8 @@ docker_packages: [docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin,
 
 # Docker's and containerd's data on the VM's data disk, when it has one (the Runner has none).
 docker_on_data_disk: "{{ vm_table[inventory_hostname].data_disk > 0 }}"
+
+# The GPU VM: NVIDIA's runtime (nvidia role) is the default, so a container gets the GPU by
+# setting NVIDIA_VISIBLE_DEVICES, and the same compose file runs on the CPU where there is none
+# (the lab). The other containers run as with runc.
+docker_nvidia_runtime: "{{ vm_table[inventory_hostname].gpu }}"
