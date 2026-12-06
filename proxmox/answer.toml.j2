@@ -1,0 +1,44 @@
+# Answer file of Proxmox's automated installer, rendered by prepare-iso.yml from the inventory
+# of one environment (lab or prod). It holds no secret: the root password hash and the private
+# values (address, domain) come from the Secrets Repo at render time, and the rendered file
+# only lives in a temporary folder and inside the ISO.
+# Key reference: https://pve.proxmox.com/wiki/Automated_Installation
+
+[global]
+keyboard = "en-us"
+country = "ca"
+timezone = "America/Toronto"
+fqdn = "{{ proxmox_fqdn }}"
+mailto = "root@localhost"
+root-password-hashed = "{{ proxmox_root_password_hash }}"
+root-ssh-keys = [
+  "{{ lookup('ansible.builtin.file', proxmox_root_ssh_public_key) }}",
+]
+# Power off instead of rebooting, so the machine does not boot the installer again: the lab
+# script then detaches the ISO, and on the real hardware the USB key is pulled out.
+reboot-mode = "power-off"
+
+[network]
+source = "from-answer"
+cidr = "{{ ansible_host }}/{{ proxmox_network_prefix }}"
+gateway = "{{ proxmox_network_gateway }}"
+dns = "{{ proxmox_network_dns }}"
+{% if proxmox_network_filter is defined %}
+filter.{{ proxmox_network_filter.property }} = "{{ proxmox_network_filter.value }}"
+{% endif %}
+
+# Stable names (nic0, nic1...) that a kernel or firmware update cannot change.
+[network.interface-name-pinning]
+enabled = true
+
+[disk-setup]
+filesystem = "zfs"
+zfs.raid = "raid1"
+zfs.ashift = 12
+{% if proxmox_install_disk_list is defined %}
+disk-list = {{ proxmox_install_disk_list | to_json }}
+{% else %}
+filter.{{ proxmox_install_disk_filter.property }} = "{{ proxmox_install_disk_filter.value }}"
+{% endif %}
+# zfs.arc-max is left to the installer's default (10% of the memory); Ansible sets it again so
+# that it follows a memory upgrade.

@@ -1,0 +1,49 @@
+---
+# Rebuilds the nested Proxmox from nothing: prepares the ISO, recreates the Hyper-V VM, waits
+# for the unattended install, checks that Ansible reaches the new host. From the repo root:
+#   ansible-playbook lab/rebuild.yml -i ansible/inventories/lab -i ../homelab-secrets/inventories/lab
+# Back to the checkpoint "Proxmox installed, before Ansible" instead (seconds, no ISO):
+#   ... -e lab_restore=true
+- name: Prepare the ISO
+  ansible.builtin.import_playbook: ../proxmox/prepare-iso.yml
+  when: not (lab_restore | default(false) | bool)
+
+- name: Rebuild the nested Proxmox
+  hosts: pve
+  gather_facts: false
+  vars:
+    lab_restore: false
+  tasks:
+    - name: Forget the old host key
+      ansible.builtin.known_hosts:
+        path: "{{ lab_known_hosts_file }}"
+        name: "{{ ansible_host }}"
+        state: absent
+      delegate_to: localhost
+      when: not (lab_restore | bool)
+
+    - name: Rebuild or restore the Hyper-V VM
+      ansible.builtin.command:
+        argv: >-
+          {{ ['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass',
+              '-File', lookup('ansible.builtin.pipe', 'wslpath -w ' ~ (playbook_dir ~ '/rebuild.ps1')),
+              '-Action', 'Restore' if lab_restore | bool else 'Rebuild',
+              '-Name', lab_vm_name, '-Dir', lab_hyperv_dir]
+             + ([] if lab_restore | bool else
+                ['-Iso', lab_hyperv_dir ~ '\\' ~ proxmox_iso_output, '-Mac', lab_vm_mac]) }}
+        chdir: /mnt/c
+      delegate_to: localhost
+      changed_when: true
+
+    - name: Wait for SSH on the new host
+      ansible.builtin.wait_for_connection:
+        timeout: 600
+
+    - name: Show the installed version
+      ansible.builtin.command: pveversion
+      register: lab_pveversion
+      changed_when: false
+
+    - name: Report
+      ansible.builtin.debug:
+        msg: "{{ lab_pveversion.stdout }} reachable at {{ ansible_host }}"

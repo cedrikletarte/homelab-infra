@@ -1,0 +1,7 @@
+# %USERPROFILE%\.wslconfig of the personal computer, while the nested Proxmox exists.
+# The Proxmox VM takes 12 GiB, WSL 10 GiB (Docker Desktop included), Windows keeps the rest.
+# Mirrored networking gives WSL the Windows interfaces, the lab switch included.
+# Applied at the next start of WSL (wsl --shutdown, or a sign-out).
+[wsl2]
+memory=10GB
+networkingMode=mirrored

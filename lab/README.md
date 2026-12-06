@@ -1,0 +1,55 @@
+# Lab: the nested Proxmox
+
+A Proxmox VE installed in a Hyper-V VM on the owner's personal computer, where the playbooks
+of `ansible/` are developed and replayed from nothing without touching the production. It
+has its own inventory (`ansible/inventories/lab/`, plus `inventories/lab/` of the Secrets
+Repo) with smaller VMs, no GPU passthrough, dummy secrets, and nothing that reaches a real
+outside service. See `docs/new-server/migration.md`, step 1.1.
+
+Private values are placeholders here: `<lab-dir>` (the lab folder on the Windows data disk,
+apart from the triage copies), `<lab-subnet>`, `<lab-gateway>` (Windows on the lab switch),
+`<lab-host-ip>`. Their values are in the Secrets Repo, `inventories/lab/host_vars/hypervisor.yml`.
+
+## The VM
+
+| Item | Value |
+|---|---|
+| Hyper-V VM | `homelab-lab-pve`, Generation 2, Secure Boot with the "Microsoft UEFI Certificate Authority" template |
+| CPU, memory | 8 vCPUs, 12 GiB static (nested virtualization requires static memory) |
+| Disks | two 100 GiB dynamic VHDX, installed as ZFS RAID1 like the two NVMe drives; one 50 GiB VHDX, attached after the install, that plays IronWolf #1 |
+| Network | internal switch `homelab-lab` with a NAT to the Internet; Windows at `<lab-gateway>`, Proxmox at `<lab-host-ip>`, static MAC, MAC spoofing on (else the guests on `vmbr0` get no network) |
+| Files | `<lab-dir>`: the Proxmox ISO, the prepared ISO, and the VM's folder with its disks |
+
+Files:
+
+- `setup-host.ps1`: one-time setup, elevated: "Hyper-V Administrators", switch, NAT.
+- `rebuild.ps1`: destroys and rebuilds the VM, or restores its checkpoint. Run by `rebuild.yml`.
+- `rebuild.yml`: prepares the ISO (`proxmox/prepare-iso.yml`), rebuilds, waits for SSH.
+- `wslconfig.example`: the `.wslconfig` that leaves room for the VM.
+
+## Setup, once
+
+1. Docker Desktop: Settings, Resources, WSL integration, enabled for the WSL distribution
+   (`proxmox/prepare-iso.yml` runs a Debian container).
+2. In an elevated PowerShell:
+   `powershell -ExecutionPolicy Bypass -File <path-to-clone>\lab\setup-host.ps1 -Subnet <lab-subnet> -GatewayAddress <lab-gateway>`
+3. Copy `wslconfig.example` to `%USERPROFILE%\.wslconfig`.
+4. Sign out of Windows and in again: the group membership and the `.wslconfig` take effect.
+
+## Use
+
+From the repo root, in WSL, with `ANSIBLE_VAULT_PASSWORD_FILE` set:
+
+    # From nothing: prepared ISO, new VM, unattended install (about 10 minutes), checkpoint,
+    # then Ansible reaches the host. This alone proves step 1.1's Done when.
+    ansible-playbook lab/rebuild.yml -i ansible/inventories/lab -i ../homelab-secrets/inventories/lab
+
+    # Back to the checkpoint "Proxmox installed, before Ansible", in seconds, to replay a playbook.
+    ansible-playbook lab/rebuild.yml -i ansible/inventories/lab -i ../homelab-secrets/inventories/lab -e lab_restore=true
+
+The lab's host keys change at each rebuild: they are kept in `~/.ssh/known_hosts_homelab_lab`,
+apart from the real ones, and the rebuild forgets the old one. The web UI is at
+`https://<lab-host-ip>:8006`, user `root`, password in the Secrets Repo.
+
+To remove the lab: delete the VM in Hyper-V, then `<lab-dir>`; the switch and the NAT go with
+`Remove-NetNat homelab-lab` and `Remove-VMSwitch homelab-lab` (elevated).

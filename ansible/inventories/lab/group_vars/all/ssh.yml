@@ -1,0 +1,7 @@
+---
+# The lab is rebuilt often, so its host keys change: they are kept apart from the real ones,
+# and lab/rebuild.yml forgets the old key before each rebuild.
+lab_known_hosts_file: ~/.ssh/known_hosts_homelab_lab
+ansible_ssh_common_args: >-
+  -o UserKnownHostsFile={{ lab_known_hosts_file }}
+  -o StrictHostKeyChecking=accept-new

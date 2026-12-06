@@ -1,0 +1,83 @@
+---
+# Builds the Proxmox installer ISO that installs one environment without a question.
+# Run from the repo root, with both inventory sources of that environment:
+#   ansible-playbook proxmox/prepare-iso.yml \
+#     -i ansible/inventories/lab -i ../homelab-secrets/inventories/lab
+# Needs Docker (the ISO is prepared in a disposable Debian container) and
+# ANSIBLE_VAULT_PASSWORD_FILE. The ISO holds the root password hash: it stays in
+# proxmox_iso_dir, outside every repo.
+- name: Prepare the Proxmox auto-install ISO
+  hosts: pve
+  gather_facts: false
+  vars:
+    proxmox_iso_name: proxmox-ve_9.3-1.iso
+    proxmox_iso_sha256: cc4fc97b9ac3a5712ad5b665195753571923a18e11f5c2ebb113fdc29a50bd36
+    proxmox_iso_url: "https://enterprise.proxmox.com/iso/{{ proxmox_iso_name }}"
+    proxmox_root_ssh_public_key: ~/.ssh/id_ed25519_ansible.pub
+  tasks:
+    - name: Run for a single Hypervisor Host
+      ansible.builtin.assert:
+        that: ansible_play_hosts_all | length == 1
+        msg: The pve group must hold exactly one host.
+      run_once: true
+
+    - name: Download the installer ISO
+      ansible.builtin.get_url:
+        url: "{{ proxmox_iso_url }}"
+        dest: "{{ proxmox_iso_dir }}/{{ proxmox_iso_name }}"
+        checksum: "sha256:{{ proxmox_iso_sha256 }}"
+        mode: "0644"
+      delegate_to: localhost
+
+    - name: Build the ISO in a temporary folder
+      delegate_to: localhost
+      block:
+        - name: Create the temporary folder
+          ansible.builtin.tempfile:
+            state: directory
+            suffix: .proxmox-iso
+          register: proxmox_iso_tmp
+
+        - name: Hash the root password
+          ansible.builtin.command:
+            cmd: openssl passwd -6 -stdin
+            stdin: "{{ proxmox_root_password }}"
+          register: proxmox_root_password_hash_cmd
+          changed_when: false
+          no_log: true
+
+        - name: Render the answer file
+          ansible.builtin.template:
+            src: answer.toml.j2
+            dest: "{{ proxmox_iso_tmp.path }}/answer.toml"
+            mode: "0600"
+          vars:
+            proxmox_root_password_hash: "{{ proxmox_root_password_hash_cmd.stdout }}"
+
+        - name: Copy the build script
+          ansible.builtin.copy:
+            src: build-iso.sh
+            dest: "{{ proxmox_iso_tmp.path }}/build-iso.sh"
+            mode: "0755"
+
+        - name: Validate the answer file and prepare the ISO
+          ansible.builtin.command:
+            argv:
+              - docker
+              - run
+              - --rm
+              - -v
+              - "{{ proxmox_iso_tmp.path }}:/work:ro"
+              - -v
+              - "{{ proxmox_iso_dir }}:/iso"
+              - debian:trixie
+              - /work/build-iso.sh
+              - "{{ proxmox_iso_name }}"
+              - "{{ proxmox_iso_output }}"
+          changed_when: true
+      always:
+        - name: Remove the temporary folder
+          ansible.builtin.file:
+            path: "{{ proxmox_iso_tmp.path }}"
+            state: absent
+          when: proxmox_iso_tmp.path is defined
