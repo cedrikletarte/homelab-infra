@@ -90,6 +90,13 @@ log:
 accessLog:
   filePath: /var/log/traefik/access.log
   format: json
+  fields:
+    headers:
+      names:
+        # The visitor: ClientHost is only the Docker gateway that cloudflared comes through
+        # (crowdsec/parsers/cloudflare-visitor-ip.yaml).
+        Cf-Connecting-Ip: keep
+        User-Agent: keep
 
 certificatesResolvers:
   letsencrypt:

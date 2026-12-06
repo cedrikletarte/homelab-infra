@@ -1,5 +1,7 @@
-# Traefik's access log: the public entrypoint's requests (traefik.yml).
+# Traefik's access log: the public entrypoint's requests (traefik.yml). CrowdSec starts before
+# Traefik has written the file: inotify waits for it.
 filenames:
   - /var/log/traefik/access.log
+force_inotify: true
 labels:
   type: traefik

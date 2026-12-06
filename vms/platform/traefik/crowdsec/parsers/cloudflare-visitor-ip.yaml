@@ -1,0 +1,12 @@
+# The visitor's address for the lines of Traefik's access log. Only the public entrypoint is
+# logged, and only cloudflared reaches it, so ClientHost is always the Docker gateway: the
+# visitor is the Cf-Connecting-Ip header that cloudflared sets and Traefik keeps in the log.
+# Runs first in s02-enrich (file name), before the whitelists and GeoIP read source_ip.
+name: homelab/cloudflare-visitor-ip
+description: "Source IP from Cf-Connecting-Ip in Traefik's access log"
+filter: "evt.Meta.log_type == 'http_access-log' && evt.Unmarshaled.traefik != nil && evt.Unmarshaled.traefik['request_Cf-Connecting-Ip'] != nil"
+statics:
+  - parsed: remote_addr
+    expression: evt.Unmarshaled.traefik["request_Cf-Connecting-Ip"]
+  - meta: source_ip
+    expression: evt.Unmarshaled.traefik["request_Cf-Connecting-Ip"]

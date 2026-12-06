@@ -57,6 +57,7 @@ services:
       - config:/etc/crowdsec
       - ./crowdsec/acquis.d/traefik.yaml:/etc/crowdsec/acquis.d/traefik.yaml:ro
       - ./crowdsec/acquis.d/appsec.yaml:/etc/crowdsec/acquis.d/appsec.yaml:ro
+      - ./crowdsec/parsers/cloudflare-visitor-ip.yaml:/etc/crowdsec/parsers/s02-enrich/00-cloudflare-visitor-ip.yaml:ro
       - ./crowdsec/profiles.yaml:/etc/crowdsec/profiles.yaml:ro
       - ./crowdsec/notifications/discord.yaml:/etc/crowdsec/notifications/discord.yaml:ro
       - logs:/var/log/traefik:ro
