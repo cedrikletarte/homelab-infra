@@ -1,0 +1,19 @@
+---
+# The Samba LXC of samba_lxc (group_vars/all/samba.yml), created on the host from Proxmox's Ubuntu
+# template; the samba role configures what runs inside.
+
+# Ubuntu 26.04 LTS, like the Role VMs (ADR 0004), from Proxmox's template index (pveam), which
+# checks its checksum. Updated by hand: a new build only reaches a recreated container.
+pve_samba_template: ubuntu-26.04-standard_26.04-1_amd64.tar.zst
+pve_samba_template_storage: local
+
+pve_samba_storage: local-zfs
+pve_samba_bridge: vmbr0
+pve_samba_hostname: samba
+
+# The public key root gets in the container: Ansible's.
+pve_samba_ssh_public_key: "{{ lookup('ansible.builtin.file', '~/.ssh/id_ed25519_ansible.pub') }}"
+
+# The lab creates the host folders; on the real server they are IronWolf #1's (later the hdd
+# pool's), and a missing one stops the run, like the Role VMs' shared folders (pve_vm).
+pve_samba_create_paths: "{{ pve_vm_create_dataset_paths | default(false) }}"

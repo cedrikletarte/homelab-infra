@@ -1,0 +1,32 @@
+---
+# The Samba LXC (docs/new-server/architecture.md, section 5): a container on the host, no Docker,
+# sharing the `samba` folder read-write and `media` read-only to the owner only. Created by
+# pve_samba, configured by samba (samba.yml). Its address is samba_ip, its account samba_user and
+# samba_password: Secrets Repo.
+#
+#   vmid         Proxmox id, after the Role VMs; also its start order and update slot
+#   memory, swap MiB
+#   rootfs       GiB on rpool, disposable: the container holds no data (see ansible/README.md)
+#   shares       Samba share name: host folder (by name in vm_dataset_paths), read-only or not
+#   firewall_rules  incoming flows beyond SSH and ping from the management set
+samba_lxc:
+  vmid: 109
+  memory: 512
+  swap: 0
+  cores: 1
+  rootfs: 4
+  shares:
+    - { name: files, dataset: samba, readonly: false }
+    - { name: media, dataset: media, readonly: true }
+  firewall_rules:
+    - comment: SMB, from the LAN and the VPN
+      source: +dc/management
+      proto: tcp
+      dport: 445
+
+# The owner's account inside the container: every file of the share belongs to it (Samba's force
+# user). Unprivileged, so it is samba_lxc_uid + 100000 on the host's side of the folder.
+samba_lxc_uid: 1000
+
+# Where each share's host folder is mounted in the container: /srv/<share name>.
+samba_lxc_shares_dir: /srv

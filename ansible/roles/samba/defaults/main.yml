@@ -1,0 +1,5 @@
+---
+# Inside the Samba LXC (group_vars/all/samba.yml): Samba serving samba_lxc's shares to the owner's
+# account only (samba_user, samba_password: Secrets Repo), SMB 3 on port 445, mapped by address:
+# no NetBIOS, no network discovery.
+samba_timezone: America/Toronto

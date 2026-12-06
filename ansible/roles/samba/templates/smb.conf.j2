@@ -1,0 +1,43 @@
+# {{ ansible_managed }}
+# Written by Ansible (ansible/roles/samba) from samba_lxc (group_vars/all/samba.yml).
+
+[global]
+   server role = standalone server
+   server string = homelab
+   # SMB 3 on port 445 only: no NetBIOS and no discovery, the shares are mapped by address.
+   server min protocol = SMB3
+   smb ports = 445
+   disable netbios = yes
+   # Encrypted whenever the client can.
+   server smb encrypt = desired
+   # The owner's account only: no guest, no anonymous listing.
+   map to guest = never
+   restrict anonymous = 2
+   # Samba's own password database; the Unix account has no password and no shell.
+   passdb backend = tdbsam
+   obey pam restrictions = no
+   unix password sync = no
+   # No printers.
+   load printers = no
+   printing = bsd
+   printcap name = /dev/null
+   disable spoolss = yes
+   # Logs to the journal.
+   logging = systemd
+   log level = 1
+{% for share in samba_lxc.shares %}
+
+[{{ share.name }}]
+   path = {{ samba_lxc_shares_dir }}/{{ share.name }}
+   valid users = {{ samba_user }}
+{% if share.readonly %}
+   read only = yes
+{% else %}
+   read only = no
+   # Every file belongs to the owner's account, whoever's client wrote it.
+   force user = {{ samba_user }}
+   force group = {{ samba_user }}
+   create mask = 0660
+   directory mask = 0770
+{% endif %}
+{% endfor %}

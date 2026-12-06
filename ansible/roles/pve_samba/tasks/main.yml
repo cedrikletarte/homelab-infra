@@ -1,0 +1,193 @@
+---
+- name: The container has an address and its folders a path
+  ansible.builtin.assert:
+    that:
+      - samba_ip is defined
+      - samba_lxc.shares | map(attribute='dataset') | difference(vm_dataset_paths.keys()) | length == 0
+    fail_msg: >-
+      Missing in the Secrets Repo: samba_ip, or a path in vm_dataset_paths for
+      {{ samba_lxc.shares | map(attribute='dataset') | difference(vm_dataset_paths.keys()) | join(', ') }}.
+    quiet: true
+
+# --- Host folders ----------------------------------------------------------------------------
+
+# Owned as the task below wants it; a read-only one as pve_vm creates it (media is shared with VMs).
+- name: Create the host folders (lab)
+  ansible.builtin.file:
+    path: "{{ vm_dataset_paths[item.dataset] }}"
+    state: directory
+    owner: "{{ 0 if item.readonly else 100000 + samba_lxc_uid }}"
+    group: "{{ 0 if item.readonly else 100000 + samba_lxc_uid }}"
+    mode: "{{ '0755' if item.readonly else '0770' }}"
+  loop: "{{ samba_lxc.shares }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: pve_samba_create_paths | bool
+
+- name: Look for the host folders
+  ansible.builtin.stat:
+    path: "{{ vm_dataset_paths[item.dataset] }}"
+  loop: "{{ samba_lxc.shares }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: pve_samba_paths
+
+- name: The host folders exist
+  ansible.builtin.assert:
+    that: item.stat.isdir | default(false)
+    fail_msg: "{{ vm_dataset_paths[item.item.dataset] }} ({{ item.item.dataset }}) is missing: mount its disk first."
+    quiet: true
+  loop: "{{ pve_samba_paths.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+
+# The container is unprivileged: its uid N is 100000 + N on the host. The top of a read-write
+# share belongs to the owner's account inside it, so Samba can write there; what lies below is
+# Samba's (force user). A read-only share only needs to be readable by others.
+- name: Read-write folders belong to the owner's account in the container
+  ansible.builtin.file:
+    path: "{{ vm_dataset_paths[item.dataset] }}"
+    state: directory
+    owner: "{{ 100000 + samba_lxc_uid }}"
+    group: "{{ 100000 + samba_lxc_uid }}"
+    mode: "0770"
+  loop: "{{ samba_lxc.shares | rejectattr('readonly') }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+# --- The container ---------------------------------------------------------------------------
+
+- name: Ubuntu template
+  ansible.builtin.shell:
+    cmd: >-
+      pveam update &&
+      pveam download {{ pve_samba_template_storage }} {{ pve_samba_template }}
+    creates: /var/lib/vz/template/cache/{{ pve_samba_template }}
+
+- name: Ansible's public key for the container
+  ansible.builtin.copy:
+    content: "{{ pve_samba_ssh_public_key }}\n"
+    dest: /var/lib/homelab-ansible/ansible.pub
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Read its configuration
+  ansible.builtin.command:
+    argv: [pvesh, get, "/nodes/{{ ansible_facts.hostname }}/lxc/{{ samba_lxc.vmid }}/config", --output-format, json]
+  register: pve_samba_config
+  changed_when: false
+  failed_when: pve_samba_config.rc != 0 and 'does not exist' not in pve_samba_config.stderr
+  check_mode: false
+
+# Created stopped, with what never changes afterwards; the settings below follow samba_lxc.
+- name: Create
+  ansible.builtin.command:
+    argv:
+      - pct
+      - create
+      - "{{ samba_lxc.vmid }}"
+      - "{{ pve_samba_template_storage }}:vztmpl/{{ pve_samba_template }}"
+      - --hostname
+      - "{{ pve_samba_hostname }}"
+      - --ostype
+      - ubuntu
+      - --unprivileged
+      - "1"
+      - --features
+      - nesting=1   # systemd's sandboxing in the container needs it
+      - --rootfs
+      - "{{ pve_samba_storage }}:{{ samba_lxc.rootfs }}"
+      - --ssh-public-keys
+      - /var/lib/homelab-ansible/ansible.pub
+  when: pve_samba_config.rc != 0
+  changed_when: true
+
+# In check mode, a container that does not exist yet stays absent: the tasks below skip it.
+- name: Read its configuration again
+  ansible.builtin.command:
+    argv: [pvesh, get, "/nodes/{{ ansible_facts.hostname }}/lxc/{{ samba_lxc.vmid }}/config", --output-format, json]
+  register: pve_samba_config
+  changed_when: false
+  failed_when: pve_samba_config.rc != 0 and not ansible_check_mode
+  check_mode: false
+
+# Every setting samba_lxc decides, in Proxmox's notation. A value with options is compared as a
+# set of options, without the MAC address Proxmox gave the network card, which is kept.
+- name: Settings
+  ansible.builtin.command:
+    argv: >-
+      {{ ['pct', 'set', samba_lxc.vmid | string]
+         + (pve_samba_changed | dict2items | map(attribute='key') | map('regex_replace', '^', '--')
+            | zip(pve_samba_changed.values()) | flatten)
+         + (['--delete', pve_samba_removed | join(',')] if pve_samba_removed else []) }}
+  vars:
+    pve_samba_current: "{{ pve_samba_config.stdout | from_json }}"
+    pve_samba_hwaddr: "{{ (pve_samba_current.net0 | default('')).split(',') | select('match', '^hwaddr=') | list }}"
+    pve_samba_wanted: "{{ pve_samba_wanted_yaml | from_yaml }}"
+    pve_samba_wanted_yaml: |
+      hostname: "{{ pve_samba_hostname }}"
+      memory: "{{ samba_lxc.memory }}"
+      swap: "{{ samba_lxc.swap }}"
+      cores: "{{ samba_lxc.cores }}"
+      onboot: "1"
+      startup: "order={{ samba_lxc.vmid - 100 }}"
+      nameserver: "{{ vm_dns }}"
+      net0: "name=eth0,bridge={{ pve_samba_bridge }},firewall=1,gw={{ vm_gateway }},ip={{ samba_ip }}/{{ vm_prefix }},type=veth"
+      {% for share in samba_lxc.shares %}
+      mp{{ loop.index0 }}: "{{ vm_dataset_paths[share.dataset] }},mp={{ samba_lxc_shares_dir }}/{{ share.name }}{{ ',ro=1' if share.readonly else '' }}"
+      {% endfor %}
+    pve_samba_changed: "{{ pve_samba_changed_yaml | from_yaml or {} }}"
+    pve_samba_changed_yaml: |
+      {% for key, value in pve_samba_wanted.items()
+            if ((pve_samba_current[key] | default('') | string).split(',') | reject('match', '^hwaddr=') | sort)
+               != (value.split(',') | sort) %}
+      {{ key }}: {{ (value ~ ([','] + pve_samba_hwaddr) | join('') if key == 'net0' and pve_samba_hwaddr else value) | to_json }}
+      {% endfor %}
+    # Mount points beyond the list of shares.
+    pve_samba_removed: >-
+      {{ pve_samba_current.keys() | select('match', '^mp[0-9]+$')
+         | reject('in', pve_samba_wanted.keys()) | list }}
+  when:
+    - pve_samba_config.rc == 0
+    - pve_samba_changed | length > 0 or pve_samba_removed | length > 0
+  changed_when: true
+  register: pve_samba_set
+
+# A disk only grows.
+- name: Root disk at its size
+  ansible.builtin.command:
+    argv: [pct, resize, "{{ samba_lxc.vmid }}", rootfs, "{{ samba_lxc.rootfs }}G"]
+  vars:
+    pve_samba_rootfs: "{{ (pve_samba_config.stdout | from_json).rootfs }}"
+  when:
+    - pve_samba_config.rc == 0
+    - (pve_samba_rootfs.split('size=')[1].split(',')[0] | human_to_bytes) < (samba_lxc.rootfs ~ 'G') | human_to_bytes
+  changed_when: true
+
+- name: Is it running
+  ansible.builtin.command:
+    argv: [pct, status, "{{ samba_lxc.vmid }}"]
+  register: pve_samba_status
+  changed_when: false
+  check_mode: false
+  when: pve_samba_config.rc == 0
+
+# A running container takes most changes (mount points, network) only when it starts again. It
+# holds no data and starts in seconds.
+- name: Restart it on its new settings
+  ansible.builtin.command:
+    argv: [pct, reboot, "{{ samba_lxc.vmid }}"]
+  when:
+    - pve_samba_config.rc == 0
+    - pve_samba_set is changed
+    - "'running' in pve_samba_status.stdout"
+  changed_when: true
+
+- name: Start it
+  ansible.builtin.command:
+    argv: [pct, start, "{{ samba_lxc.vmid }}"]
+  when:
+    - pve_samba_config.rc == 0
+    - "'running' not in pve_samba_status.stdout"
+  changed_when: true

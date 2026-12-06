@@ -231,9 +231,13 @@ Guest OS and tooling: [ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md).
   read-only bind mount on the host, since virtiofs has no read-only option. If virtiofs and
   the GPU passthrough do not work together in this VM, NFS from the host replaces virtiofs
   there.
-- **Samba LXC:** not a VM: a container on the host with no Docker, 512 MiB,
-  sharing `samba` (read-write) and `media` (read-only, since the *arr own the library)
-  ([ADR 0009](../adr/0009-proxmox-host-starting-on-32-gb.md) allows LXC for this case).
+- **Samba LXC:** not a VM: an unprivileged container on the host with no Docker, Ubuntu 26.04
+  from Proxmox's template, 512 MiB and 1 vCPU
+  ([ADR 0009](../adr/0009-proxmox-host-starting-on-32-gb.md) allows LXC for this case). It
+  shares `samba` as `files` (read-write) and `media` as `media` (read-only, since the *arr own
+  the library), to the owner's account only, over SMB 3 on port 445. The shares are mapped by
+  address: no NetBIOS and no network discovery. It holds no data and is rebuilt by Ansible,
+  so it is not in the vzdump. It updates itself at night, in the slot after the VMs'.
 - **Experiment VM:** at most one at a time, ballooned with a 2 GiB minimum, stopped when not
   in use, never the GPU, no Doco-CD.
 

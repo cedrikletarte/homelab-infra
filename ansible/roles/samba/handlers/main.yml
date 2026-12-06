@@ -1,0 +1,11 @@
+---
+- name: Reload SSH
+  ansible.builtin.service:
+    name: ssh
+    state: reloaded
+
+# A restart, not a reload: smbd binds its ports (smb ports) only when it starts.
+- name: Restart Samba
+  ansible.builtin.service:
+    name: smbd
+    state: restarted

@@ -14,7 +14,8 @@ pve_vm_bridge: vmbr0
 
 # Folders shared by virtiofs, by name (vm_table's datasets): each one becomes a Proxmox directory
 # mapping of the same name, and `<name>-ro` for a read-only share, which reads a read-only bind
-# mount of the folder (virtiofs has no read-only option). Set by each inventory.
+# mount of the folder (virtiofs has no read-only option). Set by each inventory; the Samba LXC
+# (pve_samba) finds its folders here too.
 vm_dataset_paths: {}
 pve_vm_readonly_dir: /srv/virtiofs-ro
 # The lab creates the folders. On the real server they are IronWolf #1's (later the hdd

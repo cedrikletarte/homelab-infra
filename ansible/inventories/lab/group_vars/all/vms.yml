@@ -21,10 +21,12 @@ vms_overrides:
   gpu: { memory_min: 2048, memory_max: 2048, system_disk: 8, data_disk: 6, cores: 2, gpu: false }
   services: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6 }
 
-# No IronWolf #1: the shared folders are plain folders of the host, created by pve_vm.
+# The shared folders are plain folders of the host, created by pve_vm and pve_samba, not on the
+# disk that plays IronWolf #1.
 vm_dataset_paths:
   media: /srv/lab-datasets/media
   media-incomplete: /srv/lab-datasets/media/incomplete
   immich: /srv/lab-datasets/immich
   nextcloud: /srv/lab-datasets/nextcloud
+  samba: /srv/lab-datasets/samba
 pve_vm_create_dataset_paths: true

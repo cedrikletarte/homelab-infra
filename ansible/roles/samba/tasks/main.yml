@@ -1,0 +1,109 @@
+---
+- name: Wait for SSH
+  ansible.builtin.wait_for_connection:
+    timeout: 120
+
+- name: Gather facts
+  ansible.builtin.setup:
+
+- name: Time zone
+  community.general.timezone:
+    name: "{{ samba_timezone }}"
+
+- name: SSH by Ansible's key only
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/homelab.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Written by Ansible (ansible/roles/samba).
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin prohibit-password
+  notify: Reload SSH
+
+- name: Packages
+  ansible.builtin.apt:
+    name:
+      - samba
+      - smbclient            # checks the account's password below
+      - unattended-upgrades
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+# NetBIOS is off (smb.conf): nmbd has nothing to do.
+- name: No NetBIOS name service
+  ansible.builtin.systemd_service:
+    name: nmbd
+    state: stopped
+    enabled: false
+    masked: true
+
+# --- The owner's account ---------------------------------------------------------------------
+
+- name: Owner's group
+  ansible.builtin.group:
+    name: "{{ samba_user }}"
+    gid: "{{ samba_lxc_uid }}"
+
+# No password and no shell: it only owns the files and logs in to Samba.
+- name: Owner's account
+  ansible.builtin.user:
+    name: "{{ samba_user }}"
+    uid: "{{ samba_lxc_uid }}"
+    group: "{{ samba_user }}"
+    shell: /usr/sbin/nologin
+    create_home: false
+    password: "!"
+
+# --- Samba -----------------------------------------------------------------------------------
+
+- name: Samba's configuration
+  ansible.builtin.template:
+    src: smb.conf.j2
+    dest: /etc/samba/smb.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: testparm -s %s
+  notify: Restart Samba
+
+- name: Samba running
+  ansible.builtin.service:
+    name: smbd
+    state: started
+    enabled: true
+
+- name: Apply the configuration before the login check
+  ansible.builtin.meta: flush_handlers
+
+# Samba keeps only a hash: the password is checked by logging in, and set only when that fails.
+- name: Does the owner's password work
+  ansible.builtin.command:
+    argv: [smbclient, "//localhost/{{ samba_lxc.shares[0].name }}", -U, "{{ samba_user }}", -c, exit]
+  environment:
+    PASSWD: "{{ samba_password }}"
+  register: samba_login
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  no_log: true
+
+- name: Set the owner's password
+  ansible.builtin.command:
+    argv: [smbpasswd, -s, -a, "{{ samba_user }}"]
+    stdin: "{{ samba_password }}\n{{ samba_password }}"
+  when: samba_login.rc != 0
+  changed_when: true
+  no_log: true
+
+# --- Nightly updates -------------------------------------------------------------------------
+
+- name: Nightly updates, at the container's slot
+  ansible.builtin.include_role:
+    name: ubuntu_base
+    tasks_from: updates.yml
+  vars:
+    ubuntu_base_vm: "{{ samba_lxc }}"

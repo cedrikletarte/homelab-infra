@@ -38,6 +38,9 @@ its environment:
     # One VM only, created or brought back to its desired state.
     ansible-playbook vms.yml -i inventories/prod -i ../../homelab-secrets/inventories/prod -e vm=forge
 
+    # The Samba LXC only, created or brought back to its desired state.
+    ansible-playbook samba.yml -i inventories/prod -i ../../homelab-secrets/inventories/prod
+
     # Recreate a VM on a fresh system disk, keeping its data disk; once it works, drop the old
     # system disk.
     ansible-playbook recreate-vm.yml -i inventories/prod -i ../../homelab-secrets/inventories/prod -e vm=forge
@@ -65,7 +68,8 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 
 - `site.yml`: the desired state of the whole server, idempotent. It imports one playbook per
   part: `host.yml`, then `vms.yml` (creates the Role VMs on the host, then configures them),
-  then `backups.yml` (the host's backups, and their access to the VMs' dumps).
+  then `samba.yml` (the Samba LXC, the same way), then `backups.yml` (the host's backups, and
+  their access to the VMs' dumps).
 - Operations, outside `site.yml`: `update.yml` (upgrades the host, reboots it onto a new
   kernel, then each VM in turn, and Doco-CD), `recreate-vm.yml` (a VM on a fresh system disk),
   `vpn-clients.yml` (writes the devices' VPN configurations on the personal computer).
@@ -74,7 +78,7 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
   (`group_vars/all/vms.yml`, `vm_table`; an inventory changes it through `vms_overrides`). They
   win over the inventories' group_vars.
 - `inventories/<env>/`: the public part of each inventory: hosts, groups named after roles
-  (`pve`, `vms` with one host per Role VM), values that are not private. The private part (addresses, subnets, secrets) is
+  (`pve`, `vms` with one host per Role VM, `lxc` with the Samba LXC), values that are not private. The private part (addresses, subnets, secrets) is
   `inventories/<env>/` of the Secrets Repo, the second `-i` source. The lab declares only what
   differs from production.
 - `roles/`: one role per subject, named after what it configures.
@@ -87,11 +91,13 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 | `pve_wireguard` | VPN Server: `wg0` from the Secrets Repo's keys and devices, IP forwarding, the tunnel's traffic NATed behind the host |
 | `pve_ups` | NUT: driver, local `upsd`, `upsmon` that shuts the host down on low battery (lab: `dummy-ups`) |
 | `pve_monitoring` | node-exporter (port 9100) with Debian's textfile collectors (SMART, NVMe, ZFS pools, pending updates), a UPS collector, unit states; smartd's self-tests and warnings |
-| `pve_firewall` | Proxmox firewall: incoming refused by default, the `management` IP set (`lan_subnet` and the VPN), the host's rules, one `<vmid>.fw` per Role VM |
+| `pve_firewall` | Proxmox firewall: incoming refused by default, the `management` IP set (`lan_subnet` and the VPN), the host's rules, one `<vmid>.fw` per Role VM and for the Samba LXC |
 | `pve_vm` | The Role VMs of `vm_table`: Ubuntu's cloud image, creation (system disk imported from it, empty data disk, cloud-init), memory, CPUs, address, the GPU (PCI mapping) and the shared folders (directory mappings, read-only bind mounts) |
 | `ubuntu_base` | In each VM: guest agent, zram swap, data disk on `/var/lib/docker-data`, shared folders on `/srv/<name>`, SSH by key only, nightly updates in the VM's slot |
 | `docker` | Docker from Docker's repository, its major version held; its and containerd's data on the data disk |
 | `doco_cd` | Doco-CD at a pinned version, its poll configuration and night window, and the VM's variables file built from `vms/*/.env.example` and `vm_env` |
+| `pve_samba` | The Samba LXC of `samba_lxc` (`group_vars/all/samba.yml`): Proxmox's Ubuntu 26.04 template, an unprivileged container, its address, memory, and one mount point per share (a read-only one for `media`); the read-write folders owned by its owner's account |
+| `samba` | In the Samba LXC: SSH by key only, Samba (SMB 3 on port 445, no NetBIOS) with the shares `files` and `media` for the owner's account only, its password, nightly updates (`ubuntu_base`'s, at its own slot) |
 | `pve_backups` | restic (Debian) and resticprofile (pinned), one profile per repository (B2; the lab: a local repository); the nightly backup at 02:00 (the VMs' dumps over SSH, then one snapshot, retention, healthchecks.io) and the weekly check; the weekly vzdump to IronWolf #1; each job's result in the metrics |
 
 ## Notes
@@ -109,6 +115,12 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 - **Doco-CD** reads its poll configuration only when it starts: Ansible restarts it when the file
   changes. A changed variables file is read at the next deployment.
 
+- **The Samba LXC** holds no data: its shares are host folders (`vm_dataset_paths`: `samba`,
+  `media`), and its Samba password comes from the Secrets Repo (`samba_user`, `samba_password`,
+  and `samba_ip`). It is rebuilt with `pct stop 109 && pct destroy 109` on the host, then `samba.yml`; it is not
+  in the vzdump. Ansible reaches it over SSH as root, by its key. Unprivileged, its uid N is
+  100000 + N on the host: the files of `samba` belong to 101000 there. The share is mapped by
+  address (`\\<samba-ip>\files`, `\\<samba-ip>\media`): no NetBIOS, no network discovery.
 - **Backups:** every night the host asks each VM for the dumps of `vm_table`'s `backup_dumps`
   (a command run as root in the VM that writes the dump on its output; each stack ticket adds
   its own), over SSH with its own key, which `backups.yml` authorizes in those VMs only. The dumps

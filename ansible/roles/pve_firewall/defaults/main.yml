@@ -24,10 +24,13 @@ pve_firewall_host_files:
   - name: host.fw
     src: host.fw.j2
     dest: /etc/pve/nodes/{{ ansible_facts.hostname }}/host.fw
-# One <vmid>.fw per Role VM of vm_table (group_vars/all/vms.yml), written before the VM exists
-# so that it starts behind its rules.
+# One <vmid>.fw per guest: the Role VMs of vm_table (group_vars/all/vms.yml) and the Samba LXC
+# (group_vars/all/samba.yml), written before the guest exists so that it starts behind its rules.
+pve_firewall_guests: >-
+  {{ (vm_table | default({}))
+     | combine({'samba': samba_lxc | combine({'doco_cd': false})} if samba_lxc is defined else {}) }}
 pve_firewall_vm_files: "{{ pve_firewall_vm_files_yaml | from_yaml or [] }}"
 pve_firewall_vm_files_yaml: |
-  {% for name, vm in (vm_table | default({})).items() %}
-  - { name: "{{ vm.vmid }}.fw", src: vm.fw.j2, dest: "/etc/pve/firewall/{{ vm.vmid }}.fw", vm: "{{ name }}" }
+  {% for name, guest in pve_firewall_guests.items() %}
+  - { name: "{{ guest.vmid }}.fw", src: guest.fw.j2, dest: "/etc/pve/firewall/{{ guest.vmid }}.fw", guest: "{{ name }}" }
   {% endfor %}

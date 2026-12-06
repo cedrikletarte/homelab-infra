@@ -1,0 +1,27 @@
+---
+# Also used by the samba role, for the Samba LXC: ubuntu_base_vm then names its vmid, which gives
+# its update slot; it needs unattended-upgrades installed.
+- name: Nightly updates, with a reboot when one is needed
+  ansible.builtin.template:
+    src: 52homelab-unattended-upgrades.j2
+    dest: /etc/apt/apt.conf.d/52homelab-unattended-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Folder for the timer's override
+  ansible.builtin.file:
+    path: /etc/systemd/system/apt-daily-upgrade.timer.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Updates at this VM's slot
+  ansible.builtin.template:
+    src: apt-daily-upgrade.timer.conf.j2
+    dest: /etc/systemd/system/apt-daily-upgrade.timer.d/homelab.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload the update timer

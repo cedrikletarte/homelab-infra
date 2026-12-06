@@ -1,7 +1,7 @@
 # {{ ansible_managed }}
-# Written by Ansible (ansible/roles/pve_firewall) from vm_table: a change made in the web UI is
-# overwritten. Role VM {{ item.vm }}.
-{% set vm = vm_table[item.vm] %}
+# Written by Ansible (ansible/roles/pve_firewall) from vm_table or samba_lxc: a change made in
+# the web UI is overwritten. Guest {{ item.guest }}.
+{% set vm = pve_firewall_guests[item.guest] %}
 [OPTIONS]
 enable: 1
 policy_in: DROP

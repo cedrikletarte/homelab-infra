@@ -209,8 +209,9 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    - BIOS in UEFI with CSM disabled; boot the Proxmox installed at the rehearsal. Ansible
      configures the host.
    - IronWolf #1 stays in ext4, mounted by the host. Its folders are renamed into the
-     folders of the future datasets (`media`, `media/incomplete`, `immich`, `nextcloud`,
-     `samba`), on the same filesystem, from a written list that also allows undoing them. The
+     folders of the future datasets (`media`, `media/incomplete`, `immich`, `nextcloud`), on
+     the same filesystem, from a written list that also allows undoing them. The `samba`
+     folder is created empty beside them. The
      old Immich database folder and the folders left by the triage (step 0.4) belong to no
      dataset: they stay aside and are not copied.
    - The SSD 870 stays plugged in; its LVM is mounted read-only by the host.

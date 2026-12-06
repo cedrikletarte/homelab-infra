@@ -1,0 +1,15 @@
+---
+# The Samba LXC (docs/new-server/architecture.md, section 5): created on the host from samba_lxc
+# (group_vars/all/samba.yml), then configured. Its firewall file comes with the host's
+# (pve_firewall, host.yml). It holds no data: `pct stop 109 && pct destroy 109`, then this playbook,
+# rebuild it.
+- name: Create the Samba LXC
+  hosts: pve
+  roles:
+    - pve_samba
+
+- name: Configure the Samba LXC
+  hosts: lxc
+  gather_facts: false
+  roles:
+    - samba
