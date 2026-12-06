@@ -48,8 +48,13 @@ sign-out, a reboot or `wsl --shutdown`, run `setup-host.ps1` again (step 2), and
 From the repo root, in WSL, with `ANSIBLE_VAULT_PASSWORD_FILE` set:
 
     # From nothing: prepared ISO, new VM, unattended install (about 10 minutes), checkpoint,
-    # then Ansible reaches the host. This alone proves step 1.1's Done when.
+    # then Ansible reaches the host. Destroying the old VM first can take half an hour: Hyper-V
+    # merges the checkpoint into the disks it is about to delete, slower the more the lab holds.
     ansible-playbook lab/rebuild.yml -i ansible/inventories/lab -i ../homelab-secrets/inventories/lab
+
+    # Then the whole server, once (about 70 minutes for the eight VMs and the Samba LXC). With
+    # this, step 1.1's Done when, apart from the stacks.
+    cd ansible && ansible-playbook site.yml -f 2 -i inventories/lab -i ../../homelab-secrets/inventories/lab
 
     # Back to the checkpoint "Proxmox installed, before Ansible", in seconds, to replay a playbook.
     ansible-playbook lab/rebuild.yml -i ansible/inventories/lab -i ../homelab-secrets/inventories/lab -e lab_restore=true
