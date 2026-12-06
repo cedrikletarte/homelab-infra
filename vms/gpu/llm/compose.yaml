@@ -1,8 +1,9 @@
 # The local LLM (docs/new-server/architecture.md, section 6): Ollama, and Open WebUI to chat
 # with it. Ollama's API has no password, so it is not published: only Open WebUI reaches it, on
 # this stack's network. Open WebUI is private, through Traefik in the Platform VM
-# (vms/platform/traefik/routes/open-webui.yml); the first account created becomes the admin, the
-# next ones wait for the admin's approval.
+# (vms/platform/traefik/routes/open-webui.yml). The first account created becomes the admin, and
+# Open WebUI then closes sign-ups on its own: the admin adds the other accounts (Admin Panel,
+# Users), or opens sign-ups again, after which a new account waits for the admin's approval.
 #
 # Models are downloaded by hand, into the models volume, and downloaded again rather than backed
 # up. The default model, qwen3.5:9b (the lab: a very small one):
