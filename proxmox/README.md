@@ -27,5 +27,5 @@ it stays in `proxmox_iso_dir`, outside every repo. A new Proxmox release means a
 | `ansible_host`, `proxmox_network_prefix`, `proxmox_network_gateway`, `proxmox_network_dns` | lab switch, DNS `1.1.1.1` | LAN, set at the rehearsal |
 | `proxmox_fqdn`, `proxmox_root_password` | dummy | Secrets Repo |
 | `proxmox_install_disk_list` or `proxmox_install_disk_filter` (`property`, `value`) | `[sda, sdb]` | a filter on the model of the two NVMe drives, checked at the rehearsal with `proxmox-auto-install-assistant device-info` |
-| `proxmox_network_filter` (`property`, `value`), optional | none (one NIC) | the onboard 2.5 GbE port, by MAC, if the machine has more than one NIC |
+| `proxmox_network_filter` (`property`, `value`), required even with one NIC | `ID_NET_NAME_MAC`, the VM's static MAC | the onboard 2.5 GbE port, by MAC, read at the rehearsal |
 | `proxmox_iso_dir`, `proxmox_iso_output` | `<lab-dir>`, `proxmox-ve-auto-lab.iso` | where the USB key image is written |

@@ -23,9 +23,8 @@ source = "from-answer"
 cidr = "{{ ansible_host }}/{{ proxmox_network_prefix }}"
 gateway = "{{ proxmox_network_gateway }}"
 dns = "{{ proxmox_network_dns }}"
-{% if proxmox_network_filter is defined %}
+# The NIC that gets the address and vmbr0: required with from-answer, even with one NIC.
 filter.{{ proxmox_network_filter.property }} = "{{ proxmox_network_filter.value }}"
-{% endif %}
 
 # Stable names (nic0, nic1...) that a kernel or firmware update cannot change.
 [network.interface-name-pinning]

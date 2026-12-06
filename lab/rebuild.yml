@@ -30,6 +30,26 @@
           Windows does not route between WSL and the lab switch (WSL's interface is recreated
           at each start of WSL): run lab/setup-host.ps1 again in an elevated PowerShell.
 
+    - name: Destroy the old VM, which may hold the prepared ISO open
+      ansible.builtin.command:
+        argv:
+          - powershell.exe
+          - -NoProfile
+          - -ExecutionPolicy
+          - Bypass
+          - -File
+          - "{{ lookup('ansible.builtin.pipe', 'wslpath -w ' ~ (playbook_dir ~ '/rebuild.ps1')) }}"
+          - -Action
+          - Destroy
+          - -Name
+          - "{{ lab_vm_name }}"
+          - -Dir
+          - "{{ lab_hyperv_dir }}"
+        chdir: /mnt/c
+      delegate_to: localhost
+      changed_when: true
+      when: not (lab_restore | default(false) | bool)
+
 - name: Prepare the ISO
   ansible.builtin.import_playbook: ../proxmox/prepare-iso.yml
   when: not (lab_restore | default(false) | bool)

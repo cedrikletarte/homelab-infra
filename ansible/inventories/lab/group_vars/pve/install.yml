@@ -6,6 +6,9 @@ ansible_ssh_private_key_file: ~/.ssh/id_ed25519_ansible
 # 50 GiB one that plays IronWolf #1 is only attached after the install.
 proxmox_install_disk_list: [sda, sdb]
 proxmox_network_prefix: 24
+proxmox_network_filter:
+  property: ID_NET_NAME_MAC
+  value: "*{{ lab_vm_mac | replace(':', '') }}"
 proxmox_iso_output: proxmox-ve-auto-lab.iso
 
 # Hyper-V VM (lab/rebuild.ps1). proxmox_iso_dir, in the Secrets Repo, is the WSL path of the

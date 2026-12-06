@@ -5,8 +5,9 @@
 #     prepared ISO (the installer powers the VM off when done), detach the ISO, attach the disk
 #     that plays IronWolf #1, take the checkpoint, start.
 #   -Action Restore: go back to the checkpoint "Proxmox installed, before Ansible" and start.
+#   -Action Destroy: only delete the VM and its disks (it may hold the prepared ISO open).
 param(
-  [Parameter(Mandatory)] [ValidateSet('Rebuild', 'Restore')] [string] $Action,
+  [Parameter(Mandatory)] [ValidateSet('Rebuild', 'Restore', 'Destroy')] [string] $Action,
   [Parameter(Mandatory)] [string] $Name,
   [Parameter(Mandatory)] [string] $Dir,   # <lab-dir>, holds the ISO and one folder per VM
   [string] $Iso,                          # prepared ISO, for Rebuild
@@ -33,9 +34,6 @@ if ($Action -eq 'Restore') {
   return
 }
 
-if (-not $Iso -or -not (Test-Path $Iso)) { throw "Prepared ISO not found: '$Iso'." }
-if (-not $Mac) { throw 'Rebuild needs -Mac.' }
-
 # Destroy: the VM, its checkpoints and its whole folder (disks included).
 $vmDir = Join-Path $Dir $Name
 if (Stop-LabVM) {
@@ -43,6 +41,10 @@ if (Stop-LabVM) {
   "Removed VM $Name."
 }
 if (Test-Path $vmDir) { Remove-Item $vmDir -Recurse -Force }
+if ($Action -eq 'Destroy') { return }
+
+if (-not $Iso -or -not (Test-Path $Iso)) { throw "Prepared ISO not found: '$Iso'." }
+if (-not $Mac) { throw 'Rebuild needs -Mac.' }
 
 # Create: Gen2, Secure Boot with the third-party UEFI CA (Proxmox's shim), static memory
 # (required by nested virtualization), MAC spoofing (else the guests on vmbr0 get no network).
