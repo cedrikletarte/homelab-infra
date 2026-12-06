@@ -21,6 +21,9 @@ pve_vm_readonly_dir: /srv/virtiofs-ro
 # The lab creates the folders. On the real server they are IronWolf #1's (later the hdd
 # pool's), and a missing one stops the run instead of sharing an empty folder of the system disk.
 pve_vm_create_dataset_paths: false
+# Owner and mode of a folder the lab creates, by name, when a container writes there as another
+# user than root (Nextcloud: www-data, uid 33). Default: root, 0755.
+pve_vm_dataset_owners: {}
 
 # The PCI mapping of the GPU (Datacenter > Resource Mappings), created at the rehearsal from the
 # IOMMU groups.

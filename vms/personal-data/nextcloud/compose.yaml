@@ -1,0 +1,125 @@
+# Nextcloud, official image (docs/new-server/architecture.md, section 6), with its own Postgres
+# and Valkey; no Docker socket, no Talk. Its configuration is homelab.config.php, which wins over
+# the config.php Nextcloud writes. User files on the nextcloud dataset, at the path the AIO used
+# (/mnt/ncdata); the database on the VM's data disk. Major versions are merged by hand, one at a
+# time. Reached by Traefik in the Platform VM (vms/platform/traefik/routes/nextcloud.yml).
+x-nextcloud: &nextcloud
+  image: nextcloud:34.0.4-apache
+  restart: unless-stopped
+  environment: &nextcloud-environment
+    TZ: America/Toronto
+    # Read by homelab.config.php.
+    NEXTCLOUD_DB_PASSWORD: ${NEXTCLOUD_DB_PASSWORD}
+    NEXTCLOUD_SECRET: ${NEXTCLOUD_SECRET}
+    NEXTCLOUD_PASSWORDSALT: ${NEXTCLOUD_PASSWORDSALT}
+    NEXTCLOUD_INSTANCEID: ${NEXTCLOUD_INSTANCEID}
+    NEXTCLOUD_PUBLIC_HOST: ${NEXTCLOUD_PUBLIC_HOST}
+    NEXTCLOUD_PRIVATE_HOST: ${NEXTCLOUD_PRIVATE_HOST}
+    # Read by the image's entrypoint and PHP.
+    REDIS_HOST: redis
+    PHP_MEMORY_LIMIT: 1G
+    PHP_UPLOAD_LIMIT: 16G
+  volumes: &nextcloud-volumes
+    - html:/var/www/html
+    - ./homelab.config.php:/var/www/html/config/homelab.config.php:ro
+    - /srv/nextcloud:/mnt/ncdata
+  depends_on:
+    database:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  cap_drop:
+    - ALL
+  # The entrypoint copies the code as root and hands it to www-data; Apache and cron then switch
+  # to www-data.
+  cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - SETGID
+    - SETUID
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  app:
+    <<: *nextcloud
+    environment:
+      <<: *nextcloud-environment
+      # Only when the html volume is empty: installs into an empty database. The migration from
+      # the AIO replaces that database afterwards (docs/new-server/migration.md, step 2.5).
+      NEXTCLOUD_ADMIN_USER: ${NEXTCLOUD_ADMIN_USER}
+      NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_ADMIN_PASSWORD}
+      NEXTCLOUD_DATA_DIR: /mnt/ncdata
+      POSTGRES_HOST: database
+      POSTGRES_DB: nextcloud_database
+      POSTGRES_USER: oc_nextcloud
+      POSTGRES_PASSWORD: ${NEXTCLOUD_DB_PASSWORD}
+      # At every start: the .htaccess of the pretty URLs (htaccess.RewriteBase).
+      NEXTCLOUD_INIT_HTACCESS: "true"
+      # Nextcloud reads the visitor's address itself (trusted_proxies).
+      APACHE_DISABLE_REWRITE_IP: "1"
+    ports:
+      - "8080:80"   # Traefik, from the Platform VM only (firewall)
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/status.php"]
+      # The first install and each upgrade run before Apache starts: a restart then would break them.
+      start_period: 30m
+      start_interval: 15s
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Background jobs, every 5 minutes (busybox crond, as www-data). No healthcheck: crond only
+  # starts the jobs; Nextcloud's administration shows when the last one ran.
+  cron:
+    <<: *nextcloud
+    entrypoint: /cron.sh
+
+  database:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      # The names of the AIO's database, so that its dump loads as it is.
+      POSTGRES_DB: nextcloud_database
+      POSTGRES_USER: oc_nextcloud
+      POSTGRES_PASSWORD: ${NEXTCLOUD_DB_PASSWORD}
+    volumes:
+      # Postgres 18 keeps its data in a folder named after its major version, under this one.
+      - database:/var/lib/postgresql
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "oc_nextcloud", "-d", "nextcloud_database"]
+      start_period: 5m
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  redis:
+    image: valkey/valkey:9.0.8-alpine
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping | grep -q PONG"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  html:
+  database:

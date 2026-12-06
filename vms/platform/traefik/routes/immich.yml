@@ -1,0 +1,29 @@
+# Immich, in the Personal Data VM (vms/personal-data/immich): public through the tunnel, and
+# private for large uploads (Cloudflare refuses requests above 100 MB).
+http:
+  routers:
+    immich-private:
+      rule: Host(`immich.{{ env "PRIVATE_ZONE" }}`)
+      entryPoints:
+        - private
+      service: immich
+    immich-public:
+      rule: Host(`immich.{{ env "PUBLIC_DOMAIN" }}`)
+      entryPoints:
+        - public
+      service: immich
+    # The login endpoint, with a rate limit by visitor: Immich has none of its own.
+    immich-public-login:
+      rule: Host(`immich.{{ env "PUBLIC_DOMAIN" }}`) && Path(`/api/auth/login`) && Method(`POST`)
+      priority: 100
+      entryPoints:
+        - public
+      middlewares:
+        - login-ratelimit
+      service: immich
+
+  services:
+    immich:
+      loadBalancer:
+        servers:
+          - url: http://{{ env "PERSONAL_DATA_VM_IP" }}:2283

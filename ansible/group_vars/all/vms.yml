@@ -103,9 +103,26 @@ vms:
       - { name: nextcloud, readonly: false }
     gpu: false
     doco_cd: true
-    firewall_rules: []
+    firewall_rules:
+      - { comment: Immich, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 2283 }
+      - { comment: Nextcloud, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 8080 }
+      - { comment: Vaultwarden, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 8081 }
     vzdump: true
-    backup_dumps: []
+    # The datasets (originals, user files) are read by the host directly.
+    backup_dumps:
+      - name: immich.sql
+        command: docker exec immich-database-1 pg_dumpall --clean --if-exists -U postgres
+      - name: nextcloud.sql
+        command: docker exec nextcloud-database-1 pg_dump -U oc_nextcloud -d nextcloud_database
+      # SQLite copied by Vaultwarden itself (VACUUM INTO), then the data folder without the live
+      # database and the icon cache. Restore: rename db_<date>.sqlite3 to db.sqlite3.
+      - name: vaultwarden.tar
+        command: >-
+          docker exec vaultwarden-vaultwarden-1 sh -euc
+          'f=$(/vaultwarden backup | sed -n "s/^Backup to .\(.*\). was successful$/\1/p");
+          test -n "$f"; trap "rm -f $f" EXIT;
+          tar -C /data -cf - --exclude=./db.sqlite3 --exclude=./db.sqlite3-wal
+          --exclude=./db.sqlite3-shm --exclude=./icon_cache --exclude=./tmp .'
   gpu:
     vmid: 107
     memory_min: 8192

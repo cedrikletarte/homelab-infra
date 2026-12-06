@@ -9,16 +9,12 @@ vms_overrides:
     memory_max: 2048
     system_disk: 8
     data_disk: 6
-    # Platform has no Critical Data: a stand-in dump that proves the chain (SSH from the host,
-    # sudo, the night's snapshot) until the stack tickets add the real ones.
-    backup_dumps:
-      - name: lab-check.tar
-        command: tar -C /etc -cf - hostname os-release
   monitoring: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6 }
   forge: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6 }
   runner: { memory_min: 1024, memory_max: 2048, system_disk: 12 }
   media: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6, cores: 2 }
-  personal-data: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6, cores: 2 }
+  # Its real sizes, apart from the disks: Immich and Nextcloud do not start in 1 GiB.
+  personal-data: { system_disk: 8, data_disk: 15, cores: 4 }
   gpu: { memory_min: 2048, memory_max: 2048, system_disk: 8, data_disk: 6, cores: 2, gpu: false }
   services: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6 }
 
@@ -31,3 +27,6 @@ vm_dataset_paths:
   nextcloud: /srv/lab-datasets/nextcloud
   samba: /srv/lab-datasets/samba
 pve_vm_create_dataset_paths: true
+# Nextcloud writes its data directory as www-data, and wants it 0770.
+pve_vm_dataset_owners:
+  nextcloud: { owner: 33, mode: "0770" }

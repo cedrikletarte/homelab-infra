@@ -12,8 +12,11 @@ services:
       TZ: America/Toronto
       CF_DNS_API_TOKEN: ${TRAEFIK_CLOUDFLARE_API_TOKEN}
       PRIVATE_ZONE: ${TRAEFIK_PRIVATE_ZONE}
+      PUBLIC_DOMAIN: ${TRAEFIK_PUBLIC_DOMAIN}
       CERT_RESOLVER: ${TRAEFIK_CERT_RESOLVER}
       CROWDSEC_BOUNCER_KEY: ${TRAEFIK_CROWDSEC_BOUNCER_KEY}
+      # The VMs the routes lead to.
+      PERSONAL_DATA_VM_IP: ${TRAEFIK_PERSONAL_DATA_VM_IP}
     ports:
       - "80:80"                   # web: redirected to private
       - "443:443"                 # private: LAN and VPN (firewall)

@@ -1,0 +1,20 @@
+# Vaultwarden, in the Personal Data VM (vms/personal-data/vaultwarden): public through the
+# tunnel, and private. Vaultwarden limits the login attempts itself.
+http:
+  routers:
+    vaultwarden-private:
+      rule: Host(`vaultwarden.{{ env "PRIVATE_ZONE" }}`)
+      entryPoints:
+        - private
+      service: vaultwarden
+    vaultwarden-public:
+      rule: Host(`vaultwarden.{{ env "PUBLIC_DOMAIN" }}`)
+      entryPoints:
+        - public
+      service: vaultwarden
+
+  services:
+    vaultwarden:
+      loadBalancer:
+        servers:
+          - url: http://{{ env "PERSONAL_DATA_VM_IP" }}:8081

@@ -26,9 +26,9 @@
   ansible.builtin.file:
     path: "{{ vm_dataset_paths[item] }}"
     state: directory
-    owner: root
-    group: root
-    mode: "0755"
+    owner: "{{ pve_vm_dataset_owners[item].owner | default('root') }}"
+    group: "{{ pve_vm_dataset_owners[item].owner | default('root') }}"
+    mode: "{{ pve_vm_dataset_owners[item].mode | default('0755') }}"
   loop: "{{ pve_vm_datasets | map(attribute='name') | unique }}"
   when: pve_vm_create_dataset_paths | bool
 

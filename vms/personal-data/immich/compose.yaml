@@ -1,0 +1,85 @@
+# Immich (docs/new-server/architecture.md, section 6), without its machine learning, which runs
+# in the GPU VM (vms/gpu/immich-ml): its address is set in Immich's administration, with the
+# other settings (videos converted by the CPU, search model). Originals on the immich dataset,
+# the database, thumbnails and converted videos on the VM's data disk. Reached by Traefik in the
+# Platform VM (vms/platform/traefik/routes/immich.yml).
+services:
+  server:
+    image: ghcr.io/immich-app/immich-server:v3.4.2
+    restart: unless-stopped
+    environment:
+      TZ: America/Toronto
+      # Immich moves the paths of a database that used another location (the old install's
+      # /usr/src/app/upload) at its first start.
+      IMMICH_MEDIA_LOCATION: /data
+      DB_HOSTNAME: database
+      DB_USERNAME: postgres
+      DB_DATABASE_NAME: immich
+      DB_PASSWORD: ${IMMICH_DB_PASSWORD}
+      REDIS_HOSTNAME: redis
+    ports:
+      - "2283:2283"   # Traefik, from the Platform VM only (firewall)
+    volumes:
+      - /srv/immich:/data
+      - thumbs:/data/thumbs
+      - encoded-video:/data/encoded-video
+      - /etc/localtime:/etc/localtime:ro
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      disable: false   # the image's immich-healthcheck
+      start_period: 5m
+
+  database:
+    image: ghcr.io/immich-app/postgres:18-vectorchord0.5.3-pgvector0.8.1
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: immich
+      POSTGRES_PASSWORD: ${IMMICH_DB_PASSWORD}
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes:
+      # Postgres 18 keeps its data in a folder named after its major version, under this one.
+      - database:/var/lib/postgresql
+    shm_size: 128mb
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      disable: false   # the image's healthcheck.sh
+      start_period: 5m
+
+  redis:
+    image: valkey/valkey:9.0.8-alpine
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping | grep -q PONG"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  database:
+  thumbs:
+  encoded-video:

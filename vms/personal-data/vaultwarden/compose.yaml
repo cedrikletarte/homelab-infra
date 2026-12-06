@@ -1,0 +1,27 @@
+# Vaultwarden, for people only, never a source of secrets for the infrastructure (ADR 0006).
+# SQLite in a named volume on the VM's data disk. Reached by Traefik in the Platform VM
+# (vms/platform/traefik/routes/vaultwarden.yml).
+services:
+  vaultwarden:
+    image: vaultwarden/server:1.37.5
+    restart: unless-stopped
+    environment:
+      TZ: America/Toronto
+      SIGNUPS_ALLOWED: "false"
+      LOG_LEVEL: warn
+      # The visitor is the rightmost address of X-Forwarded-For that is not a private one:
+      # Traefik's, the Docker networks', and the LAN's (the default "local" trusts them). From
+      # the tunnel, Cloudflare appends the visitor's address, so a forged header does not help.
+      IP_HEADER: X-Forwarded-For
+    ports:
+      - "8081:80"   # Traefik, from the Platform VM only (firewall)
+    volumes:
+      - data:/data
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # The image's /healthcheck.sh.
+
+volumes:
+  data:

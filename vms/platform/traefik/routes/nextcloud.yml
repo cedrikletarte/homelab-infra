@@ -1,0 +1,38 @@
+# Nextcloud, in the Personal Data VM (vms/personal-data/nextcloud): public through the tunnel,
+# and private for large files (Cloudflare refuses requests above 100 MB). Nextcloud has its own
+# brute-force protection.
+http:
+  routers:
+    nextcloud-private:
+      rule: Host(`nextcloud.{{ env "PRIVATE_ZONE" }}`)
+      entryPoints:
+        - private
+      middlewares:
+        - nextcloud-dav
+        - nextcloud-headers
+      service: nextcloud
+    nextcloud-public:
+      rule: Host(`nextcloud.{{ env "PUBLIC_DOMAIN" }}`)
+      entryPoints:
+        - public
+      middlewares:
+        - nextcloud-dav
+        - nextcloud-headers
+      service: nextcloud
+
+  middlewares:
+    # CalDAV and CardDAV discovery, which Nextcloud's own .htaccess cannot answer behind a proxy.
+    nextcloud-dav:
+      redirectRegex:
+        regex: ^https?://([^/]+)/\.well-known/(?:card|cal)dav
+        replacement: https://${1}/remote.php/dav/
+        permanent: true
+    nextcloud-headers:
+      headers:
+        stsSeconds: 15552000
+
+  services:
+    nextcloud:
+      loadBalancer:
+        servers:
+          - url: http://{{ env "PERSONAL_DATA_VM_IP" }}:8080
