@@ -1,0 +1,22 @@
+---
+# NUT on the Hypervisor Host (docs/new-server/architecture.md section 2): the UPS is on USB.
+# On battery, the host shuts the guests down and then itself when the charge reaches
+# pve_ups_shutdown_charge. Then the UPS cuts its output and restores it when the power comes
+# back, so the BIOS powers the server on even if the power returned during the shutdown.
+# upsmon's password (nut_upsmon_password) is in the Secrets Repo.
+
+pve_ups_name: ups
+pve_ups_description: CyberPower GX1500U-FC
+pve_ups_driver: usbhid-ups
+pve_ups_port: auto
+
+# A starting value, adjusted once the runtime is measured.
+pve_ups_shutdown_charge: 50
+
+# The lab has no UPS: dummy-ups reads its state from this file (/etc/nut/<name>), written only
+# when the driver is dummy-ups. Edit ups.status there (OL, OB, OB LB) to play an outage.
+pve_ups_dummy_file: ups.dev
+pve_ups_dummy_state: |
+  ups.status: OL
+  battery.charge: 100
+  battery.runtime: 1800

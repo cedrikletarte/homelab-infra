@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Collect UPS metrics every 30 seconds
+
+[Timer]
+OnBootSec=0
+OnUnitActiveSec=30s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

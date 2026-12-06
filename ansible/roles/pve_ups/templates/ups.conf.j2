@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+# ansible/roles/pve_ups
+maxretry = 3
+
+[{{ pve_ups_name }}]
+	driver = {{ pve_ups_driver }}
+	port = {{ pve_ups_port if pve_ups_driver != 'dummy-ups' else pve_ups_dummy_file }}
+	desc = "{{ pve_ups_description }}"
+{% if pve_ups_driver != 'dummy-ups' %}
+	# The UPS's own "low battery" comes too late: the driver raises it at this charge instead,
+	# and upsmon shuts the host down on it.
+	ignorelb
+	override.battery.charge.low = {{ pve_ups_shutdown_charge }}
+{% endif %}

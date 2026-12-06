@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Collect ZFS pool and dataset metrics for prometheus-node-exporter
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -o pipefail -c "/usr/share/prometheus-node-exporter-collectors/zfs_zpool.sh | sponge {{ pve_monitoring_textfile_dir }}/zfs_zpool.prom"

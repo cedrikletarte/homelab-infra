@@ -1,0 +1,5 @@
+# {{ ansible_managed }}
+# ansible/roles/pve_monitoring. Every disk: health, attributes, error and self-test logs (-a),
+# with the self-tests of pve_monitoring_smartd_schedule. No mail: each warning is written to the
+# metrics by smartd-textfile, then again every day while it lasts.
+DEVICESCAN -d removable -a -o on -S on -s {{ pve_monitoring_smartd_schedule }} -m <nomailer> -M exec /usr/local/lib/homelab/smartd-textfile -M daily

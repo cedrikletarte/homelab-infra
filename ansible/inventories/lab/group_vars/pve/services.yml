@@ -1,0 +1,5 @@
+---
+# The lab has no UPS and no SMART (docs/new-server/migration.md, step 1.1): NUT runs on a
+# simulated UPS, and smartd stays off (it refuses to start in a VM).
+pve_ups_driver: dummy-ups
+pve_monitoring_smart: false

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Called by smartd (-M exec) at each warning, then every day while it lasts. Records when the last
+# warning of each kind came for each disk, for node-exporter's textfile collector
+# (ansible/roles/pve_monitoring): an alert fires while the timestamp is recent.
+set -eu
+
+state=/var/lib/homelab-smartd
+textfile=/var/lib/prometheus/node-exporter/smartd.prom
+
+mkdir -p "$state"
+key=$(printf '%s_%s' "$SMARTD_DEVICE" "$SMARTD_FAILTYPE" | tr -c 'A-Za-z0-9_' '_')
+printf '%s %s %s\n' "$SMARTD_DEVICE" "$SMARTD_FAILTYPE" "$(date +%s)" > "$state/$key"
+
+{
+	echo "# HELP smartd_warning_timestamp_seconds When smartd last warned about a disk; repeated daily while the problem lasts."
+	echo "# TYPE smartd_warning_timestamp_seconds gauge"
+	cat "$state"/* | while read -r device type time; do
+		echo "smartd_warning_timestamp_seconds{device=\"$device\",type=\"$type\"} $time"
+	done
+} | sponge "$textfile"

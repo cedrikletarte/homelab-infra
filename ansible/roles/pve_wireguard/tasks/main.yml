@@ -1,0 +1,36 @@
+---
+- name: The tunnel subnet gives the server its first address
+  ansible.builtin.assert:
+    that: pve_wireguard_address != wireguard_subnet
+    fail_msg: >-
+      wireguard_subnet ({{ wireguard_subnet }}) must be a network address ending in .0, such as
+      10.0.0.0/24: the server takes its .1.
+    quiet: true
+
+- name: WireGuard tools
+  ansible.builtin.apt:
+    name: wireguard-tools
+    state: present
+
+# The devices reach the LAN, and the Internet when they send all their traffic.
+- name: Forward IPv4 between the tunnel and the LAN
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_forward
+    value: "1"
+    sysctl_file: /etc/sysctl.d/90-homelab-wireguard.conf
+    sysctl_set: true
+
+- name: Server configuration
+  ansible.builtin.template:
+    src: wg.conf.j2
+    dest: /etc/wireguard/{{ pve_wireguard_interface }}.conf
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Reload WireGuard
+
+- name: The VPN Server starts at boot
+  ansible.builtin.service:
+    name: wg-quick@{{ pve_wireguard_interface }}
+    state: started
+    enabled: true

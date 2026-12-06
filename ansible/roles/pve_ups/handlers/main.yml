@@ -1,0 +1,32 @@
+---
+# nut-driver-enumerator turns each section of ups.conf into a nut-driver@<name> unit.
+- name: Regenerate the driver units
+  ansible.builtin.command: /usr/libexec/nut-driver-enumerator.sh
+  changed_when: true
+  listen: Restart the UPS driver
+
+- name: Restart the driver
+  ansible.builtin.service:
+    name: nut-driver@{{ pve_ups_name }}
+    state: restarted
+  listen: Restart the UPS driver
+
+- name: Restart upsd after its driver
+  ansible.builtin.service:
+    name: nut-server
+    state: restarted
+  listen: Restart the UPS driver
+
+- name: Restart upsd
+  ansible.builtin.service:
+    name: nut-server
+    state: restarted
+  listen: Restart NUT
+
+- name: Restart upsmon
+  ansible.builtin.service:
+    name: nut-monitor
+    state: restarted
+  listen:
+    - Restart NUT
+    - Restart the UPS driver

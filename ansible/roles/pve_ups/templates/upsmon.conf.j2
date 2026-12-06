@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+# ansible/roles/pve_ups. On "on battery + low battery", upsmon runs SHUTDOWNCMD: Proxmox stops
+# the guests (pve-guests), then the host halts and, through POWERDOWNFLAG, tells the UPS to cut
+# its output and restore it when the power comes back.
+MONITOR {{ pve_ups_name }}@localhost 1 upsmon {{ nut_upsmon_password }} primary
+MINSUPPLIES 1
+SHUTDOWNCMD "/sbin/shutdown -h +0"
+POWERDOWNFLAG /etc/killpower
+FINALDELAY 5

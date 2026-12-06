@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Collect ZFS pool and dataset metrics every minute
+
+[Timer]
+OnBootSec=0
+OnUnitActiveSec=1min
+
+[Install]
+WantedBy=timers.target

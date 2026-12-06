@@ -1,0 +1,32 @@
+#!/bin/sh
+# Prometheus metrics of a UPS, read from NUT, for node-exporter's textfile collector
+# (ansible/roles/pve_monitoring). Usage: nut-textfile <ups>@<host>
+set -u
+
+if data=$(upsc "$1" 2>/dev/null); then up=1; else up=0; data=; fi
+
+echo "# HELP ups_up 1 if NUT answers for the UPS; 0 if NUT is down or has lost the UPS."
+echo "# TYPE ups_up gauge"
+echo "ups_up $up"
+
+printf '%s\n' "$data" | awk -F': ' '
+BEGIN {
+	m["battery.charge"]      = "ups_battery_charge_percent"
+	m["battery.charge.low"]  = "ups_battery_charge_low_percent"
+	m["battery.runtime"]     = "ups_battery_runtime_seconds"
+	m["ups.load"]            = "ups_load_percent"
+	m["input.voltage"]       = "ups_input_voltage_volts"
+	m["output.voltage"]      = "ups_output_voltage_volts"
+}
+$1 in m && $2 ~ /^[0-9.]+$/ {
+	print "# TYPE " m[$1] " gauge"
+	print m[$1] " " $2
+}
+# One series per flag of ups.status: OL (on line), OB (on battery), LB (low battery), RB
+# (replace battery), CHRG...
+$1 == "ups.status" {
+	print "# HELP ups_status 1 for each flag in ups.status (OL, OB, LB, RB...)."
+	print "# TYPE ups_status gauge"
+	n = split($2, flags, " ")
+	for (i = 1; i <= n; i++) print "ups_status{flag=\"" flags[i] "\"} 1"
+}'

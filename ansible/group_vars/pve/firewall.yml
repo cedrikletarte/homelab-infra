@@ -1,0 +1,17 @@
+---
+# The host's incoming flows beyond SSH and the web UI (docs/new-server/architecture.md, section
+# 4), gathered here from the roles that need them; pve_firewall writes them into host.fw.
+
+# The `management` IP set: the whole LAN and the VPN (pve_wireguard's subnet), plus what an
+# environment adds (the lab: the network WSL reaches it from).
+pve_firewall_admin_sources: "{{ [lan_subnet, wireguard_subnet] + pve_firewall_extra_admin_sources }}"
+
+pve_firewall_host_rules:
+  - comment: VPN Server (pve_wireguard), from anywhere
+    proto: udp
+    dport: "{{ wireguard_port }}"
+  # monitoring_vm_ip: Secrets Repo, until the VM table holds the VMs' addresses.
+  - comment: node-exporter (pve_monitoring), scraped by Prometheus
+    source: "{{ monitoring_vm_ip }}"
+    proto: tcp
+    dport: 9100

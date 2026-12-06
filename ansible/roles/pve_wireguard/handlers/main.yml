@@ -1,0 +1,8 @@
+---
+# A reload applies keys and devices without cutting the tunnel (wg syncconf). A change of the
+# address, the port or the PostUp rules needs `systemctl restart wg-quick@wg0`, at home: over
+# the VPN it cuts the connection.
+- name: Reload WireGuard
+  ansible.builtin.service:
+    name: wg-quick@{{ pve_wireguard_interface }}
+    state: reloaded

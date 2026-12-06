@@ -1,0 +1,99 @@
+---
+- name: node-exporter and Debian's textfile collectors
+  ansible.builtin.apt:
+    name:
+      - prometheus-node-exporter
+      - prometheus-node-exporter-collectors
+      - nvme-cli
+      - moreutils
+    state: present
+    install_recommends: false
+
+- name: node-exporter options
+  ansible.builtin.template:
+    src: prometheus-node-exporter.default.j2
+    dest: /etc/default/prometheus-node-exporter
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart node-exporter
+
+- name: Folder of the collector scripts
+  ansible.builtin.file:
+    path: /usr/local/lib/homelab
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Collector scripts
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: /usr/local/lib/homelab/{{ item }}
+    owner: root
+    group: root
+    mode: "0755"
+  loop: [nut-textfile, smartd-textfile]
+
+- name: Collector units (ZFS pools, UPS)
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - homelab-textfile-zpool.service
+    - homelab-textfile-zpool.timer
+    - homelab-textfile-nut.service
+    - homelab-textfile-nut.timer
+  register: pve_monitoring_units_written
+
+- name: Reload systemd after a unit change
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: pve_monitoring_units_written is changed
+
+- name: Collector timers
+  ansible.builtin.systemd_service:
+    name: "{{ item.name }}"
+    state: "{{ 'started' if item.enabled else 'stopped' }}"
+    enabled: "{{ item.enabled }}"
+  loop:
+    - { name: homelab-textfile-zpool.timer, enabled: true }
+    - { name: homelab-textfile-nut.timer, enabled: true }
+    - { name: prometheus-node-exporter-apt.timer, enabled: true }
+    - { name: prometheus-node-exporter-smartmon.timer, enabled: "{{ pve_monitoring_smart }}" }
+    - { name: prometheus-node-exporter-nvme.timer, enabled: "{{ pve_monitoring_smart }}" }
+  loop_control:
+    label: "{{ item.name }}"
+
+# The package runs every collector once at install: without SMART, their files would stay, stale.
+- name: No SMART metrics without SMART
+  ansible.builtin.file:
+    path: "{{ pve_monitoring_textfile_dir }}/{{ item }}"
+    state: absent
+  loop: [smartmon.prom, nvme.prom]
+  when: not pve_monitoring_smart
+
+- name: smartd configuration
+  ansible.builtin.template:
+    src: smartd.conf.j2
+    dest: /etc/smartd.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart smartd
+
+- name: smartd runs
+  ansible.builtin.service:
+    name: smartmontools
+    state: started
+    enabled: true
+  when: pve_monitoring_smart
+
+- name: node-exporter runs
+  ansible.builtin.service:
+    name: prometheus-node-exporter
+    state: started
+    enabled: true

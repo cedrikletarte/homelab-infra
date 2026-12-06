@@ -1,0 +1,18 @@
+# {{ ansible_managed }}
+# VPN Server (ansible/roles/pve_wireguard). Keys and devices: Secrets Repo, wireguard.yml.
+[Interface]
+Address = {{ pve_wireguard_address }}
+ListenPort = {{ wireguard_port }}
+PrivateKey = {{ wireguard_server_private_key }}
+# The router has no route to the tunnel: its traffic leaves behind the host's address. Same
+# iptables backend as the Proxmox firewall, which leaves the nat table alone.
+PostUp = iptables -t nat -A POSTROUTING -s {{ wireguard_subnet }} -o {{ pve_wireguard_out_interface }} -j MASQUERADE
+PostDown = iptables -t nat -D POSTROUTING -s {{ wireguard_subnet }} -o {{ pve_wireguard_out_interface }} -j MASQUERADE
+{% for peer in wireguard_peers %}
+
+[Peer]
+# {{ peer.name }}
+PublicKey = {{ peer.public_key }}
+PresharedKey = {{ peer.preshared_key }}
+AllowedIPs = {{ peer.address }}/32
+{% endfor %}

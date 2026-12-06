@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Collect UPS metrics for prometheus-node-exporter
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -o pipefail -c "/usr/local/lib/homelab/nut-textfile {{ pve_monitoring_ups }} | sponge {{ pve_monitoring_textfile_dir }}/nut.prom"

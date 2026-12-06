@@ -69,10 +69,16 @@ switch (the server uses the router's fast port).
   ([ADR 0007](../adr/0007-network-and-access.md)).
 - **VPN Server:** WireGuard on the host, one pre-shared key per device, owner only, LAN
   traffic only by default (full tunnel available per device)
-  ([ADR 0007](../adr/0007-network-and-access.md)).
-- **UPS:** NUT, with the UPS on USB. On battery, the host shuts the guests down and then
-  itself when the battery level reaches 50%. The threshold is a starting value, adjusted
-  once the runtime is measured.
+  ([ADR 0007](../adr/0007-network-and-access.md)). The tunnel uses an uncommon subnet,
+  `<vpn-subnet>`, so it does not clash with the network a device connects from. Its traffic
+  reaches the LAN behind the host's address, since the router has no route to the tunnel: the
+  guests see a device as the host. Each device's configuration is written on the personal
+  computer by an Ansible operation, the phone's shown as a QR code, and deleted once imported.
+- **UPS:** NUT, with the UPS on USB, read by the host only. On battery, the host shuts the
+  guests down and then itself when the battery level reaches 50%. The threshold is a starting
+  value, adjusted once the runtime is measured. The UPS then cuts its output and restores it
+  when the power comes back, so the server starts again even if the power returned during the
+  shutdown.
 - **Also on the host:** the Samba LXC (section 5), the backup jobs (restic, sanoid, vzdump,
   section 9) and the metric exporters (section 10), all installed by Ansible since the host
   has no Docker.
@@ -424,9 +430,12 @@ A real restore of one application into an Experiment VM, twice a year.
 - **Stack:** Prometheus and Grafana in the Monitoring VM. Alert rules are Grafana alerts
   provisioned from this repo; no Alertmanager, no Loki. Logs are read in Dozzle.
 - **Exporters:** node-exporter and cAdvisor in every VM (`vms/common/`), nvidia_gpu_exporter in
-  the GPU VM, Doco-CD's own metrics. On the host, installed by Ansible: node-exporter, smartd
-  with its regular self-tests and a SMART exporter, the ZFS exporter (ZED events), the NUT
-  exporter.
+  the GPU VM, Doco-CD's own metrics. On the host, installed by Ansible from Debian's packages:
+  node-exporter, with Debian's textfile collectors for SMART, NVMe, the ZFS pools and datasets
+  (health, fill, quotas) and pending updates, a small collector for the UPS (read from NUT),
+  and the state of the VPN and NUT services; smartd runs the self-tests (short daily, long
+  monthly) and writes its warnings to the metrics instead of mailing them. Debian packages no
+  SMART or NUT exporter, hence the textfile collectors.
 - **Discord, two channels:** `<alerts-channel>` (needs an action) and `<activity-channel>`
   (deployments, updates). Grafana, CrowdSec, Forgejo and Doco-CD (through Apprise) write to
   them directly. No "all is well" message.
@@ -445,8 +454,8 @@ A real restore of one application into an Experiment VM, twice a year.
 | Area | Alert |
 |---|---|
 | Memory | Pressure on the host or in a VM: PSI, or less than 10% available for 15 minutes. Sustained pressure triggers the move to 64 GB. |
-| ZFS | Pool health, resilver, pool fill, media quota |
-| Disks | SMART failures and failed self-tests |
+| ZFS | Pool health (a failed or replaced disk shows as DEGRADED until the resilver ends), pool fill, media quota |
+| Disks | SMART failures and failed self-tests (a smartd warning in the last day) |
 | UPS | On battery, low battery, NUT losing contact with the UPS |
 | GPU | GPU not visible in the GPU VM after a reboot |
 | Updates | Failed nightly update, reboot pending, VM not back, host updates pending |

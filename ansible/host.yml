@@ -6,4 +6,7 @@
   roles:
     - pve_base
     - pve_zfs
+    - pve_wireguard
+    - pve_ups
+    - pve_monitoring
     - pve_firewall

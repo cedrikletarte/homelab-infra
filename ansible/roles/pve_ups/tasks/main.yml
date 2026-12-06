@@ -1,0 +1,44 @@
+---
+- name: NUT
+  ansible.builtin.apt:
+    name: [nut-server, nut-client]
+    state: present
+
+- name: Simulated UPS (lab)
+  ansible.builtin.copy:
+    content: "{{ pve_ups_dummy_state }}"
+    dest: /etc/nut/{{ pve_ups_dummy_file }}
+    owner: root
+    group: nut
+    mode: "0640"
+    force: false   # an outage played by hand is not undone by the next run
+  when: pve_ups_driver == 'dummy-ups'
+  notify: Restart the UPS driver
+
+- name: UPS driver configuration
+  ansible.builtin.template:
+    src: ups.conf.j2
+    dest: /etc/nut/ups.conf
+    owner: root
+    group: nut
+    mode: "0640"
+  notify: Restart the UPS driver
+
+- name: upsd and upsmon configuration
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/nut/{{ item }}
+    owner: root
+    group: nut
+    mode: "0640"
+  loop: [nut.conf, upsd.conf, upsd.users, upsmon.conf]
+  notify: Restart NUT
+
+- name: NUT starts at boot
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - nut-server
+    - nut-monitor

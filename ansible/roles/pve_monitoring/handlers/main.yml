@@ -1,0 +1,11 @@
+---
+- name: Restart node-exporter
+  ansible.builtin.service:
+    name: prometheus-node-exporter
+    state: restarted
+
+- name: Restart smartd
+  ansible.builtin.service:
+    name: smartmontools
+    state: restarted
+  when: pve_monitoring_smart

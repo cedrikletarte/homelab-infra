@@ -1,0 +1,40 @@
+---
+# Operation, outside site.yml: writes each device's WireGuard configuration on the personal
+# computer, from the Secrets Repo, into a private folder outside every repo. Nothing on the
+# server changes. Import a file into the device (the phone by QR code), then delete it: the
+# Secrets Repo stays the only copy of the keys, and this playbook writes the files again.
+#
+#   ansible-playbook vpn-clients.yml -i inventories/<env> -i ../../homelab-secrets/inventories/<env>
+#   qrencode -t ansiutf8 < ~/.local/state/homelab/vpn-clients/phone.conf
+- name: VPN client configurations
+  hosts: pve
+  gather_facts: false
+  vars:
+    vpn_clients_dir: "{{ lookup('ansible.builtin.env', 'HOME') }}/.local/state/homelab/vpn-clients"
+  tasks:
+    - name: Private folder
+      ansible.builtin.file:
+        path: "{{ vpn_clients_dir }}"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      run_once: true
+
+    - name: One configuration per device
+      ansible.builtin.template:
+        src: templates/wg-client.conf.j2
+        dest: "{{ vpn_clients_dir }}/{{ peer.name }}.conf"
+        mode: "0600"
+      loop: "{{ wireguard_peers }}"
+      loop_control:
+        loop_var: peer
+        label: "{{ peer.name }}"
+      delegate_to: localhost
+      run_once: true
+
+    - name: Where they are
+      ansible.builtin.debug:
+        msg: >-
+          {{ wireguard_peers | map(attribute='name') | map('regex_replace', '^(.*)$', vpn_clients_dir ~ '/\1.conf') | join(', ') }}.
+          QR code: qrencode -t ansiutf8 < <file>. Delete each file once imported.
+      run_once: true

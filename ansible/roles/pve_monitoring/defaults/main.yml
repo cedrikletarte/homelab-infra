@@ -1,0 +1,23 @@
+---
+# The Hypervisor Host's metrics (docs/new-server/architecture.md section 10), from Debian's
+# packages since the host has no Docker: node-exporter, with its textfile collector for SMART,
+# the ZFS pools, the UPS and pending updates; smartd for the self-tests. The Monitoring VM
+# scrapes port 9100 (the firewall opens it to that VM only, group_vars/pve/firewall.yml).
+
+pve_monitoring_textfile_dir: /var/lib/prometheus/node-exporter
+
+# Units whose state is exported (systemd collector), for the "VPN Server down" and UPS alerts.
+pve_monitoring_units: >-
+  {{ ['wg-quick@wg0.service', 'nut-server.service', 'nut-monitor.service', 'nut-driver@ups.service']
+     + (['smartmontools.service'] if pve_monitoring_smart else []) }}
+
+# The UPS read by the metrics collector (pve_ups).
+pve_monitoring_ups: ups@localhost
+
+# SMART: smartd and the SMART metrics. Off in the lab, whose virtual disks have no SMART (and
+# smartd refuses to start in a VM).
+pve_monitoring_smart: true
+
+# smartd's self-tests: a short one every day at 13:00, a long one on the 15th at 10:00 (about
+# 14 hours on an 8 TB disk, done before the backups of the night).
+pve_monitoring_smartd_schedule: (S/../.././13|L/../15/./10)

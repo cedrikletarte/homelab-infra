@@ -1,0 +1,3 @@
+# {{ ansible_managed }}
+# ansible/roles/pve_monitoring. Port 9100, opened by the firewall to the Monitoring VM only.
+ARGS="--collector.textfile.directory={{ pve_monitoring_textfile_dir }} --collector.systemd --collector.systemd.unit-include=({{ pve_monitoring_units | join('|') }})"

@@ -3,13 +3,13 @@
 # connection that is not listed is refused, on the host and, once their own rules exist, on the
 # guests.
 
-# Proxmox's `management` IP set: the sources allowed SSH, Ansible and the web UI. The whole LAN,
-# plus the VPN's subnet once the VPN Server exists. lan_subnet is in the Secrets Repo. The lab
-# adds the network WSL reaches it from.
+# Proxmox's `management` IP set: the sources allowed SSH, Ansible and the web UI. lan_subnet is
+# in the Secrets Repo; group_vars/pve/firewall.yml adds the VPN's subnet, and the lab the network
+# WSL reaches it from.
 pve_firewall_extra_admin_sources: []
 pve_firewall_admin_sources: "{{ [lan_subnet] + pve_firewall_extra_admin_sources }}"
 
-# The host's other incoming flows, one entry each, added by the roles that need them:
+# The host's other incoming flows, one entry each, set in group_vars/pve/firewall.yml:
 #   - { comment: WireGuard, proto: udp, dport: 51820 }
 #   - { comment: node-exporter, source: <monitoring-vm-ip>, proto: tcp, dport: 9100 }
 pve_firewall_host_rules: []

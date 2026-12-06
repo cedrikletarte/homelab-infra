@@ -1,0 +1,18 @@
+---
+# VPN Server on the Hypervisor Host (ADR 0007, docs/new-server/architecture.md section 2): the
+# owner's devices only, one key pair and one pre-shared key each. The keys, the tunnel subnet,
+# the port, the endpoint name and the devices (wireguard_peers) are in the Secrets Repo:
+#   wireguard_subnet: <vpn-subnet>        # the server takes the first address (x.y.z.1)
+#   wireguard_port: <wireguard-port>
+#   wireguard_peers:
+#     - { name: phone, address: <ip>, full_tunnel: false, public_key: ..., preshared_key: ... }
+# The client side (private keys, AllowedIPs, QR code) is written by vpn-clients.yml.
+
+pve_wireguard_interface: wg0
+
+# The tunnel's traffic leaves through the bridge, behind the host's address: the router has no
+# route to the tunnel subnet, so the LAN and the guests see a device as the host.
+pve_wireguard_out_interface: vmbr0
+
+# The server's own address in the tunnel: the first one of the subnet.
+pve_wireguard_address: "{{ wireguard_subnet | regex_replace('\\.0/(\\d+)$', '.1/\\1') }}"

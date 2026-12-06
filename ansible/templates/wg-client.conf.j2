@@ -1,0 +1,20 @@
+# {{ peer.name }}: VPN Server of the homelab (ansible/vpn-clients.yml). Holds this device's
+# private key: import it, then delete this file.
+[Interface]
+PrivateKey = {{ peer.private_key }}
+Address = {{ peer.address }}/32
+{% if peer.full_tunnel | default(false) %}
+# All traffic goes through the VPN: names are resolved by the home router.
+DNS = {{ proxmox_network_gateway }}
+{% endif %}
+
+[Peer]
+PublicKey = {{ wireguard_server_public_key }}
+PresharedKey = {{ peer.preshared_key }}
+Endpoint = {{ wireguard_endpoint }}:{{ wireguard_port }}
+{% if peer.full_tunnel | default(false) %}
+AllowedIPs = 0.0.0.0/0, ::/0
+{% else %}
+# Only the LAN and the tunnel: the private names resolve to LAN addresses through public DNS.
+AllowedIPs = {{ lan_subnet }}, {{ wireguard_subnet }}
+{% endif %}
