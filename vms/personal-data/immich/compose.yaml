@@ -23,7 +23,6 @@ services:
       - /srv/immich:/data
       - thumbs:/data/thumbs
       - encoded-video:/data/encoded-video
-      - /etc/localtime:/etc/localtime:ro
     depends_on:
       database:
         condition: service_healthy
