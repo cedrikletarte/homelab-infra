@@ -4,7 +4,8 @@
 
 How the homelab moves from the Ubuntu install it runs today to the target described in
 [architecture.md](architecture.md). Each section is one phase, run in order, except that
-phases 0 and 1 overlap: the triage only has to be finished before the freeze that ends phase 1.
+phases 0 and 1 overlap: the triage only has to be finished before the freeze that ends phase 1,
+and its deletions wait for the nested Proxmox build of step 1.1.
 The Backup Host is set up outside the sequence. Inside a phase, the steps are numbered, **Done when** is the
 check that ends the phase, and **Rollback** says how to go back, where going back is still
 possible. Progress is tracked in the tickets of the execution effort, not here.
@@ -106,12 +107,16 @@ Clears what belongs to no running service. The old install keeps running.
 3. Check every git project in the development folder of `<home>`: no unpushed commit, stash
    or untracked file worth keeping remains. Only projects already on GitLab move to the
    forge.
-4. Delete from the server what step 2 copied, then, without a copy: the stale Immich copy of
-   May 2026 (16 GB), the orphan Docker volumes (about 140 GB), `/opt` (JDK, Maven, old
-   Bitwarden folder), the empty folders and the caches of `<home>`.
+4. Once the whole server has been built from scratch in the nested Proxmox (step 1.1), delete
+   from the SSD 870 what step 2 copied, then, without a copy: the orphan Docker volumes (about
+   140 GB), `/opt` (JDK, Maven, old Bitwarden folder; Docker's `containerd` folder stays) and
+   the caches of `<home>`. The git projects of `<home>` stay. Nothing is deleted from IronWolf
+   #1: what step 2 copied from it, the stale Immich copy of May 2026 (16 GB) and the empty
+   folders belong to no dataset, so they stay aside at the renames of phase 2 and are erased when
+   IronWolf #1 is wiped in phase 4.
 
 - **Done when:** the copies are checked on the personal computer (same file count and size),
-  then deleted from the server, and every running service still works.
+  then deleted from the SSD 870, and every running service still works.
 - **Rollback:** none after a deletion; nothing is deleted before its copy is checked.
 
 ## 1. Preparation
@@ -190,7 +195,8 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    - IronWolf #1 stays in ext4, mounted by the host. Its folders are renamed into the
      folders of the future datasets (`media`, `media/incomplete`, `immich`, `nextcloud`,
      `samba`), on the same filesystem, from a written list that also allows undoing them. The
-     old Immich database folder belongs to no dataset: it stays aside and is not copied.
+     old Immich database folder and the folders left by the triage (step 0.4) belong to no
+     dataset: they stay aside and are not copied.
    - The SSD 870 stays plugged in; its LVM is mounted read-only by the host.
    - Network, firewall, VPN Server with the new keys, NUT with the UPS on USB.
    - Router: the WireGuard port forwarded to the host, 32400 to the GPU VM.
