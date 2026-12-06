@@ -9,7 +9,9 @@ clone's `main` (`lab/README.md`). The old deployment ignores this folder.
 - `<vm>/.env.example`: the keys of the VM's variables file, without values, prefixed with
   their stack's name. Ansible writes the file from it, with the values of the Secrets Repo; a
   key without a value, or a value without a key, stops the run (`ansible/roles/doco_cd`).
-  Doco-CD reads it for every stack of the VM.
+  Doco-CD reads it for every stack of the VM, once, when it starts: Ansible restarts it when the
+  file changes. A new key therefore goes in with Ansible first, and only then in the commit of
+  the stack that uses it; the other way round, the stack is deployed with an empty value.
 - `common/`: what runs on every VM: `node-exporter`, `cadvisor` and `dozzle-agent`. Their ports
   (9100, 9080, 7007) are opened to the Monitoring VM only (`vm_common_ports`, in
   `ansible/group_vars/all/vms.yml`). They take no variables: on the Runner VM, which has no

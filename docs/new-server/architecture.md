@@ -289,9 +289,9 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 | Forge | `forgejo` | Forgejo LTS, SQLite, registry | Private (web, SSH git) | Critical |
 | Media | `downloads` | Gluetun, qBittorrent, Sonarr, Radarr, Lidarr, Prowlarr, Recyclarr, FlareSolverr | Private | media; configuration Critical |
 | Media | `seerr` | Seerr | Public (tunnel) | none |
-| Personal Data | `immich` | Immich server, Postgres, Redis | Public (tunnel) | Critical |
-| Personal Data | `nextcloud` | Nextcloud (official image), Postgres, Redis | Public (tunnel) | Critical |
-| Personal Data | `vaultwarden` | Vaultwarden | Public (tunnel) | Critical |
+| Personal Data | `immich` | Immich server, Postgres, Valkey | Public (tunnel), private | Critical |
+| Personal Data | `nextcloud` | Nextcloud (official image) and its cron, Postgres, Valkey | Public (tunnel), private | Critical |
+| Personal Data | `vaultwarden` | Vaultwarden | Public (tunnel), private | Critical |
 | GPU | `plex` | Plex (Plex Pass) | Public (router port) | none (metadata rebuilt from media) |
 | GPU | `immich-ml` | Immich machine learning | none (reached by Immich) | none |
 | GPU | `llm` | Ollama, Open WebUI | Private | none |
@@ -306,10 +306,14 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 
 - **Immich:** machine learning runs in the GPU VM with the `ViT-B-16-SigLIP__webli` search
   model, chosen for French queries. Videos are converted by the CPU in the Personal Data VM;
-  only machine learning uses the GPU. Originals live in the `immich` dataset, the database
-  and thumbnails on the VM disk.
-- **Nextcloud:** the official image in an ordinary compose file, without the Docker socket.
-  Major versions are merged by hand, one at a time. Nextcloud Talk is not installed and port
+  only machine learning uses the GPU; both, and the address of machine learning, are settings of
+  Immich's administration, kept in its database. Originals live in the `immich` dataset, the
+  database, thumbnails and converted videos on the VM disk. Its own Postgres 18.
+- **Nextcloud:** the official image in an ordinary compose file, without the Docker socket,
+  with its own Postgres 18 and a second container of the same image for the background jobs. Its
+  settings are a configuration file in the repo, which wins over the `config.php` Nextcloud
+  writes; the AIO's `secret`, `passwordsalt` and `instanceid` come from the variables file. Major
+  versions are merged by hand, one at a time. Nextcloud Talk is not installed and port
   3478 is never opened. A one-way copy of OneDrive (its originals stay on OneDrive) lives in a
   separate location of the `nextcloud` dataset, excluded from the backups.
 - **Vaultwarden:** for people only, never a source of secrets for the infrastructure
