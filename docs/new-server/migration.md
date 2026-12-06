@@ -127,10 +127,11 @@ days, not weeks. On the old install, only reads and exports: every configuration
 only.
 
 1. **Playbooks**, developed against a nested Proxmox on the personal computer, with the
-   Proxmox answer file. They build the whole of architecture.md: the host (ARC at 10% of the
-   installed memory, no swap, firewall, VPN Server, NUT, exporters, restic and resticprofile,
-   sanoid, vzdump, Samba LXC), the VMs (ballooning minimums and maximums, zram, guest agent,
-   Doco-CD, variables files) and the Backup Host.
+   Proxmox answer file. They build the whole of architecture.md except the `hdd` pool and what
+   only exists with it (phase 4): the host (ARC at 10% of the installed memory, no swap,
+   firewall, VPN Server, NUT, exporters, restic and resticprofile, vzdump, Samba LXC), the VMs
+   (ballooning minimums and maximums, zram, guest agent, Doco-CD, variables files) and the
+   Backup Host.
 2. **Repo:** the stacks of `vms/` next to the old folders
    ([ADR 0008](../adr/0008-repo-layout-and-stack-conventions.md)), the Traefik route files,
    the Grafana alerts (memory pressure included), the resticprofile configuration, the
@@ -268,7 +269,8 @@ of the Media and Personal Data VMs only.
    restart the GPU VM and the Samba LXC on the new sources.
 5. Wipe IronWolf #1, then replace the sparse file with it in the pool. Only one more disk
    failure is tolerated until the resilver ends (a few hours).
-6. The media quota, the sanoid snapshots and the `hdd` alerts start.
+6. The media quota, the sanoid snapshots and the `hdd` alerts start, from playbooks extended
+   for the pool.
 
 - **Done when:** the resilver is done, the pool is healthy with four disks, the services read
   and write the datasets, and sanoid took its first snapshots.
