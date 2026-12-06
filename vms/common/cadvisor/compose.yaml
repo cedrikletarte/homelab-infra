@@ -1,6 +1,7 @@
 # cAdvisor: CPU, memory and network of each container of the VM, scraped by Prometheus in the
 # Monitoring VM through its published port, which the Proxmox firewall opens to the Monitoring
-# VM only (pve_firewall). Tuned down: only what the dashboards read.
+# VM only (pve_firewall). Tuned down: only what the dashboards read. No /dev/kmsg, hence no OOM
+# events: reading it needs CAP_SYSLOG, and Docker records an OOM kill on the container anyway.
 services:
   cadvisor:
     image: ghcr.io/google/cadvisor:v0.61.1
@@ -17,8 +18,6 @@ services:
       - /:/rootfs:ro
       - /var/run:/var/run:ro
       - /sys:/sys:ro
-    devices:
-      - /dev/kmsg
     cap_drop:
       - ALL
     security_opt:
