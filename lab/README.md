@@ -72,7 +72,8 @@ deploys every stack except `cloudflared` and `cloudflare-ddns`, which would reac
 services. There is no night window in the lab.
 
 The lab's host keys change at each rebuild: they are kept in `~/.ssh/known_hosts_homelab_lab`,
-apart from the real ones, and the rebuild forgets the old one. The web UI is at
+apart from the real ones. The rebuild forgets the old key of the host, and `pve_vm` and `pve_samba`
+those of the guests they create. The web UI is at
 `https://<lab-host-ip>:8006`, user `root`, password in the Secrets Repo.
 
 To remove the lab: delete the VM in Hyper-V, then `<lab-dir>`; the switch and the NAT go with

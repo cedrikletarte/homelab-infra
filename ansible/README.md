@@ -104,7 +104,8 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 
 - **Role VMs:** `pve_vm` creates a VM once, then only corrects the settings that differ from
   `vm_table` (`qm set`), so a clean run changes nothing; memory and CPU changes apply at the VM's
-  next reboot, a disk only grows. The private part (`vm_ips`, `vm_prefix`, `vm_gateway`,
+  next reboot, a disk only grows. A new VM, like a new Samba LXC, has new host keys: `pve_vm` and
+  `pve_samba` forget the old key of its address when they create it. The private part (`vm_ips`, `vm_prefix`, `vm_gateway`,
   `vm_dns`, `vm_admin_user`, `vm_env`, `vm_dataset_paths`) is in the Secrets Repo or the
   inventory. A shared folder that does not exist stops the run (except in the lab, which creates
   them); the GPU needs its PCI mapping, made at the rehearsal from the IOMMU groups.

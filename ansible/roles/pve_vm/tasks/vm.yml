@@ -49,6 +49,17 @@
   delegate_to: localhost
   when: pve_vm_config.rc != 0
 
+# A new VM has new host keys: a key left from an earlier VM at the same address would stop
+# Ansible's SSH (the lab after a rebuild or a restore, a VM recreated from nothing).
+- name: "{{ pve_vm.key }}: forget the host key of an earlier VM at its address"
+  ansible.builtin.known_hosts:
+    path: "{{ lab_known_hosts_file | default('~/.ssh/known_hosts') }}"
+    name: "{{ vm_ips[pve_vm.key] }}"
+    state: absent
+  delegate_to: localhost
+  become: false
+  when: pve_vm_config.rc != 0 and not ansible_check_mode
+
 # In check mode, a VM that does not exist yet stays absent: the tasks below skip it.
 - name: "{{ pve_vm.key }}: read its configuration again"
   ansible.builtin.command:

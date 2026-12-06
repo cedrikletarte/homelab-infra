@@ -103,6 +103,17 @@
   when: pve_samba_config.rc != 0
   changed_when: true
 
+# A new container has new host keys: a key left from an earlier one at the same address would
+# stop Ansible's SSH (the lab after a rebuild or a restore, `pct destroy` then samba.yml).
+- name: Forget the host key of an earlier container at its address
+  ansible.builtin.known_hosts:
+    path: "{{ lab_known_hosts_file | default('~/.ssh/known_hosts') }}"
+    name: "{{ samba_ip }}"
+    state: absent
+  delegate_to: localhost
+  become: false
+  when: pve_samba_config.rc != 0 and not ansible_check_mode
+
 # In check mode, a container that does not exist yet stays absent: the tasks below skip it.
 - name: Read its configuration again
   ansible.builtin.command:
