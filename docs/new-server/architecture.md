@@ -149,30 +149,39 @@ Everything else that is public goes through the Cloudflare tunnel.
 
 ### Public Access
 
-- **Tunnel:** cloudflared in the Platform VM, a remotely managed tunnel whose ingress rules
-  live in the Cloudflare dashboard. Every ingress rule points to Traefik's public entrypoint.
+- **Tunnel:** cloudflared in the Platform VM, on the VM's own network, a remotely managed
+  tunnel whose ingress rules live in the Cloudflare dashboard. Every ingress rule points to
+  Traefik's public entrypoint, `http://localhost:8000`.
 - **Edge Rules:** geo-block and login rate limit in the Cloudflare dashboard, unchanged.
 - **Uploads:** Cloudflare refuses requests above 100 MB. Large files are sent through the
   private names, at home or over the VPN.
 
 ### Private Access
 
-- **Names:** `<service>.<private-zone>`, public DNS records at Cloudflare that point to
-  Traefik's LAN address. No local DNS server.
+- **Names:** `<service>.<private-zone>`, where `<private-zone>` is `home.<domain>`: one public
+  DNS record at Cloudflare, `*.<private-zone>`, that points to Traefik's LAN address. No local
+  DNS server.
 - **The VPN name** `<vpn-name>` is kept up to date by cloudflare-ddns in the Platform VM.
 - **Administration by address:** the Proxmox UI and SSH to every machine stay reachable by
   address, without the Platform VM or the Internet.
 
 ### Traefik
 
-- One Traefik, in the Platform VM, with two entrypoints: `public`, reached only by
-  cloudflared, and `private`, on the LAN address.
+- One Traefik, in the Platform VM, with two entrypoints: `public`, plain HTTP published on the
+  VM's loopback only, so that cloudflared is its only client (Cloudflare speaks TLS to the
+  visitor), and `private`, HTTPS on the LAN address. Port 80 on the LAN address redirects to
+  `private`.
 - One route file per service, in `vms/platform/traefik/routes/`, with addresses and the
-  domain in variables. No Docker labels, no Docker socket
-  ([ADR 0008](../adr/0008-repo-layout-and-stack-conventions.md)).
-- Certificates from Let's Encrypt through the Cloudflare DNS challenge, as today, since the
-  private names cannot be reached by an HTTP challenge.
-- CrowdSec reads Traefik's logs and blocks through its bouncer in Traefik.
+  domain read from the VM's variables file by Traefik's templating. No Docker labels, no
+  Docker socket ([ADR 0008](../adr/0008-repo-layout-and-stack-conventions.md)).
+- One wildcard certificate, `*.<private-zone>`, from Let's Encrypt through the Cloudflare DNS
+  challenge, since the private names cannot be reached by an HTTP challenge; the names of the
+  services stay out of the Certificate Transparency logs. Traefik and cloudflare-ddns each
+  have their own Cloudflare token.
+- CrowdSec, in Traefik's stack, reads the access log of the `public` entrypoint only (the LAN
+  is not logged) and blocks through its bouncer in Traefik, which the entrypoint applies to
+  every public route. The visitor's address is the `Cf-Connecting-Ip` header that cloudflared
+  sets: Traefik only sees cloudflared.
 
 ### Firewall flows
 
@@ -188,7 +197,7 @@ rest of the LAN apart from the flows below.
 | LAN, VPN | Forge VM | SSH git |
 | LAN, VPN | Samba LXC | File share |
 | Platform VM (Traefik) | Each routed service | Routes |
-| Monitoring VM | Every VM, the host | Exporters, Doco-CD metrics, Dozzle agents |
+| Monitoring VM | Every VM, the host | Exporters, Doco-CD metrics, Dozzle agents, Traefik and CrowdSec metrics |
 | Every VM with Doco-CD | Monitoring VM (Apprise) | Deployment notifications |
 | Every VM with Doco-CD | Forge VM | Reading the repo |
 | Runner VM, Services VM | Forge VM | Registry (push from Runner, pull from Services) |
@@ -270,8 +279,7 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 
 | VM | Stack | Contains | Access | Data |
 |---|---|---|---|---|
-| Platform | `traefik` | Traefik, route files | Private (dashboard) | none |
-| Platform | `crowdsec` | CrowdSec | none | none |
+| Platform | `traefik` | Traefik, route files, CrowdSec (Traefik's bouncer blocks everything without it) | Private (dashboard) | none |
 | Platform | `cloudflared` | Cloudflare tunnel | none | none |
 | Platform | `cloudflare-ddns` | DDNS for the VPN name | none | none |
 | Monitoring | `prometheus` | Prometheus, alert rules | Private | none |
@@ -446,11 +454,12 @@ A real restore of one application into an Experiment VM, twice a year.
   node-exporter, with Debian's textfile collectors for SMART, NVMe, the ZFS pools and datasets
   (health, fill, quotas) and pending updates, a small collector for the UPS (read from NUT),
   and the state of the VPN and NUT services; smartd runs the self-tests (short daily, long
-  monthly) and writes its warnings to the metrics instead of mailing them. Debian packages no
+  monthly) and writes its warnings to the metrics instead of mailing them. Traefik and CrowdSec
+  publish their own metrics in the Platform VM. Debian packages no
   SMART or NUT exporter, hence the textfile collectors.
 - **Discord, two channels:** `<alerts-channel>` (needs an action) and `<activity-channel>`
-  (deployments, updates). Grafana, CrowdSec, Forgejo and Doco-CD (through Apprise) write to
-  them directly. No "all is well" message.
+  (deployments, updates, CrowdSec's bans). Grafana, CrowdSec, Forgejo and Doco-CD (through
+  Apprise) write to them directly. No "all is well" message.
 - **Night:** non-urgent alerts are held until 06:00; urgent ones (failed disk, power outage)
   are sent at once. A VM that is not back by 06:00 raises an alert.
 - **healthchecks.io** (free plan): receives a heartbeat from an always-firing Grafana alert,

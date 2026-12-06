@@ -17,6 +17,13 @@ clone's `main` (`lab/README.md`). The old deployment ignores this folder.
   working clone has them, at each run of `vms.yml` or `update.yml`. A stack name of `common/`
   must not be used again in a VM's folder.
 - No folder for the Runner VM: it has no Doco-CD.
+- `platform/traefik/routes/`: one route file per service, whatever VM it runs on. Traefik reads
+  a value there with `{{ env "NAME" }}`: the value goes into the `traefik` service's
+  `environment` (`platform/traefik/compose.yaml`) and its key into `platform/.env.example`. A
+  private route uses the `private` entrypoint only (TLS and the `*.<private-zone>` certificate
+  come with it); a public route uses `public`, which adds CrowdSec, and needs an ingress rule in
+  the Cloudflare dashboard. The target VM's firewall opens the service's port to the Platform
+  VM (`firewall_rules`).
 
 Data and configuration delivered by Ansible live on the VM's data disk (`/var/lib/docker-data`),
 which survives a recreated VM; the shared host folders are mounted on `/srv/<dataset>`.

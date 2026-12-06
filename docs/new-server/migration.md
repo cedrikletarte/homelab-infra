@@ -44,10 +44,10 @@ inventory of 2026-11-26. The sources are:
 
 | Today (compose project: service) | New (VM: stack) | Data source | Size |
 |---|---|---|---|
-| `network`: traefik | Platform: `traefik` | Empty; certificates issued again | - |
-| `network`: crowdsec | Platform: `crowdsec` | Empty; new bouncer key | - |
-| `network`: cloudflared | Platform: `cloudflared` | Empty; same tunnel, ingress rules recreated in the dashboard | - |
-| `network`: cloudflare-ddns | Platform: `cloudflare-ddns` | Empty | - |
+| `network`: traefik | Platform: `traefik` | Empty; one wildcard certificate for the private names, issued with a new Cloudflare token | - |
+| `network`: crowdsec | Platform: `traefik`, in Traefik's stack | Empty; new bouncer key | - |
+| `network`: cloudflared | Platform: `cloudflared` | Empty; same tunnel, ingress rules recreated in the dashboard, to `http://localhost:8000` | - |
+| `network`: cloudflare-ddns | Platform: `cloudflare-ddns` | Empty; its own new Cloudflare token | - |
 | `network`: wireguard | Hypervisor Host: VPN Server | Empty; new keys and pre-shared keys | - |
 | `database`: postgres | Removed; each stack has its Dedicated Database | Not migrated (databases of n8n and of the alerts table) | 99 MB |
 | `gitlab`: gitlab | Forge: `forgejo` | SSD 870: the temporary Forgejo, itself imported from GitLab (phase 1) | GitLab: 7.4 GB data |
@@ -156,7 +156,8 @@ only.
    `secret`); WireGuard keys and one pre-shared key per device are generated. The vault password
    and the recovery keys get their copies outside the home.
 4. **Accounts:** a Backblaze B2 bucket in Toronto with a key that cannot hard-delete and the
-   30-day lifecycle rule, a healthchecks.io account, the two Discord channels.
+   30-day lifecycle rule, a healthchecks.io account, the two Discord channels, and two new
+   Cloudflare API tokens (DNS:Edit on the zone), one for Traefik and one for cloudflare-ddns.
 5. **Exports and measurements:**
    - n8n workflows exported (webhook addresses removed).
    - PIA over OpenVPN measured in a temporary Gluetun. If it is too slow, the `downloads`
@@ -215,9 +216,10 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    - The SSD 870 stays plugged in; its LVM is mounted read-only by the host.
    - Network, firewall, VPN Server with the new keys, NUT with the UPS on USB.
    - Router: the WireGuard port forwarded to the host, 32400 to the GPU VM.
-3. **Platform VM,** on the old server's address: Traefik, cloudflared (ingress rules
-   recreated by hand, every rule to Traefik's `public` entrypoint), CrowdSec with a new bouncer
-   key, cloudflare-ddns. The Cloudflare DNS records of the private names.
+3. **Platform VM,** on the old server's address: Traefik and CrowdSec (new bouncer key),
+   cloudflared (ingress rules recreated by hand, every rule to `http://localhost:8000`,
+   Traefik's `public` entrypoint), cloudflare-ddns. The Cloudflare DNS record of the private
+   names: `*.<private-zone>` to the Platform VM's address.
 4. **Forge and Runner VMs:**
    - The temporary Forgejo's data copied as it is (same version) from the SSD 870.
    - The Forge VM's Doco-CD starts from the GitHub mirror, then reads Forgejo.
@@ -263,7 +265,8 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    Renovate is turned back on. Updates of the applications resume.
 6. **Clean-up:** once every stack of `vms/` runs, the old folders (`stacks/`,
    `stacks-unused/`, `infrastructure/`, `dockerfiles/`, `deployments/`, `scripts/`,
-   `ansible-ubuntu/`) are deleted from the repo.
+   `ansible-ubuntu/`) are deleted from the repo. The old Cloudflare API token, shared by the
+   old DDNS and Traefik, is revoked.
 
 - **Done when:** every stack of architecture.md runs from `vms/`, the alerts reach Discord,
   Renovate merges on its own, the old folders are gone. architecture.md becomes `Archived`.
