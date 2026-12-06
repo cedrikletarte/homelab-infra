@@ -1,4 +1,6 @@
-# Ansible — host configuration
+# Ansible — host configuration of the old Ubuntu install
+
+The Ubuntu install that runs today, before the move to Proxmox. The new code is in `ansible/`; this folder is deleted with the other old folders at the end of the migration (`docs/new-server/migration.md`, step 3.6). Run its commands from `ansible-ubuntu/`.
 
 Describes what lives on the server itself, outside Docker: users, network, disks, SSH, firewall, Docker, Samba and the maintenance crons. With the stacks in this repo and the data in the backup, it is what rebuilds the server from a fresh Ubuntu install.
 

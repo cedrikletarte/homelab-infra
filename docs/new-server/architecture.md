@@ -362,11 +362,12 @@ Forge and CI: [ADR 0003](../adr/0003-forgejo-as-the-forge.md). Deployment:
 
 - **Secrets Repo:** on Forgejo and on the owner's personal computer, never on GitHub,
   encrypted with Ansible Vault. It holds every secret, every private value (addresses, domain,
-  real paths, Ansible inventory) and a copy of Ansible's SSH key.
+  real paths, the private part of the Ansible inventory) and a copy of Ansible's SSH key.
 - **On each VM:** Ansible writes that VM's variables file, `<vm-env-file>`, and the
   configuration files that cannot use variables. Doco-CD reads them by absolute path. The
   repo holds a template without values in `vms/<vm>/.env.example`; variables are prefixed with
-  their stack's name.
+  their stack's name. Ansible builds the file from that template, taking each value from the
+  Secrets Repo or the inventory: a key without a value, or a value without a key, stops the run.
 - **On the host:** the restic repository passwords, the rest-server credentials, the B2 key and
   the SSH key used for the backup dumps.
 - **CI secrets:** entered by hand in Forgejo, with a copy in the Secrets Repo.

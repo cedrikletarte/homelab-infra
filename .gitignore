@@ -22,7 +22,7 @@ legacy
 **/crowdsec/notifications/http.yaml
 
 # -- Ansible --
-ansible/host_vars/homelab.yml
+ansible-ubuntu/host_vars/homelab.yml
 
 # -- Beads (local ticket tracker) --
 .beads/

@@ -135,6 +135,10 @@ only.
    inventory, with smaller VMs, no GPU passthrough, dummy secrets, and nothing that reaches a
    real outside service (tunnel, DDNS, B2, healthchecks.io, Discord): restic writes to a
    local repository there.
+   The code lives in `ansible/` (playbooks, roles, the `prod` and `lab` inventories without
+   private values; the old install's roles are renamed `ansible-ubuntu/`), `proxmox/` (answer
+   file and ISO preparation) and `lab/` (the Hyper-V script). The private part of each
+   inventory sits in the Secrets Repo, which Ansible reads as a second inventory source.
 2. **Repo:** the stacks of `vms/` next to the old folders
    ([ADR 0008](../adr/0008-repo-layout-and-stack-conventions.md)), the Traefik route files,
    the Grafana alerts (memory pressure included), the resticprofile configuration, the
@@ -251,8 +255,8 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
 5. **Renovate:** branch automerge checked on Forgejo (it waits for the pipeline) before
    Renovate is turned back on. Updates of the applications resume.
 6. **Clean-up:** once every stack of `vms/` runs, the old folders (`stacks/`,
-   `stacks-unused/`, `infrastructure/`, `dockerfiles/`, `deployments/`, `scripts/`) are
-   deleted from the repo.
+   `stacks-unused/`, `infrastructure/`, `dockerfiles/`, `deployments/`, `scripts/`,
+   `ansible-ubuntu/`) are deleted from the repo.
 
 - **Done when:** every stack of architecture.md runs from `vms/`, the alerts reach Discord,
   Renovate merges on its own, the old folders are gone. architecture.md becomes `Archived`.

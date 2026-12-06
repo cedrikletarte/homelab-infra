@@ -2,7 +2,7 @@
 # =============================================================================
 # docker_unhealthy_monitor.sh — Monitor containers and auto-restart unhealthy ones
 # Replaces n8n workflow "docker unhealthy monitoring" (SSH-based)
-# Run every 5 minutes by cron (ansible/roles/maintenance), output in the journal
+# Run every 5 minutes by cron (ansible-ubuntu/roles/maintenance), output in the journal
 # =============================================================================
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
