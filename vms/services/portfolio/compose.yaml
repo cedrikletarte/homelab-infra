@@ -5,6 +5,9 @@
 services:
   portfolio:
     image: ${PORTFOLIO_REGISTRY}/portfolio:0.1.0
+    # A version is never pushed twice: pulled only when the VM does not have it yet. (In the
+    # lab, which has no registry before the Forge's, the image is loaded by hand.)
+    pull_policy: missing
     restart: unless-stopped
     environment:
       TZ: America/Toronto
