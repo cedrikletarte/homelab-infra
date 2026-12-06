@@ -48,6 +48,9 @@
     owner: root
     group: root
     mode: "0600"
+  # Doco-CD keeps the variables it read when it started: a new value reaches a stack only after
+  # a restart, which also redeploys the stacks that failed for want of it.
+  notify: Restart Doco-CD
 
 # --- Doco-CD ---------------------------------------------------------------------------------
 

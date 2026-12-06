@@ -62,11 +62,13 @@
 
 # --- Data disk: Docker's and containerd's data ------------------------------------------------------------
 
-- name: Data disk formatted (only if it holds no filesystem)
+# Formatted only if it holds no filesystem; grown (online) when the disk grew (pve_vm).
+- name: Data disk formatted, at the size of the disk
   community.general.filesystem:
     dev: "{{ ubuntu_base_data_disk }}"
     fstype: ext4
     opts: -L {{ ubuntu_base_data_label }}
+    resizefs: true
   when: ubuntu_base_vm.data_disk > 0
 
 - name: Data disk mounted

@@ -115,7 +115,8 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
   containers as soon as it is installed, before anything else is written: a file a container
   mounts must already be there. A file Ansible delivers for a stack goes there too.
 - **Doco-CD** reads its poll configuration only when it starts: Ansible restarts it when the file
-  changes. A changed variables file is read at the next deployment.
+  changes. Doco-CD also keeps the variables file it read when it started: Ansible
+  restarts it when the file changes too.
 
 - **The Samba LXC** holds no data: its shares are host folders (`vm_dataset_paths`: `samba`,
   `media`), and its Samba password comes from the Secrets Repo (`samba_user`, `samba_password`,
