@@ -46,7 +46,7 @@ services:
   # Private Access only: published on the LAN address, no Traefik route.
   open-webui:
     container_name: open-webui
-    image: ghcr.io/open-webui/open-webui:v0.13.5
+    image: ghcr.io/open-webui/open-webui:v0.14.0
     security_opt:
       - no-new-privileges:true
     cap_drop:
