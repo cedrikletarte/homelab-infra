@@ -129,7 +129,7 @@ services:
   # temperature and power. Reads the driver library (NVML) that the NVIDIA runtime mounts in.
   nvidia-gpu-exporter:
     container_name: nvidia-gpu-exporter
-    image: utkuozdemir/nvidia_gpu_exporter:2.0.0
+    image: utkuozdemir/nvidia_gpu_exporter:2.1.0
     security_opt:
       - no-new-privileges:true
     cap_drop:
