@@ -186,7 +186,9 @@ Everything else that is public goes through the Cloudflare tunnel.
 ### Firewall flows
 
 Every flow not listed is refused. The Runner and Media VMs cannot open connections to the
-rest of the LAN apart from the flows below.
+rest of the LAN apart from the flows below. Forgejo's web UI, API and registry have one
+address, its private name (`ROOT_URL`), so everything but SSH git and Doco-CD's reads reaches
+it through Traefik.
 
 | From | To | For |
 |---|---|---|
@@ -194,14 +196,14 @@ rest of the LAN apart from the flows below.
 | Internet | Hypervisor Host | WireGuard |
 | Internet, LAN, VPN | GPU VM | Plex |
 | LAN, VPN | Platform VM (Traefik `private`) | Private names |
-| LAN, VPN | Forge VM | SSH git |
+| LAN, VPN | Forge VM (port 2222) | SSH git |
 | LAN, VPN | Samba LXC | File share |
 | Platform VM (Traefik) | Each routed service | Routes |
 | Monitoring VM | Every VM, the host | Exporters, Doco-CD metrics, Dozzle agents, Traefik and CrowdSec metrics |
 | Every VM with Doco-CD | Monitoring VM (Apprise) | Deployment notifications |
-| Every VM with Doco-CD | Forge VM | Reading the repo |
-| Runner VM, Services VM | Forge VM | Registry (push from Runner, pull from Services) |
-| Runner VM | Forge VM | Fetching jobs, pushing `production` |
+| Every VM with Doco-CD | Forge VM | Reading the repo, without an account and without Traefik |
+| Runner VM, Services VM | Platform VM (Traefik `private`), then Forge VM | Registry (push from Runner, pull from Services) |
+| Runner VM | Platform VM (Traefik `private`), then Forge VM | Fetching jobs, checkouts, pushing `production` |
 | Personal Data VM (Immich) | GPU VM | Immich machine learning |
 | GPU VM (Open WebUI) | Services VM | SearXNG |
 | Services VM (Homarr) | GPU VM, Media VM | Plex, qBittorrent, Prowlarr, Radarr, Sonarr |
@@ -376,8 +378,10 @@ Forge and CI: [ADR 0003](../adr/0003-forgejo-as-the-forge.md). Deployment:
 - **Issues repo:** the Issue Tracker's export, a private repo kept inside the tracker's folder
   in the owner's working clone, on the personal computer, and never pushed to GitHub. It is
   pushed at the end of each working session, and its backup is Forgejo's.
-- **CI:** Forgejo Actions, with two runners in the Runner VM, installed by Ansible: one without
-  Docker access for ordinary jobs, one with Docker access that only builds images.
+- **CI:** Forgejo Actions, with two runners in the Runner VM, installed by Ansible and registered
+  for the whole instance: `ci`, whose jobs get no Docker socket, for ordinary jobs, and `build`,
+  whose jobs get the VM's Docker socket, for image builds only. Both start their jobs' containers
+  on the VM's Docker.
 - **Path of a commit:** `main` → pipeline passes → CI moves `production` to that commit. Only
   CI moves `production`.
 - **Doco-CD** in every VM except Runner, at a pinned version updated by Ansible. Each instance
@@ -386,6 +390,9 @@ Forge and CI: [ADR 0003](../adr/0003-forgejo-as-the-forge.md). Deployment:
   nothing.
 - **Night window:** no deployment between 01:00 and 06:00. What was merged during the night is
   deployed from 06:00.
+- **Doco-CD's source:** this repo is public on Forgejo, and each instance reads it from the Forge
+  VM's port 3000 without an account, not through Traefik, so that a broken Traefik can still be
+  fixed by a deployment.
 - **GitHub mirror:** Forgejo push-mirrors `main` and `production` of this repo to the public
   GitHub repo. When Forgejo is down, an Ansible command switches every Doco-CD to the mirror.
 - **Renovate:** a scheduled CI job. Automerge only after the pipeline passes.
@@ -426,7 +433,7 @@ The Hypervisor Host drives every backup; no VM holds backup credentials.
 | Immich | Postgres dump from the Personal Data VM, plus the `immich` dataset |
 | Nextcloud | Postgres dump from the Personal Data VM, plus the `nextcloud` dataset without the OneDrive copy |
 | Vaultwarden | Its data, from the Personal Data VM |
-| Forgejo | `forgejo dump` from the Forge VM (repositories, database, configuration); the registry too, separately if the dump leaves it out |
+| Forgejo | `forgejo dump` from the Forge VM: repositories, database, configuration, LFS and the registry's packages |
 | *arr | Their configuration and databases, from the Media VM |
 | Proxmox | `/etc/pve` on the host |
 

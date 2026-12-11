@@ -22,7 +22,7 @@ forgejo_runner_instance_url: "https://{{ vm_env.forge.FORGEJO_DOMAIN }}/"
 # A label's image is the default of the jobs that name no container. Their registration secrets
 # (40 hexadecimal characters, the first 16 naming the runner) are forgejo_runner_secrets.<name>,
 # in the Secrets Repo.
-forgejo_runners:
+forgejo_runner_instances:
   - name: ci
     labels: ["ci:docker://alpine:3.24.4"]
     docker_host: "-"

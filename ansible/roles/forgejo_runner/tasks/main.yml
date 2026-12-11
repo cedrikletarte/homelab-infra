@@ -2,9 +2,9 @@
 - name: Every runner has its secret
   ansible.builtin.assert:
     that:
-      - forgejo_runners | map(attribute='name') | difference((forgejo_runner_secrets | default({})).keys()) | length == 0
+      - forgejo_runner_instances | map(attribute='name') | difference((forgejo_runner_secrets | default({})).keys()) | length == 0
       - (forgejo_runner_secrets | default({})).values() | map('string') | reject('match', '^[0-9a-f]{40}$') | length == 0
-    fail_msg: forgejo_runner_secrets (Secrets Repo) needs 40 hexadecimal characters for each of {{ forgejo_runners | map(attribute='name') | join(', ') }}.
+    fail_msg: forgejo_runner_secrets (Secrets Repo) needs 40 hexadecimal characters for each of {{ forgejo_runner_instances | map(attribute='name') | join(', ') }}.
     quiet: true
 
 # --- The binary ------------------------------------------------------------------------------
@@ -59,7 +59,7 @@
     owner: "{{ forgejo_runner_user }}"
     group: "{{ forgejo_runner_user }}"
     mode: "0750"
-  loop: "{{ forgejo_runners }}"
+  loop: "{{ forgejo_runner_instances }}"
   loop_control:
     label: "{{ item.name }}"
 
@@ -93,7 +93,7 @@
   retries: 20
   delay: 15
   until: forgejo_runner_registered is succeeded
-  loop: "{{ forgejo_runners }}"
+  loop: "{{ forgejo_runner_instances }}"
   loop_control:
     label: "{{ item.name }}"
   no_log: true
@@ -140,6 +140,6 @@
     state: started
     enabled: true
     daemon_reload: true
-  loop: "{{ forgejo_runners }}"
+  loop: "{{ forgejo_runner_instances }}"
   loop_control:
     label: "{{ item.name }}"

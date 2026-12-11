@@ -78,14 +78,6 @@ services, and `nvidia-gpu-exporter`, which needs a GPU (`doco_cd_excluded_stacks
 stacks of the GPU VM run on the CPU, Ollama with a very small model. There is no night window
 in the lab.
 
-Until the lab's Forge has a registry, the portfolio's image is built in WSL, from a clone of
-its project and `dockerfiles/portfolio/Dockerfile`, and loaded into the Services VM under the
-name the stack asks for (`PORTFOLIO_REGISTRY` of the lab's Secrets Repo, and the version of
-`vms/services/portfolio/compose.yaml`); its `pull_policy: missing` keeps Doco-CD from pulling it:
-
-    docker build -f <clone>/dockerfiles/portfolio/Dockerfile -t <lab-registry>/portfolio:<version> <portfolio-clone>
-    docker save <lab-registry>/portfolio:<version> | ssh <admin-user>@<services-vm-ip> sudo docker load
-
 Nothing leaves the lab, notifications included: Grafana's alerts and heartbeat, and Apprise's
 relay of Doco-CD's notifications, go to port 9999 of the Monitoring VM (`vm_env.monitoring` of
 the lab's Secrets Repo). To see them, start a listener there by hand, and stop it afterwards:
@@ -104,6 +96,34 @@ The lab's host keys change at each rebuild: they are kept in `~/.ssh/known_hosts
 apart from the real ones. The rebuild forgets the old key of the host, and `pve_vm` and `pve_samba`
 those of the guests they create. The web UI is at
 `https://<lab-host-ip>:8006`, user `root`, password in the Secrets Repo.
+
+## The lab's Forgejo, and step 2.4
+
+The Forge VM's Forgejo has one user, `lab` (password in the Secrets Repo, `forgejo_lab_admin`),
+created by hand after its first deployment:
+
+    ssh <admin-user>@<forge-vm-ip> sudo docker exec forgejo-forgejo-1 \
+      forgejo admin user create --admin --username lab --password <password> --email lab@lab.test --must-change-password=false
+
+Its private name has no DNS record in the lab and Traefik's certificate is self-signed there:
+every VM resolves the name in `/etc/hosts`, Docker trusts the registry without checking it, and
+the runners and their jobs do the same (`ansible/inventories/lab/group_vars/vms/forgejo.yml`).
+From WSL, name Traefik's address for git and curl:
+
+    git -c http.curloptResolve=<forgejo-name>:443:<platform-vm-ip> -c http.sslVerify=false push https://<forgejo-name>/lab/homelab-infra.git main
+
+Step 2.4 played in the lab: the repo `lab/homelab-infra` created public, `production` protected,
+the runners registered (`vms.yml -e vm=runner`, once Forgejo runs), `main` pushed: the workflow
+`ci` creates `production`. Then every running Doco-CD reads Forgejo, and back to the working
+clone:
+
+    cd ansible
+    ansible-playbook doco-cd-source.yml -i inventories/lab -i ../../homelab-secrets/inventories/lab --limit platform,forge -e doco_cd_source=forgejo
+    ansible-playbook doco-cd-source.yml -i inventories/lab -i ../../homelab-secrets/inventories/lab --limit platform,forge
+
+The portfolio's image comes from that registry: `lab/portfolio:<version>`, pushed by hand or by
+the project's CI, pulled by the Services VM's Doco-CD with `doco_cd_registry_auths` (a token of
+`lab` that reads packages, in the Secrets Repo).
 
 To remove the lab: delete the VM in Hyper-V, then `<lab-dir>`; the switch and the NAT go with
 `Remove-NetNat homelab-lab` and `Remove-VMSwitch homelab-lab` (elevated).

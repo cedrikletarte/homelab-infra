@@ -48,6 +48,10 @@ its environment:
     ansible-playbook recreate-vm.yml -i inventories/prod -i ../../homelab-secrets/inventories/prod -e vm=forge
     ansible-playbook recreate-vm.yml -i inventories/prod -i ../../homelab-secrets/inventories/prod -e vm=forge -e drop_old_system_disk=true
 
+    # Every Doco-CD on another source of the repo (doco_cd_sources): the GitHub mirror while the
+    # forge is down, then back to Forgejo (without -e: the inventory's default).
+    ansible-playbook doco-cd-source.yml -i inventories/prod -i ../../homelab-secrets/inventories/prod -e doco_cd_source=github
+
     # A device's VPN configuration, written to ~/.local/state/homelab/vpn-clients/ (nothing on
     # the server changes). Import it, the phone by QR code, then delete the file.
     ansible-playbook vpn-clients.yml -i inventories/prod -i ../../homelab-secrets/inventories/prod
@@ -74,7 +78,8 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
   their access to the VMs' dumps).
 - Operations, outside `site.yml`: `update.yml` (upgrades the host, reboots it onto a new
   kernel, then each VM in turn, and Doco-CD), `recreate-vm.yml` (a VM on a fresh system disk),
-  `vpn-clients.yml` (writes the devices' VPN configurations on the personal computer).
+  `vpn-clients.yml` (writes the devices' VPN configurations on the personal computer),
+  `doco-cd-source.yml` (points every Doco-CD at another source of the repo).
 - `group_vars/`: values shared by both environments that tie roles together, such as the
   host's firewall rules (`group_vars/pve/firewall.yml`) and the table of the Role VMs
   (`group_vars/all/vms.yml`, `vm_table`; an inventory changes it through `vms_overrides`). They
@@ -93,12 +98,13 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 | `pve_wireguard` | VPN Server: `wg0` from the Secrets Repo's keys and devices, IP forwarding, the tunnel's traffic NATed behind the host |
 | `pve_ups` | NUT: driver, local `upsd`, `upsmon` that shuts the host down on low battery (lab: `dummy-ups`) |
 | `pve_monitoring` | node-exporter (port 9100) with Debian's textfile collectors (SMART, NVMe, ZFS pools, pending updates), a UPS collector, unit states; smartd's self-tests and warnings |
-| `pve_firewall` | Proxmox firewall: incoming refused by default, the `management` IP set (`lan_subnet` and the VPN), the host's rules, one `<vmid>.fw` per Role VM (with the ports of `vms/common/` for the Monitoring VM) and for the Samba LXC |
+| `pve_firewall` | Proxmox firewall: incoming refused by default, the `management` IP set (`lan_subnet` and the VPN), the host's rules, one `<vmid>.fw` per Role VM (with the ports of `vms/common/` for the Monitoring VM, and the outgoing limits of `lan_out`) and for the Samba LXC |
 | `pve_vm` | The Role VMs of `vm_table`: Ubuntu's cloud image, creation (system disk imported from it, empty data disk, cloud-init), memory, CPUs, address, the GPU (PCI mapping) and the shared folders (directory mappings, read-only bind mounts) |
 | `ubuntu_base` | In each VM: guest agent, zram swap, data disk on `/var/lib/docker-data`, shared folders on `/srv/<name>`, SSH by key only, nightly updates in the VM's slot |
 | `nvidia` | In the GPU VM, before `docker`: Ubuntu's server driver (open modules, no DKMS, NVENC and NVDEC), nouveau kept off, NVIDIA's container toolkit in the nightly updates, `nvidia-persistenced` started before Docker |
 | `docker` | Docker from Docker's repository, its major version held; its and containerd's data on the data disk; in the GPU VM, NVIDIA's runtime as the default |
-| `doco_cd` | Doco-CD at a pinned version, its poll configuration and night window, and the VM's variables file built from `vms/<vm>/.env.example` and `vm_env` |
+| `doco_cd` | Doco-CD at a pinned version, its poll configuration (one of `doco_cd_sources`) and night window, the VM's variables file built from `vms/<vm>/.env.example` and `vm_env`, and registry credentials where a Custom App runs |
+| `forgejo_runner` | On the Runner VM: Forgejo's runner binary (pinned, checked by its sha256), the runners `ci` (no Docker socket for its jobs) and `build` (the socket, for image builds), one systemd service each, registered offline in the Forge VM's Forgejo with the secrets of the Secrets Repo |
 | `common_stacks` | On a VM without Doco-CD (the Runner): the stacks of `vms/common/`, copied from the working clone and started |
 | `pve_samba` | The Samba LXC of `samba_lxc` (`group_vars/all/samba.yml`): Proxmox's Ubuntu 26.04 template, an unprivileged container, its address, memory, and one mount point per share (a read-only one for `media`); the read-write folders owned by its owner's account |
 | `samba` | In the Samba LXC: SSH by key only, Samba (SMB 3 on port 445, no NetBIOS) with the shares `files` and `media` for the owner's account only, its password, nightly updates (`ubuntu_base`'s, at its own slot) |

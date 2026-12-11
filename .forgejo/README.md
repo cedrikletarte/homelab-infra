@@ -26,8 +26,9 @@ starts no workflow. Every Doco-CD instance deploys `production` (ADR 0005).
 to 05:30, America/Toronto. It does nothing until the repository variable `RENOVATE_ENABLED` is
 `true`.
 
-The jobs run on the runner without Docker access (label `ci`), each in a pinned image that
-Renovate updates. Those images have no Node.js, so no job uses an action: each fetches its commit
+The jobs run on the runner whose jobs get no Docker socket (label `ci`), each in a pinned image
+that Renovate updates. The other runner, `build`, hands its jobs the Runner VM's Docker socket:
+only image builds use it (`ansible/roles/forgejo_runner`). Those images have no Node.js, so no job uses an action: each fetches its commit
 with git and the automatic token.
 
 ## One-time setup in Forgejo
@@ -35,25 +36,31 @@ with git and the automatic token.
 At step 2.4, once the repo is pushed. Secrets and variables are entered by hand, each with its
 copy in the Secrets Repo (ADR 0006).
 
-1. The Runner VM's runners are registered for the repo (Ansible). The ordinary one carries the
-   `ci` label.
-2. In the repo's *Settings > Branches*, protect `production`: no force push, no deletion. Pushes
-   stay allowed to the users with write access, which the automatic token has.
-3. Create the bot account `renovate-bot` with a full name and an email address, give it write
+1. The Runner VM's runners are registered for the whole instance by Ansible (`vms.yml -e
+   vm=runner`, once Forgejo runs): `runner-ci` with the `ci` label, `runner-build` with `build`.
+2. The repo is public (*Settings > Repository*, visibility): the Doco-CD instances read it from
+   the Forge VM's port 3000 without an account.
+3. In the repo's *Settings > Branches*, protect `production` (rule `production`, pushes enabled
+   for everyone with write access, which the automatic token has). A protected branch refuses
+   force pushes and deletion; Forgejo has no setting for either.
+4. Create the bot account `renovate-bot` with a full name and an email address, give it write
    access to the repo, and create its access token with the scopes `repository` read and write,
    `user` read, `issue` read and write, `organization` read, and `package` read for the
    portfolio's image.
-4. Create a GitHub fine-grained token, public repositories read-only, no permission: Renovate
+5. Create a GitHub fine-grained token, public repositories read-only, no permission: Renovate
    reads release notes with it.
-5. In the repo's *Settings > Actions > Secrets*:
+6. In the repo's *Settings > Actions > Secrets*:
    - `RENOVATE_TOKEN`: the bot account's token.
    - `GITHUB_COM_TOKEN`: the GitHub token.
    - `RENOVATE_HOST_RULES`: the bot's access to the registry,
      `[{"matchHost": "<forge host>", "username": "renovate-bot", "password": "<bot token>"}]`.
-6. In *Settings > Actions > Variables*:
+7. In *Settings > Actions > Variables*:
    - `RENOVATE_REGISTRY_ALIASES`: `{"${PORTFOLIO_REGISTRY}": "<forge host>/<owner>"}`, the
      value of `PORTFOLIO_REGISTRY` in the Services VM's variables, so that Renovate reads the
      portfolio's image.
    - `RENOVATE_ENABLED`: left unset until step 3.5, then `true`.
-7. Push mirror of the repo to the public GitHub repo (*Settings > Repository > Mirror*), branches
+8. Push mirror of the repo to the public GitHub repo (*Settings > Repository > Mirror*), branches
    `main` and `production`, synced on each push.
+9. Registry credentials of the Services VM, for Doco-CD (ADR 0003): an access token of the owner
+   with the scope `package` read only, in `doco_cd_registry_auths` of the Secrets Repo (the
+   private name as key, the owner and the token), then `vms.yml -e vm=services`.
