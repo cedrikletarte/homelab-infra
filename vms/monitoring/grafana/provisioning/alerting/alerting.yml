@@ -1,7 +1,7 @@
 # The alerts (docs/new-server/architecture.md, section 10, "Alerts"), the Discord channel they go
 # to, and the heartbeat to healthchecks.io. Every rule queries Prometheus with an expression that
-# returns a series only while something is wrong, so its condition is "above 0", and no data is
-# all is well.
+# returns a series above 0 only while something is wrong (hence 1 - x > 0 rather than x == 0,
+# whose value is 0), so its condition is "above 0", and no data is all is well.
 #
 # Two levels, as the label severity: urgent (a failed disk, a power outage) is sent at once;
 # normal waits out the night, 23:00 to 06:00, and is sent then if it still fires. A VM that did
@@ -211,7 +211,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: 'smartmon_device_smart_healthy == 0'
+              expr: '1 - smartmon_device_smart_healthy > 0'
           - *threshold
         for: 0s
         labels: { severity: urgent }
@@ -287,7 +287,7 @@ groups:
           - refId: A
             relativeTimeRange: { from: 600, to: 0 }
             datasourceUid: prometheus
-            model: { refId: A, instant: true, expr: 'ups_up == 0' }
+            model: { refId: A, instant: true, expr: '1 - ups_up > 0' }
           - *threshold
         # NUT loses the UPS for a few seconds after a boot, and now and then (Data stale).
         for: 5m
@@ -322,7 +322,7 @@ groups:
           - refId: A
             relativeTimeRange: { from: 600, to: 0 }
             datasourceUid: prometheus
-            model: { refId: A, instant: true, expr: 'up{job="node"} == 0' }
+            model: { refId: A, instant: true, expr: '1 - up{job="node"} > 0' }
           - *threshold
         # At night, held until 06:00: a VM not back from its nightly update by then.
         for: 10m
@@ -341,8 +341,10 @@ groups:
               refId: A
               instant: true
               # Security updates are never phased: the nightly update installs them by the next
-              # morning, unless it fails.
-              expr: 'min_over_time((sum by (instance) (apt_upgrades_pending{instance!="hypervisor", origin=~".*-security.*"}))[2d:1h]) > 0'
+              # morning, unless it fails. Only on two full days of history (48 hourly points).
+              expr: >-
+                min_over_time((sum by (instance) (apt_upgrades_pending{instance!="hypervisor", origin=~".*-security.*"}))[2d:1h]) > 0
+                and count_over_time((sum by (instance) (apt_upgrades_pending{instance!="hypervisor", origin=~".*-security.*"}))[2d:1h]) >= 48
           - *threshold
         for: 0s
         labels: { severity: normal }
@@ -359,7 +361,10 @@ groups:
             model:
               refId: A
               instant: true
-              expr: 'min_over_time(node_reboot_required{instance!="hypervisor"}[1d]) == 1'
+              # Only on a full day of history (24 hourly points).
+              expr: >-
+                min_over_time(node_reboot_required{instance!="hypervisor"}[1d:1h]) == 1
+                and count_over_time(node_reboot_required{instance!="hypervisor"}[1d:1h]) >= 24
           - *threshold
         for: 0s
         labels: { severity: normal }
@@ -377,10 +382,10 @@ groups:
               refId: A
               instant: true
               # Pending for 30 days in a row: the monthly maintenance (update.yml) was missed.
-              # Only once Prometheus holds 30 days.
+              # Only on 30 full days of history (720 hourly points).
               expr: >-
                 min_over_time((sum(apt_upgrades_pending{instance="hypervisor"}) > bool 0)[30d:1h]) == 1
-                and on() (time() - prometheus_tsdb_lowest_timestamp_seconds > 2592000)
+                and count_over_time((sum(apt_upgrades_pending{instance="hypervisor"}) > bool 0)[30d:1h]) >= 720
           - *threshold
         for: 0s
         labels: { severity: normal }
@@ -414,7 +419,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: 'up{job="doco-cd"} == 0 and on(instance) up{job="node"} == 1'
+              expr: '1 - up{job="doco-cd"} > 0 and on(instance) up{job="node"} == 1'
           - *threshold
         for: 10m
         labels: { severity: normal }
@@ -449,7 +454,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: 'up{job!~"node|doco-cd|nvidia-gpu"} == 0 and on(instance) up{job="node"} == 1'
+              expr: '1 - up{job!~"node|doco-cd|nvidia-gpu"} > 0 and on(instance) up{job="node"} == 1'
           - *threshold
         for: 10m
         labels: { severity: normal }
@@ -469,7 +474,7 @@ groups:
               instant: true
               # The textfile's job label becomes exported_job (Prometheus keeps job).
               expr: >-
-                (homelab_backup_success{exported_job=~"restic-check-b2|vzdump"} == 0)
+                (1 - homelab_backup_success{exported_job=~"restic-check-b2|vzdump"} > 0)
                 or (time() - homelab_backup_last_success_timestamp_seconds{exported_job=~"restic-check-b2|vzdump"} > 8 * 86400)
           - *threshold
         for: 0s
@@ -488,7 +493,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: 'node_systemd_unit_state{instance="hypervisor", name="wg-quick@wg0.service", state="active"} == 0'
+              expr: '1 - node_systemd_unit_state{instance="hypervisor", name="wg-quick@wg0.service", state="active"} > 0'
           - *threshold
         for: 5m
         labels: { severity: normal }
