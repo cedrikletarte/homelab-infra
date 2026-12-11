@@ -17,6 +17,9 @@ services:
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
       GF_NEWS_NEWS_FEED_ENABLED: "false"
+      # SQLite in WAL mode: without it, its start on a slow disk ends in "database is locked"
+      # errors, and requests fail meanwhile.
+      GF_DATABASE_WAL: "true"
       # Only built-in data sources: no plugin downloaded at start.
       GF_PLUGINS_PREINSTALL_DISABLED: "true"
       # Read by provisioning/alerting/alerting.yml.
