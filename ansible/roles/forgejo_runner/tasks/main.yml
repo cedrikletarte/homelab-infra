@@ -4,7 +4,9 @@
     that:
       - forgejo_runner_instances | map(attribute='name') | difference((forgejo_runner_secrets | default({})).keys()) | length == 0
       - (forgejo_runner_secrets | default({})).values() | map('string') | reject('match', '^[0-9a-f]{40}$') | length == 0
-    fail_msg: forgejo_runner_secrets (Secrets Repo) needs 40 hexadecimal characters for each of {{ forgejo_runner_instances | map(attribute='name') | join(', ') }}.
+    fail_msg: >-
+      forgejo_runner_secrets (Secrets Repo) needs 40 hexadecimal characters for each of
+      {{ forgejo_runner_instances | map(attribute='name') | join(', ') }}.
     quiet: true
 
 # --- The binary ------------------------------------------------------------------------------
