@@ -90,7 +90,7 @@ Nothing leaves the lab, notifications included: Grafana's alerts and heartbeat, 
 relay of Doco-CD's notifications, go to port 9999 of the Monitoring VM (`vm_env.monitoring` of
 the lab's Secrets Repo). To see them, start a listener there by hand, and stop it afterwards:
 
-    docker run --rm -p 9999:8080 mendhak/http-https-echo:<version>   # each request in its log
+    docker run --rm -p 9999:8080 mendhak/http-https-echo:43   # each request in its log
 
 Memory runs out once the stacks run: a VM with a shared folder (virtiofs) never gives its
 memory back to the balloon, and when the nested Proxmox is full its kernel kills whole VMs.

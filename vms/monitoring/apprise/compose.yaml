@@ -4,8 +4,10 @@
 # the firewall to the VMs that run Doco-CD only.
 services:
   apprise:
-    image: caronc/apprise:v2.4.0
+    image: caronc/apprise:2.4.0
     restart: unless-stopped
+    # Started as root, it creates its own user, which needs capabilities; as a user, it skips it.
+    user: "1000:1000"
     environment:
       TZ: America/Toronto
       APPRISE_STATELESS_URLS: ${APPRISE_ACTIVITY_URL}
