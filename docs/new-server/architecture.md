@@ -268,6 +268,8 @@ Guest OS and tooling: [ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md).
   variables. Doco-CD deploys it on every VM that has Doco-CD; Ansible starts it on the Runner
   VM.
 - One variables file per VM, written by Ansible outside the repo (section 8).
+- Docker's networks in a range of their own, apart from the LAN and the VPN: Docker's default
+  ranges reach the LAN's after a few stacks.
 
 ## 6. Services
 
