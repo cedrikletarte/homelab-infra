@@ -472,10 +472,11 @@ groups:
             model:
               refId: A
               instant: true
-              # The textfile's job label becomes exported_job (Prometheus keeps job).
+              # The textfile's job label becomes exported_job (Prometheus keeps job). Every
+              # repository's check: restic-check-b2 (restic-check-lab in the lab).
               expr: >-
-                (1 - homelab_backup_success{exported_job=~"restic-check-b2|vzdump"} > 0)
-                or (time() - homelab_backup_last_success_timestamp_seconds{exported_job=~"restic-check-b2|vzdump"} > 8 * 86400)
+                (1 - homelab_backup_success{exported_job=~"restic-check-.*|vzdump"} > 0)
+                or (time() - homelab_backup_last_success_timestamp_seconds{exported_job=~"restic-check-.*|vzdump"} > 8 * 86400)
           - *threshold
         for: 0s
         labels: { severity: normal }
