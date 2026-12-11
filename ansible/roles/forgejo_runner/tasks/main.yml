@@ -81,7 +81,12 @@
       - "{{ inventory_hostname }}-{{ item.name }}"
       - --secret-stdin
     stdin: "{{ forgejo_runner_secrets[item.name] }}"
+    # Exactly the 40 characters: a newline would make 41.
+    stdin_add_newline: false
   delegate_to: "{{ forgejo_runner_forge_host }}"
+  vars:
+    # The VMs' ansible_host reads inventory_hostname, which stays the runner's when delegating.
+    ansible_host: "{{ vm_ips[forgejo_runner_forge_host] }}"
   register: forgejo_runner_registered
   changed_when: false
   # Forgejo may still be starting.
