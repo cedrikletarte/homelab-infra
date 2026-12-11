@@ -1,0 +1,48 @@
+# Renovate (renovate.json): opens and updates the dependency pull requests, and pushes the automerge
+# branch to main once ci.yml passed on it. Every hour at night: a run creates or updates the
+# automerge branch, ci.yml runs on it, and a later run inside the automerge window (renovate.json)
+# pushes it: 01:30 prepares, 02:30 to 05:30 push. A push at night is deployed from 06:00, when the
+# Doco-CD instances leave their night window.
+#
+# Off until the repository variable RENOVATE_ENABLED is "true": Renovate stays off from the freeze to
+# the end of the stabilization (docs/new-server/migration.md, steps 1.7 and 3.5). Setup:
+# .forgejo/README.md.
+
+name: renovate
+
+on:
+  schedule:
+    - cron: "30 1-5 * * *"
+      timezone: America/Toronto
+  workflow_dispatch:
+
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    if: vars.RENOVATE_ENABLED == 'true'
+    runs-on: ci
+    container:
+      image: ghcr.io/renovatebot/renovate:45.15.3
+    env:
+      RENOVATE_PLATFORM: forgejo
+      RENOVATE_ENDPOINT: ${{ github.server_url }}
+      RENOVATE_REPOSITORIES: ${{ github.repository }}
+      # The bot account's token, and a GitHub token that only reads release notes.
+      RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
+      GITHUB_COM_TOKEN: ${{ secrets.GITHUB_COM_TOKEN }}
+      # The forge's registry is a private name: the portfolio's image is written
+      # ${PORTFOLIO_REGISTRY}/portfolio in the repo. A variable maps it to the registry, a secret
+      # holds the hostRules that read it.
+      RENOVATE_REGISTRY_ALIASES: ${{ vars.RENOVATE_REGISTRY_ALIASES || '{}' }}
+      RENOVATE_HOST_RULES: ${{ secrets.RENOVATE_HOST_RULES || '[]' }}
+      RENOVATE_ONBOARDING: "false"
+      RENOVATE_REQUIRE_CONFIG: required
+      # The bot account's own address embeds the forge's host; the repo is mirrored publicly.
+      RENOVATE_GIT_AUTHOR: Renovate Bot <bot@renovateapp.com>
+      LOG_LEVEL: info
+    steps:
+      - name: renovate
+        run: renovate

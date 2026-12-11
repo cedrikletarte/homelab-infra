@@ -223,8 +223,9 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    - The temporary Forgejo's data copied as it is (same version) from the SSD 870.
    - The Forge VM's Doco-CD starts from the GitHub mirror, then reads Forgejo.
    - The Secrets Repo and the issues repo are pushed to Forgejo.
-   - The runners start. CI variables, schedules, push mirrors (this repo and the projects
-     mirrored today) and Discord notifications are recreated by hand.
+   - The runners start. CI secrets and variables, the protection of `production`, push mirrors
+     (this repo and the projects mirrored today) and Discord notifications are recreated by hand
+     (`.forgejo/README.md`); the schedules are in the workflow files.
    - The first pipeline on `main` creates `production`; Ansible then points every Doco-CD at
      Forgejo's `production`.
    - The freeze ends for CI; Renovate stays off.
@@ -261,7 +262,8 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    the BIOS powers the server on again); a weekly vzdump, written to a `vzdump` folder on
    IronWolf #1 until the pool exists.
 5. **Renovate:** branch automerge checked on Forgejo (it waits for the pipeline) before
-   Renovate is turned back on. Updates of the applications resume.
+   Renovate is turned back on, by the repository variable `RENOVATE_ENABLED`. Updates of the
+   applications resume.
 6. **Clean-up:** once every stack of `vms/` runs, the old folders (`stacks/`,
    `stacks-unused/`, `infrastructure/`, `dockerfiles/`, `deployments/`, `scripts/`,
    `ansible-ubuntu/`) are deleted from the repo. The old Cloudflare API token, shared by the

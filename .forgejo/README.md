@@ -1,0 +1,59 @@
+# .forgejo: CI and Renovate on Forgejo
+
+The Forgejo Actions workflows of this repo. They run once the repo is on the forge (step 2.4 of
+`docs/new-server/migration.md`); until then GitLab runs `.gitlab-ci.yml`, which ignores `vms/`.
+GitHub does not run them: it reads `.github/workflows` only.
+
+## Workflows
+
+`workflows/ci.yml` runs on every push to `main`, every push to a `renovate/` branch (the
+automerge branch and the branches of Renovate's pull requests) and every other pull request:
+
+| Job | Checks |
+|---|---|
+| `compose-config` | `docker compose config` on every stack of `vms/`, against its VM's `.env.example`; a variable missing there fails |
+| `shellcheck` | Every shell script, at `warning` severity |
+| `gitleaks` | The whole git history for secrets |
+| `ansible` | `ansible-lint` and a syntax check of every playbook, without the Secrets Repo (`ansible/.ansible-lint`, `ansible/requirements-ci.txt`) |
+| `renovate-config` | `renovate.json` |
+| `production` | Nothing: on a push to `main`, once the jobs above passed, moves `production` to that commit |
+
+`production` only moves forward: a run whose commit is already in `production` leaves it alone,
+and a push that is not a fast-forward fails. The job pushes with the automatic token, so its push
+starts no workflow. Every Doco-CD instance deploys `production` (ADR 0005).
+
+`workflows/renovate.yml` runs Renovate on a schedule in the workflow file: every hour from 01:30
+to 05:30, America/Toronto. It does nothing until the repository variable `RENOVATE_ENABLED` is
+`true`.
+
+The jobs run on the runner without Docker access (label `ci`), each in a pinned image that
+Renovate updates. Those images have no Node.js, so no job uses an action: each fetches its commit
+with git and the automatic token.
+
+## One-time setup in Forgejo
+
+At step 2.4, once the repo is pushed. Secrets and variables are entered by hand, each with its
+copy in the Secrets Repo (ADR 0006).
+
+1. The Runner VM's runners are registered for the repo (Ansible). The ordinary one carries the
+   `ci` label.
+2. In the repo's *Settings > Branches*, protect `production`: no force push, no deletion. Pushes
+   stay allowed to the users with write access, which the automatic token has.
+3. Create the bot account `renovate-bot` with a full name and an email address, give it write
+   access to the repo, and create its access token with the scopes `repository` read and write,
+   `user` read, `issue` read and write, `organization` read, and `package` read for the
+   portfolio's image.
+4. Create a GitHub fine-grained token, public repositories read-only, no permission: Renovate
+   reads release notes with it.
+5. In the repo's *Settings > Actions > Secrets*:
+   - `RENOVATE_TOKEN`: the bot account's token.
+   - `GITHUB_COM_TOKEN`: the GitHub token.
+   - `RENOVATE_HOST_RULES`: the bot's access to the registry,
+     `[{"matchHost": "<forge host>", "username": "renovate-bot", "password": "<bot token>"}]`.
+6. In *Settings > Actions > Variables*:
+   - `RENOVATE_REGISTRY_ALIASES`: `{"${PORTFOLIO_REGISTRY}": "<forge host>/<owner>"}`, the
+     value of `PORTFOLIO_REGISTRY` in the Services VM's variables, so that Renovate reads the
+     portfolio's image.
+   - `RENOVATE_ENABLED`: left unset until step 3.5, then `true`.
+7. Push mirror of the repo to the public GitHub repo (*Settings > Repository > Mirror*), branches
+   `main` and `production`, synced on each push.

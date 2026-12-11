@@ -4,7 +4,9 @@ Configures the Proxmox server of `docs/new-server/architecture.md`: the Hypervis
 guests and their tooling, from the owner's personal computer, never from the server or from CI
 ([ADR 0004](../docs/adr/0004-ubuntu-vms-managed-by-ansible.md)). The old Ubuntu install's roles
 are in `ansible-ubuntu/`. The Proxmox install itself (answer file, ISO) is in `proxmox/`, the
-nested Proxmox in `lab/`.
+nested Proxmox in `lab/`. CI only checks this folder, without the Secrets Repo: `ansible-lint`
+(`.ansible-lint`, with the findings kept on purpose in `.ansible-lint-ignore`) and a syntax check
+of every playbook (`.forgejo/README.md`).
 
 ## Setup, once
 

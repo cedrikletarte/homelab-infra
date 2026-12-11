@@ -1,0 +1,4 @@
+# Findings kept on purpose, one per line: path and rule (the reasons are in .ansible-lint).
+roles/common_stacks/tasks/main.yml var-naming[no-role-prefix]
+roles/pve_vm/defaults/main.yml var-naming[no-role-prefix]
+roles/pve_vm/tasks/main.yml jinja[invalid]

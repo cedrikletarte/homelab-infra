@@ -6,6 +6,16 @@
   "description": "Merge requests (everything not automerged) are opened and updated on Saturdays only, so they come in one weekly batch",
   "schedule": ["* 0-5 * * 6"],
   "internalChecksFilter": "strict",
+  "customManagers": [
+    {
+      "description": "Doco-CD's image, pinned in its Ansible role: Ansible starts it and updates it, Doco-CD never updates itself",
+      "customType": "regex",
+      "managerFilePatterns": ["/^ansible/roles/doco_cd/defaults/main\\.yml$/"],
+      "matchStrings": ["doco_cd_version: (?<currentValue>\\S+)"],
+      "depNameTemplate": "ghcr.io/kimdre/doco-cd",
+      "datasourceTemplate": "docker"
+    }
+  ],
   "packageRules": [
     {
       "description": "Images this repo does not version: Nextcloud AIO updates itself from its own interface, portfolio-app is built locally by CI",
@@ -46,13 +56,24 @@
     },
     {
       "description": "A Postgres or Valkey major version needs a data migration (dump/restore or pg_upgrade), never a tag bump",
-      "matchPackageNames": ["postgres", "docker.io/valkey/valkey"],
+      "matchPackageNames": ["postgres", "docker.io/valkey/valkey", "valkey/valkey"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Nextcloud cannot skip a major version when it upgrades: one merge request per major, merged in order",
+      "matchPackageNames": ["nextcloud"],
+      "separateMultipleMajor": true
+    },
+    {
+      "description": "Forgejo runs its LTS line: moving to the next LTS is a change made by hand, with its release notes; Renovate follows the current line",
+      "matchPackageNames": ["/(^|/)forgejo/forgejo$/"],
       "matchUpdateTypes": ["major"],
       "enabled": false
     },
     {
       "description": "The media apps have the same release rhythm: their major updates come in one merge request",
-      "matchFileNames": ["stacks/multimedia/**"],
+      "matchFileNames": ["stacks/multimedia/**", "vms/media/**"],
       "matchPackageNames": ["!qmcgaw/gluetun", "!plexinc/pms-docker"],
       "groupName": "multimedia"
     },
@@ -62,6 +83,9 @@
       "matchPackageNames": [
         "!postgres",
         "!docker.io/valkey/valkey",
+        "!valkey/valkey",
+        "!nextcloud",
+        "!/(^|/)forgejo/forgejo$/",
         "!gitlab/gitlab-ee",
         "!gitlab/gitlab-runner",
         "!/^ghcr\\.io/immich-app//",
@@ -81,11 +105,14 @@
       "automergeSchedule": ["* 2-5 * * 1-6"]
     },
     {
-      "description": "The same updates of the services where a bad release loses data, access or the network: one weekly merge request, merged by hand (Immich and GitLab keep their own groups)",
+      "description": "The same updates of the services where a bad release loses data, access or the network: one weekly merge request, merged by hand (Immich and GitLab keep their own groups). Nextcloud upgrades its data when it starts; Forgejo holds the repo that deploys everything else",
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "matchPackageNames": [
         "postgres",
         "docker.io/valkey/valkey",
+        "valkey/valkey",
+        "nextcloud",
+        "/(^|/)forgejo/forgejo$/",
         "vaultwarden/server",
         "traefik",
         "crowdsecurity/crowdsec",

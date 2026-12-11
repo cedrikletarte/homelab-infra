@@ -1,0 +1,20 @@
+---
+# ansible-lint, run by the CI (.forgejo/workflows/ci.yml) from this folder.
+# Rules that go against this repo's conventions:
+skip_list:
+  # A task name may start with the program it is about: "smartd runs", "zram swap".
+  - name[casing]
+  # The VM a task works on prefixes its name: "{{ pve_vm.key }}: create".
+  - name[template]
+  # No play uses the free strategy.
+  - run-once[task]
+  # A task that follows a change in the same role is kept next to it on purpose, when a handler
+  # would run too late (after the next tasks, which need it).
+  - no-handler
+
+# .ansible-lint-ignore holds three findings kept on purpose:
+# - common_stacks sets the fact common_stacks: the role's own name, which the rule wants as a prefix.
+# - vm_dataset_paths is an inventory variable that pve_vm and pve_samba both read; pve_vm only
+#   gives it a default.
+# - The directory mappings of pve_vm read a variable of the same task (vars:), which the linter
+#   renders before it exists.
