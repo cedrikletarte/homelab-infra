@@ -143,8 +143,9 @@ jobs:
           renovate-config-validator --strict
 
   # Moves production to this commit of main, once every check passed. Fast-forward only: a run that
-  # finds production already at or past its commit (a newer run went first) leaves it alone. A push
-  # made with the automatic token starts no workflow.
+  # finds production already at or past its commit (a newer run went first) leaves it alone. The push
+  # is made as the account ci-bot, the only one allowed to push the protected branch: Forgejo refuses
+  # the automatic token there. No workflow runs on a push to production.
   production:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [compose-config, shellcheck, gitleaks, ansible, renovate-config]
@@ -159,9 +160,12 @@ jobs:
           apk add --no-cache -q git
           eval "$CHECKOUT"
       - name: move production
+        env:
+          PRODUCTION_TOKEN: ${{ secrets.PRODUCTION_TOKEN }}
         run: |
           set -e
           auth=$(printf 'x-access-token:%s' "$FORGEJO_TOKEN" | base64 | tr -d '\n')
+          push_auth=$(printf 'ci-bot:%s' "$PRODUCTION_TOKEN" | base64 | tr -d '\n')
           remote="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           if git -c http.extraHeader="Authorization: basic $auth" fetch -q "$remote" production 2>/dev/null; then
             if git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
@@ -171,5 +175,5 @@ jobs:
           else
             echo "production does not exist yet: this run creates it"
           fi
-          git -c http.extraHeader="Authorization: basic $auth" push "$remote" "$GITHUB_SHA:refs/heads/production"
+          git -c http.extraHeader="Authorization: basic $push_auth" push "$remote" "$GITHUB_SHA:refs/heads/production"
           echo "production moved to $(git rev-parse --short "$GITHUB_SHA")"

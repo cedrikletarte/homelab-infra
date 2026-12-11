@@ -19,8 +19,9 @@ automerge branch and the branches of Renovate's pull requests) and every other p
 | `production` | Nothing: on a push to `main`, once the jobs above passed, moves `production` to that commit |
 
 `production` only moves forward: a run whose commit is already in `production` leaves it alone,
-and a push that is not a fast-forward fails. The job pushes with the automatic token, so its push
-starts no workflow. Every Doco-CD instance deploys `production` (ADR 0005).
+and a push that is not a fast-forward fails. The job pushes as the account `ci-bot`, the only one
+the protection of `production` lets push: Forgejo refuses the automatic token on a protected
+branch (its pre-receive hook looks for a real user). No workflow runs on a push to `production`. Every Doco-CD instance deploys `production` (ADR 0005).
 
 `workflows/renovate.yml` runs Renovate on a schedule in the workflow file: every hour from 01:30
 to 05:30, America/Toronto. It does nothing until the repository variable `RENOVATE_ENABLED` is
@@ -40,9 +41,11 @@ copy in the Secrets Repo (ADR 0006).
    vm=runner`, once Forgejo runs): `runner-ci` with the `ci` label, `runner-build` with `build`.
 2. The repo is public (*Settings > Repository*, visibility): the Doco-CD instances read it from
    the Forge VM's port 3000 without an account.
-3. In the repo's *Settings > Branches*, protect `production` (rule `production`, pushes enabled
-   for everyone with write access, which the automatic token has). A protected branch refuses
-   force pushes and deletion; Forgejo has no setting for either.
+3. Create the account `ci-bot` (no email notifications), give it write access to the repo, and
+   create its access token with the scope `repository` read and write: the secret
+   `PRODUCTION_TOKEN` (step 6). In the repo's *Settings > Branches*, protect `production` (rule
+   `production`): pushes allowed to `ci-bot` only. A protected branch refuses force pushes and
+   deletion; Forgejo has no setting for either.
 4. Create the bot account `renovate-bot` with a full name and an email address, give it write
    access to the repo, and create its access token with the scopes `repository` read and write,
    `user` read, `issue` read and write, `organization` read, and `package` read for the
@@ -50,6 +53,7 @@ copy in the Secrets Repo (ADR 0006).
 5. Create a GitHub fine-grained token, public repositories read-only, no permission: Renovate
    reads release notes with it.
 6. In the repo's *Settings > Actions > Secrets*:
+   - `PRODUCTION_TOKEN`: `ci-bot`'s token.
    - `RENOVATE_TOKEN`: the bot account's token.
    - `GITHUB_COM_TOKEN`: the GitHub token.
    - `RENOVATE_HOST_RULES`: the bot's access to the registry,
