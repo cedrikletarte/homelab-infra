@@ -13,9 +13,14 @@ doco_cd_dir: "{{ vm_data_dir }}/doco-cd"
 doco_cd_reference: production
 doco_cd_poll_interval: 5m
 
-# Notifications: Apprise in the Monitoring VM (vms/monitoring/apprise), stateless, which sends
-# them to the activity channel. success: deployments done and failed.
+# Notifications: through Apprise in the Monitoring VM (vms/monitoring/apprise), a stateless relay,
+# to doco_cd_notify_urls (Secrets Repo): the activity channel's Discord webhook as an Apprise URL,
+# discord://<webhook-id>/<webhook-token>. Doco-CD sends nothing without a target URL of its own,
+# so it reads it from a file beside the variables file. Empty: no notifications.
+# success: deployments done and failed.
 doco_cd_apprise_url: "http://{{ vm_ips.monitoring }}:8000/notify"
+doco_cd_notify_urls: ""
+doco_cd_notify_urls_file: "{{ doco_cd_env_dir }}/apprise-urls"
 doco_cd_notify_level: success
 
 # No deployment during the night window (01:00 to 06:00): backups, updates and reboots run then.

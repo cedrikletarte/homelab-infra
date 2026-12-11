@@ -52,6 +52,18 @@
   # a restart, which also redeploys the stacks that failed for want of it.
   notify: Restart Doco-CD
 
+# Beside the variables file, in the folder mounted into Doco-CD: the webhook stays out of its
+# compose file and its environment.
+- name: Target of the notifications
+  ansible.builtin.copy:
+    dest: "{{ doco_cd_notify_urls_file }}"
+    content: "{{ doco_cd_notify_urls }}\n"
+    owner: root
+    group: root
+    mode: "0600"
+  when: doco_cd_notify_urls | length > 0
+  notify: Restart Doco-CD
+
 # --- Doco-CD ---------------------------------------------------------------------------------
 
 - name: Stacks of the working clone, for a VM with exclusions
