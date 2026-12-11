@@ -14,6 +14,10 @@ services:
       SYNC_WINDOWS_FILE: /config/sync-windows.yaml
 {% endif %}
       METRICS_PORT: "{{ doco_cd_metrics_port }}"
+      # Deployments, done or failed, to the activity channel through Apprise in the Monitoring VM,
+      # which holds the channel's address.
+      APPRISE_API_URL: {{ doco_cd_apprise_url }}
+      APPRISE_NOTIFY_LEVEL: {{ doco_cd_notify_level }}
     ports:
       - "{{ doco_cd_metrics_port }}:{{ doco_cd_metrics_port }}"   # metrics, for Prometheus
     volumes:

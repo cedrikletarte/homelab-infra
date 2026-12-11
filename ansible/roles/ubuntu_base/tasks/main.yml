@@ -97,3 +97,30 @@
 
 - name: Nightly updates
   ansible.builtin.import_tasks: updates.yml
+
+# --- Metrics of the VM beyond node-exporter's own ---------------------------------------------
+
+# Debian's apt collector, as on the host: pending updates by origin (apt_upgrades_pending) and
+# node_reboot_required, written every 15 minutes into the folder node-exporter's textfile
+# collector reads (vms/common/node-exporter). Read by the "Nightly update not done" and "Reboot
+# pending" alerts. Without the recommended packages, which are for disks and IPMI.
+- name: Textfile collectors
+  ansible.builtin.apt:
+    name: prometheus-node-exporter-collectors
+    state: present
+    install_recommends: false
+
+# Made by Debian's node-exporter package, not installed here: node-exporter is a container.
+- name: Folder of the textfile metrics
+  ansible.builtin.file:
+    path: "{{ vm_textfile_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: The apt collector runs
+  ansible.builtin.systemd_service:
+    name: prometheus-node-exporter-apt.timer
+    state: started
+    enabled: true

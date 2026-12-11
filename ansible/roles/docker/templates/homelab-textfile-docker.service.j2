@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Collect the unhealthy containers for node-exporter
+After=docker.service
+
+[Service]
+Type=oneshot
+# sponge: moreutils, from ubuntu_base's textfile collectors. A failure keeps the last file.
+ExecStart=/bin/sh -o pipefail -c "/usr/local/lib/homelab/docker-health-textfile | sponge {{ vm_textfile_dir }}/docker_health.prom"

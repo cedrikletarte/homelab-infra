@@ -1,0 +1,10 @@
+#!/bin/sh
+# Prometheus metrics of the containers Docker reports unhealthy, for node-exporter's textfile
+# collector (ansible/roles/docker): one series per unhealthy container, none when all is well.
+# Read by the "Container unhealthy" alert. Usage: docker-health-textfile
+set -eu
+
+echo "# HELP homelab_container_unhealthy 1 for each container whose healthcheck fails."
+echo "# TYPE homelab_container_unhealthy gauge"
+docker ps --filter health=unhealthy --format '{{.Names}}' |
+	awk '{ print "homelab_container_unhealthy{name=\"" $0 "\"} 1" }'

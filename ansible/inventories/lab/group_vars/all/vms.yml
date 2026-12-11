@@ -9,7 +9,8 @@ vms_overrides:
     memory_max: 2048
     system_disk: 8
     data_disk: 6
-  monitoring: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6 }
+  # Its real memory: Prometheus and Grafana together.
+  monitoring: { system_disk: 8, data_disk: 10 }
   forge: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6 }
   runner: { memory_min: 1024, memory_max: 2048, system_disk: 12 }
   media: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6, cores: 2 }

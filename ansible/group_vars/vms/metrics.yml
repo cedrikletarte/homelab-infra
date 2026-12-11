@@ -1,0 +1,5 @@
+---
+# Where the textfile collectors of a VM write their metrics (Debian's default folder): the apt
+# collector (ubuntu_base) and the unhealthy containers (docker). node-exporter reads it through its
+# view of the root filesystem (vms/common/node-exporter).
+vm_textfile_dir: /var/lib/prometheus/node-exporter

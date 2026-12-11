@@ -46,8 +46,13 @@ vms:
     datasets: []
     gpu: false
     doco_cd: true
-    firewall_rules: []
+    firewall_rules:
+      - { comment: Grafana, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 3000 }
+      - { comment: Prometheus, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 9090 }
+      - { comment: Dozzle, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 8080 }
+      - { comment: Apprise, for the Doco-CD of every VM, source: "{{ vm_doco_cd_sources }}", proto: tcp, dport: 8000 }
     vzdump: true
+    # Nothing Critical: the metrics start again empty, the rest is in the repo.
     backup_dumps: []
   forge:
     vmid: 103
@@ -163,6 +168,12 @@ vms:
 
 # vms_overrides is set by an inventory only: a value here would win over it.
 vm_table: "{{ vms | combine(vms_overrides | default({}), recursive=True) }}"
+
+# The VMs that run Doco-CD, as one firewall source (Apprise, in the Monitoring VM, relays their
+# notifications).
+vm_doco_cd_sources: >-
+  {{ vm_table | dict2items | selectattr('value.doco_cd') | map(attribute='key')
+     | map('extract', vm_ips) | join(',') }}
 
 # Doco-CD's Prometheus metrics, published on every VM that runs it (doco_cd role) and opened to
 # the Monitoring VM by its firewall (pve_firewall).

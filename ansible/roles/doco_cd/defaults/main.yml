@@ -13,6 +13,11 @@ doco_cd_dir: "{{ vm_data_dir }}/doco-cd"
 doco_cd_reference: production
 doco_cd_poll_interval: 5m
 
+# Notifications: Apprise in the Monitoring VM (vms/monitoring/apprise), stateless, which sends
+# them to the activity channel. success: deployments done and failed.
+doco_cd_apprise_url: "http://{{ vm_ips.monitoring }}:8000/notify"
+doco_cd_notify_level: success
+
 # No deployment during the night window (01:00 to 06:00): backups, updates and reboots run then.
 doco_cd_sync_windows:
   - name: night

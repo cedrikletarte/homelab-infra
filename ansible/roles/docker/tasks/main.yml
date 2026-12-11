@@ -102,3 +102,38 @@
     content: |
       // Written by Ansible (ansible/roles/docker).
       Unattended-Upgrade::Allowed-Origins:: "Docker:${distro_codename}";
+
+# The unhealthy containers, as metrics for node-exporter (vms/common/node-exporter): Docker's own
+# metrics do not say which container. Read by the "Container unhealthy" alert.
+- name: Folder of the collector scripts
+  ansible.builtin.file:
+    path: /usr/local/lib/homelab
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Collector of the unhealthy containers
+  ansible.builtin.copy:
+    src: docker-health-textfile
+    dest: /usr/local/lib/homelab/docker-health-textfile
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Collector units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [homelab-textfile-docker.service, homelab-textfile-docker.timer]
+  register: docker_textfile_units
+
+- name: The collector runs
+  ansible.builtin.systemd_service:
+    name: homelab-textfile-docker.timer
+    state: started
+    enabled: true
+    daemon_reload: "{{ docker_textfile_units is changed }}"
