@@ -17,3 +17,7 @@ docker_nvidia_runtime: "{{ vm_table[inventory_hostname].gpu }}"
 # WSL reaches the lab from, and the VM then answers those machines into a Docker bridge. This
 # range is apart from the LAN, the VPN, the lab and WSL.
 docker_address_pool: 10.200.0.0/16
+
+# Registries whose certificate is not checked: the lab's Forgejo, behind Traefik's self-signed
+# certificate. None in production.
+docker_insecure_registries: []

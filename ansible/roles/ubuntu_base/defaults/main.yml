@@ -25,3 +25,7 @@ ubuntu_base_update_origins:
   - "${distro_id}ESMApps:${distro_codename}-apps-security"
   - "${distro_id}ESM:${distro_codename}-infra-security"
 ubuntu_base_update_extra_origins: []
+
+# Names the VM resolves without DNS, in /etc/hosts: { name, address }. The lab's private names,
+# which have no DNS record there. None in production.
+ubuntu_base_extra_hosts: []

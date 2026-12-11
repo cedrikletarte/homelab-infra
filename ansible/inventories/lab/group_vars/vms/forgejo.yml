@@ -1,0 +1,13 @@
+---
+# The lab's Forgejo is reached like production's, by its private name through Traefik, but that
+# name has no DNS record in the lab and Traefik's certificate is self-signed there. Every VM
+# resolves the name to the Platform VM, Docker trusts the registry without checking its
+# certificate (Runner and Services), and the runners and their jobs do the same.
+ubuntu_base_extra_hosts:
+  - { name: "{{ vm_env.forge.FORGEJO_DOMAIN }}", address: "{{ vm_ips.platform }}" }
+docker_insecure_registries:
+  - "{{ vm_env.forge.FORGEJO_DOMAIN }}"
+forgejo_runner_insecure: true
+forgejo_runner_envs:
+  GIT_SSL_NO_VERIFY: "true"
+forgejo_runner_container_options: "--add-host={{ vm_env.forge.FORGEJO_DOMAIN }}:{{ vm_ips.platform }}"

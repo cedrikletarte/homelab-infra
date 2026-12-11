@@ -1,8 +1,16 @@
 ---
 # The lab's Doco-CD instances follow main in the working clone, served by lab/git-daemon.sh
-# through Windows (lab/setup-host.ps1): a local commit is enough, nothing is pushed.
-doco_cd_source_url: "git://{{ vm_gateway }}/homelab-infra/.git"
-doco_cd_reference: main
+# through Windows (lab/setup-host.ps1): a local commit is enough, nothing is pushed. The lab's
+# Forgejo is the second source, to rehearse step 2.4 (doco-cd-source.yml -e doco_cd_source=forgejo);
+# there is no GitHub source in the lab.
+doco_cd_source: wsl
+doco_cd_sources:
+  wsl:
+    url: "git://{{ vm_gateway }}/homelab-infra/.git"
+    reference: main
+  forgejo:
+    url: "http://{{ vm_ips.forge }}:3000/{{ forgejo_owner }}/homelab-infra.git"
+    reference: production
 doco_cd_poll_interval: 1m
 # The lab is worked on at any hour.
 doco_cd_sync_windows: []

@@ -11,7 +11,8 @@ vms_overrides:
     data_disk: 6
   # Its real memory: Prometheus and Grafana together.
   monitoring: { system_disk: 8, data_disk: 10 }
-  forge: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6 }
+  # Its real memory: Forgejo, and its dumps.
+  forge: { system_disk: 8, data_disk: 6 }
   runner: { memory_min: 1024, memory_max: 2048, system_disk: 12 }
   media: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6, cores: 2 }
   # Its real sizes, apart from the disks: Immich and Nextcloud do not start in 1 GiB.

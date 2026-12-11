@@ -23,3 +23,6 @@
     # vms/common/, which Doco-CD deploys on the others.
     - role: common_stacks
       when: not vm_table[inventory_hostname].doco_cd
+    # The Forgejo Actions runners, registered in the Forge VM's Forgejo.
+    - role: forgejo_runner
+      when: inventory_hostname == 'runner'

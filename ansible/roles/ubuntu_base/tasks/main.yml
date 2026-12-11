@@ -17,6 +17,16 @@
   community.general.timezone:
     name: "{{ ubuntu_base_timezone }}"
 
+- name: Names resolved without DNS
+  ansible.builtin.blockinfile:
+    path: /etc/hosts
+    marker: "# {mark} homelab (ansible/roles/ubuntu_base)"
+    block: |
+      {% for host in ubuntu_base_extra_hosts %}
+      {{ host.address }} {{ host.name }}
+      {% endfor %}
+    state: "{{ 'present' if ubuntu_base_extra_hosts | length > 0 else 'absent' }}"
+
 - name: SSH by key only, no root login
   ansible.builtin.copy:
     dest: /etc/ssh/sshd_config.d/homelab.conf

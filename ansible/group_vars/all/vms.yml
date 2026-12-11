@@ -12,6 +12,8 @@
 #   doco_cd        Doco-CD deploys vms/<name>/ (and vms/common/)
 #   firewall_rules incoming flows beyond SSH and ping from the management set, and Doco-CD's
 #                  metrics from the Monitoring VM: { comment, source, proto, dport }
+#   lan_out        when set, the only outgoing flows to the LAN and the VPN (the management set),
+#                  the DNS server aside: { comment, dest, proto, dport }. The Internet stays open.
 #   vzdump         in the weekly vzdump (pve_vzdump)
 #   backup_dumps   the VM's Critical Data, asked for over SSH by the host every night (pve_restic):
 #                  { name, command }. The command runs as root in the VM and writes the dump on
@@ -64,9 +66,18 @@ vms:
     datasets: []
     gpu: false
     doco_cd: true
-    firewall_rules: []
+    firewall_rules:
+      # Traefik's route (the Platform VM runs Doco-CD too), and the repo, read by every Doco-CD.
+      - { comment: "Forgejo: Traefik, and the repo read by Doco-CD", source: "{{ vm_doco_cd_sources }}", proto: tcp, dport: 3000 }
+      - { comment: Forgejo SSH git, from the LAN and the VPN, source: +dc/management, proto: tcp, dport: 2222 }
     vzdump: true
-    backup_dumps: []
+    # Repositories, database (an SQL export of SQLite), LFS, the registry's packages and app.ini,
+    # in one tar. Not the logs, nor the search index, which Forgejo builds again.
+    backup_dumps:
+      - name: forgejo.tar
+        command: >-
+          docker exec forgejo-forgejo-1 forgejo dump --type tar --file - --tempdir /tmp
+          --skip-log --skip-index
   runner:
     vmid: 104
     memory_min: 2048
@@ -78,6 +89,10 @@ vms:
     gpu: false
     doco_cd: false
     firewall_rules: []
+    # Its jobs run whatever a workflow or an image brings: on the LAN, they reach Forgejo through
+    # Traefik (ROOT_URL: jobs, checkouts, production, the registry) and nothing else.
+    lan_out:
+      - { comment: Forgejo through Traefik, dest: "{{ vm_ips.platform }}", proto: tcp, dport: 443 }
     vzdump: false
     backup_dumps: []
   media:

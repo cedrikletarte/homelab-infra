@@ -1,8 +1,12 @@
 ---
-- name: The source is set
+- name: The source is known and complete
   ansible.builtin.assert:
-    that: doco_cd_source_url is defined
-    fail_msg: doco_cd_source_url is not set for this environment.
+    that:
+      - doco_cd_source in doco_cd_sources
+      - doco_cd_sources[doco_cd_source].url is search('^[a-z]+://[^/]+/[^/]+/')
+    fail_msg: >-
+      Source {{ doco_cd_source }}: not one of {{ doco_cd_sources.keys() | join(', ') }}, or its
+      address is incomplete (forgejo_owner, github_mirror_url in the Secrets Repo).
     quiet: true
 
 # --- The variables file ----------------------------------------------------------------------
@@ -63,6 +67,31 @@
     mode: "0600"
   when: doco_cd_notify_urls | length > 0
   notify: Restart Doco-CD
+
+# Beside it too, as a Docker configuration: Doco-CD reads it at each pull (DOCKER_CONFIG).
+- name: Folder of the registry credentials
+  ansible.builtin.file:
+    path: "{{ doco_cd_docker_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  when: doco_cd_registry_auths | length > 0
+
+- name: Registry credentials
+  ansible.builtin.copy:
+    dest: "{{ doco_cd_docker_config_dir }}/config.json"
+    content: |
+      {"auths": {
+      {% for registry, login in doco_cd_registry_auths.items() %}
+        "{{ registry }}": {"auth": "{{ (login.username ~ ':' ~ login.password) | b64encode }}"}{{ ',' if not loop.last else '' }}
+      {% endfor %}
+      }}
+    owner: root
+    group: root
+    mode: "0600"
+  when: doco_cd_registry_auths | length > 0
+  no_log: true
 
 # --- Doco-CD ---------------------------------------------------------------------------------
 

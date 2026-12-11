@@ -20,6 +20,10 @@ services:
       APPRISE_NOTIFY_URLS_FILE: {{ doco_cd_notify_urls_file }}
       APPRISE_NOTIFY_LEVEL: {{ doco_cd_notify_level }}
 {% endif %}
+{% if doco_cd_registry_auths | length > 0 %}
+      # The registry credentials (a Custom App's image), read at each pull.
+      DOCKER_CONFIG: {{ doco_cd_docker_config_dir }}
+{% endif %}
     ports:
       - "{{ doco_cd_metrics_port }}:{{ doco_cd_metrics_port }}"   # metrics, for Prometheus
     volumes:

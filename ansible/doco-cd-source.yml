@@ -1,0 +1,19 @@
+---
+# Switches every Doco-CD instance to another source of the repo (ADR 0005): to the GitHub mirror
+# when the forge is down, back to Forgejo once it is up (step 2.4 of migration.md goes the other
+# way). The source names are the keys of doco_cd_sources (ansible/roles/doco_cd):
+#
+#   ansible-playbook doco-cd-source.yml -i inventories/prod -i ../../homelab-secrets/inventories/prod -e doco_cd_source=github
+#
+# Only the poll configuration changes, and Doco-CD restarts to read it. The source holds until
+# the next run of a playbook with the doco_cd role (vms.yml, update.yml, site.yml), which brings
+# back the inventory's doco_cd_source: pass the same -e there while the forge is down. Without
+# -e, it puts every VM back on that default.
+- name: Point every Doco-CD at one source
+  hosts: vms
+  gather_facts: false
+  tasks:
+    - name: Doco-CD on that source
+      ansible.builtin.include_role:
+        name: doco_cd
+      when: vm_table[inventory_hostname].doco_cd

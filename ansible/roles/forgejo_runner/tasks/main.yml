@@ -1,0 +1,140 @@
+---
+- name: Every runner has its secret
+  ansible.builtin.assert:
+    that:
+      - forgejo_runners | map(attribute='name') | difference((forgejo_runner_secrets | default({})).keys()) | length == 0
+      - (forgejo_runner_secrets | default({})).values() | map('string') | reject('match', '^[0-9a-f]{40}$') | length == 0
+    fail_msg: forgejo_runner_secrets (Secrets Repo) needs 40 hexadecimal characters for each of {{ forgejo_runners | map(attribute='name') | join(', ') }}.
+    quiet: true
+
+# --- The binary ------------------------------------------------------------------------------
+
+- name: Git, which the runner needs
+  ansible.builtin.apt:
+    name: git
+    state: present
+
+- name: Folder of the runner's versions
+  ansible.builtin.file:
+    path: /usr/local/lib/forgejo-runner
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: The runner, at its version
+  ansible.builtin.get_url:
+    url: "{{ forgejo_runner_url }}"
+    dest: /usr/local/lib/forgejo-runner/forgejo-runner-{{ forgejo_runner_version }}
+    checksum: sha256:{{ forgejo_runner_sha256 }}
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: The version in use
+  ansible.builtin.file:
+    src: /usr/local/lib/forgejo-runner/forgejo-runner-{{ forgejo_runner_version }}
+    dest: /usr/local/bin/forgejo-runner
+    state: link
+  notify: Restart the runners
+
+# --- The account -----------------------------------------------------------------------------
+
+# In the docker group: it starts the jobs' containers. That is root on this VM, which holds
+# nothing but the runners (ADR 0003).
+- name: The runners' account
+  ansible.builtin.user:
+    name: "{{ forgejo_runner_user }}"
+    system: true
+    home: "{{ forgejo_runner_dir }}"
+    create_home: true
+    shell: /usr/sbin/nologin
+    groups: [docker]
+    append: true
+
+- name: Folder of each runner
+  ansible.builtin.file:
+    path: "{{ forgejo_runner_dir }}/{{ item.name }}"
+    state: directory
+    owner: "{{ forgejo_runner_user }}"
+    group: "{{ forgejo_runner_user }}"
+    mode: "0750"
+  loop: "{{ forgejo_runners }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+# --- Registration ----------------------------------------------------------------------------
+
+# Idempotent: the same secret gives the same runner. Its id is printed back.
+- name: Each runner registered in Forgejo
+  ansible.builtin.command:
+    argv:
+      - docker
+      - exec
+      - -i
+      - "{{ forgejo_runner_forge_container }}"
+      - forgejo
+      - forgejo-cli
+      - actions
+      - register
+      - --name
+      - "{{ inventory_hostname }}-{{ item.name }}"
+      - --secret-stdin
+    stdin: "{{ forgejo_runner_secrets[item.name] }}"
+  delegate_to: "{{ forgejo_runner_forge_host }}"
+  register: forgejo_runner_registered
+  changed_when: false
+  # Forgejo may still be starting.
+  retries: 20
+  delay: 15
+  until: forgejo_runner_registered is succeeded
+  loop: "{{ forgejo_runners }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+
+# --- Configuration and services --------------------------------------------------------------
+
+- name: Folder of the configurations
+  ansible.builtin.file:
+    path: "{{ forgejo_runner_config_dir }}"
+    state: directory
+    owner: root
+    group: "{{ forgejo_runner_user }}"
+    mode: "0750"
+
+# Holds the runner's token.
+- name: Configuration of each runner
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ forgejo_runner_config_dir }}/{{ item.item.name }}.yaml"
+    owner: root
+    group: "{{ forgejo_runner_user }}"
+    mode: "0640"
+  vars:
+    forgejo_runner: "{{ item.item }}"
+    forgejo_runner_uuid: "{{ item.stdout_lines | last }}"
+  loop: "{{ forgejo_runner_registered.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  no_log: true
+  notify: Restart the runners
+
+- name: The runners' service
+  ansible.builtin.template:
+    src: forgejo-runner@.service.j2
+    dest: /etc/systemd/system/forgejo-runner@.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart the runners
+
+- name: Each runner running
+  ansible.builtin.systemd_service:
+    name: forgejo-runner@{{ item.name }}.service
+    state: started
+    enabled: true
+    daemon_reload: true
+  loop: "{{ forgejo_runners }}"
+  loop_control:
+    label: "{{ item.name }}"

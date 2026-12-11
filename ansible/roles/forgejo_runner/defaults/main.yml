@@ -1,0 +1,42 @@
+---
+# The Forgejo Actions runners of the Runner VM (ADR 0003, docs/new-server/architecture.md
+# section 7): Forgejo's runner binary at a pinned version, one systemd service per runner, run by
+# an account of their own. Both start their jobs' containers on the VM's Docker; only the build
+# runner hands its jobs the Docker socket.
+forgejo_runner_version: 13.3.0
+# The sha256 of the release's linux-amd64 binary (its .sha256 file).
+forgejo_runner_sha256: 29c95bf65db9444abdd08851c46c26fd81fc6849033d2b055cadcedb1014c5de
+forgejo_runner_url: >-
+  https://code.forgejo.org/forgejo/runner/releases/download/v{{ forgejo_runner_version }}/forgejo-runner-{{ forgejo_runner_version }}-linux-amd64
+
+forgejo_runner_user: forgejo-runner
+forgejo_runner_dir: /var/lib/forgejo-runner
+forgejo_runner_config_dir: /etc/forgejo-runner
+
+# Where the runners reach Forgejo: its private name, through Traefik (ROOT_URL), as their jobs do.
+forgejo_runner_instance_url: "https://{{ vm_env.forge.FORGEJO_DOMAIN }}/"
+
+# The runners, registered for the whole instance, so for every repo:
+#   ci     the ordinary jobs (checks, Renovate), without the Docker socket (docker_host "-")
+#   build  image builds only: the jobs get the VM's Docker socket (automount)
+# A label's image is the default of the jobs that name no container. Their registration secrets
+# (40 hexadecimal characters, the first 16 naming the runner) are forgejo_runner_secrets.<name>,
+# in the Secrets Repo.
+forgejo_runners:
+  - name: ci
+    labels: ["ci:docker://alpine:3.24.4"]
+    docker_host: "-"
+  - name: build
+    labels: ["build:docker://docker:29.10.1-cli"]
+    docker_host: automount
+
+# Registration runs in the Forgejo container of the Forge VM (offline registration): Forgejo must
+# be running, so the Forge VM's Doco-CD has deployed it.
+forgejo_runner_forge_host: forge
+forgejo_runner_forge_container: forgejo-forgejo-1
+
+# What the lab changes: no certificate Docker or git would trust, and no DNS record for the
+# private names.
+forgejo_runner_insecure: false
+forgejo_runner_envs: {}
+forgejo_runner_container_options: ""

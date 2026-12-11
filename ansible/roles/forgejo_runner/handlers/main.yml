@@ -1,0 +1,10 @@
+---
+# A running job is given shutdown_timeout to finish (config.yaml.j2).
+- name: Restart the runners
+  ansible.builtin.systemd_service:
+    name: forgejo-runner@{{ item.name }}.service
+    state: restarted
+    daemon_reload: true
+  loop: "{{ forgejo_runners }}"
+  loop_control:
+    label: "{{ item.name }}"

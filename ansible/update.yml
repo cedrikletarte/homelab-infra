@@ -38,7 +38,7 @@
 
 # The Role VMs, one at a time: what their nightly updates leave aside (a held Docker major
 # stays held), then Doco-CD at the version pinned in its role, or, on the Runner, the stacks of
-# vms/common/ as the working clone has them.
+# vms/common/ as the working clone has them and the Forgejo runners at their pinned version.
 - name: Update the Role VMs
   hosts: vms
   serial: 1
@@ -68,3 +68,8 @@
       ansible.builtin.include_role:
         name: common_stacks
       when: not vm_table[inventory_hostname].doco_cd
+
+    - name: The Forgejo Actions runners, at the version pinned in their role
+      ansible.builtin.include_role:
+        name: forgejo_runner
+      when: inventory_hostname == 'runner'

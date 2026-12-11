@@ -1,0 +1,22 @@
+# {{ ansible_managed }}
+# Written by Ansible (ansible/roles/forgejo_runner): one Forgejo Actions runner, named by the
+# instance (%i), configured by {{ forgejo_runner_config_dir }}/%i.yaml.
+[Unit]
+Description=Forgejo Actions runner %i
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+User={{ forgejo_runner_user }}
+Group={{ forgejo_runner_user }}
+WorkingDirectory={{ forgejo_runner_dir }}/%i
+ExecStart=/usr/local/bin/forgejo-runner daemon -c {{ forgejo_runner_config_dir }}/%i.yaml
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=15
+# Running jobs get the time of the runner's shutdown_timeout, then systemd's margin.
+TimeoutStopSec=11min
+
+[Install]
+WantedBy=multi-user.target

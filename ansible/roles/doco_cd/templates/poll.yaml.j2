@@ -2,8 +2,9 @@
 # Written by Ansible (ansible/roles/doco_cd). Every stack folder of vms/common/ and
 # vms/{{ inventory_hostname }}/, with the VM's variables file.
 {% set excluded = doco_cd_excluded_stacks.get(inventory_hostname, []) %}
-- url: {{ doco_cd_source_url }}
-  reference: {{ doco_cd_reference }}
+# Source: {{ doco_cd_source }}.
+- url: {{ doco_cd_sources[doco_cd_source].url }}
+  reference: {{ doco_cd_sources[doco_cd_source].reference }}
   interval: {{ doco_cd_poll_interval }}
   deployments:
 {% for folder in doco_cd_folders %}

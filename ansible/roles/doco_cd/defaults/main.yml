@@ -8,10 +8,27 @@ doco_cd_version: 0.140.0
 # system disk.
 doco_cd_dir: "{{ vm_data_dir }}/doco-cd"
 
-# The source: Forgejo's production branch. The lab reads main from the working clone (lab/).
-# doco_cd_source_url is set by each inventory.
-doco_cd_reference: production
+# Where every instance reads the repo, by name in doco_cd_sources: Forgejo's production branch,
+# from port 3000 of the Forge VM without an account (not through Traefik, which a broken
+# deployment could take down), or the public GitHub mirror's when the forge is down (ADR 0005).
+# doco-cd-source.yml switches every VM to another source; the next run of a playbook with this
+# role brings back doco_cd_source. forgejo_owner and github_mirror_url are in the Secrets Repo.
+# The lab adds the working clone's main, served from WSL (lab/), and makes it the default.
+doco_cd_source: forgejo
+doco_cd_sources:
+  forgejo:
+    url: "http://{{ vm_ips.forge }}:3000/{{ forgejo_owner | default('') }}/homelab-infra.git"
+    reference: production
+  github:
+    url: "{{ github_mirror_url | default('') }}"
+    reference: production
 doco_cd_poll_interval: 5m
+
+# Registry credentials, for the VMs that run a Custom App (ADR 0003): { <registry host>:
+# { username, password } }, in the Secrets Repo; the password is an access token that may only
+# read packages. Written as the Docker configuration Doco-CD pulls with. Empty: no file.
+doco_cd_registry_auths: {}
+doco_cd_docker_config_dir: "{{ doco_cd_env_dir }}/docker"
 
 # Notifications: through Apprise in the Monitoring VM (vms/monitoring/apprise), a stateless relay,
 # to doco_cd_notify_urls (Secrets Repo): the activity channel's Discord webhook as an Apprise URL,

@@ -1,0 +1,38 @@
+# {{ ansible_managed }}
+# Written by Ansible (ansible/roles/forgejo_runner): the runner {{ forgejo_runner.name }} of the
+# Runner VM. Every option not set here keeps its default (forgejo-runner generate-config).
+log:
+  level: info
+  job_level: info
+
+runner:
+  capacity: 1
+  timeout: 3h
+  # A stopping runner (update, reboot) lets its job finish for this long.
+  shutdown_timeout: 10m
+  insecure: {{ forgejo_runner_insecure | bool | lower }}
+  fetch_timeout: 30s
+  fetch_interval: 5s
+  envs: {{ forgejo_runner_envs | to_json }}
+  labels: {{ forgejo_runner.labels | to_json }}
+
+# No actions use it (the workflows use none): no cache server listening on the VM.
+cache:
+  enabled: false
+
+container:
+  # A network per job, created and removed by the runner.
+  network: ""
+  privileged: false
+  options: {{ forgejo_runner_container_options | to_json }}
+  # A workflow mounts no volume of the VM.
+  valid_volumes: []
+  docker_host: {{ forgejo_runner.docker_host | to_json }}
+  force_pull: false
+
+server:
+  connections:
+    forgejo:
+      url: {{ forgejo_runner_instance_url }}
+      uuid: {{ forgejo_runner_uuid }}
+      token: {{ forgejo_runner_secrets[forgejo_runner.name] }}
