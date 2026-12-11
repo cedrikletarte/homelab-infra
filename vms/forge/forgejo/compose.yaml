@@ -10,7 +10,8 @@
 # deployment (ansible/roles/doco_cd). SSH git is reached at the VM's address.
 #
 # Configuration by FORGEJO__<section>__<KEY> variables, which the image writes into app.ini at
-# each start; app.ini keeps what Forgejo generates itself (internal token, JWT secrets).
+# each start. app.ini lives in the data volume (custom/conf/), with what Forgejo generates itself
+# (internal token, JWT secrets) and everything the dump takes.
 services:
   forgejo:
     image: codeberg.org/forgejo/forgejo:15.0.13-rootless
@@ -47,7 +48,6 @@ services:
       - "2222:2222"   # SSH git, from the LAN and the VPN (firewall)
     volumes:
       - data:/var/lib/gitea
-      - config:/etc/gitea
     cap_drop:
       - ALL
     security_opt:
@@ -61,4 +61,3 @@ services:
 
 volumes:
   data:
-  config:
