@@ -11,3 +11,9 @@ docker_on_data_disk: "{{ vm_table[inventory_hostname].data_disk > 0 }}"
 # setting NVIDIA_VISIBLE_DEVICES, and the same compose file runs on the CPU where there is none
 # (the lab). The other containers run as with runc.
 docker_nvidia_runtime: "{{ vm_table[inventory_hostname].gpu }}"
+
+# The subnets of the stacks' networks, one /24 each. Docker's default pools are 172.17.0.0/16 to
+# 172.31.0.0/16, then 192.168.0.0/16: past a few stacks they reach the home LAN, or the network
+# WSL reaches the lab from, and the VM then answers those machines into a Docker bridge. This
+# range is apart from the LAN, the VPN, the lab and WSL.
+docker_address_pool: 10.200.0.0/16
