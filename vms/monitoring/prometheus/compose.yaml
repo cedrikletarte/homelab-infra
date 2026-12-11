@@ -1,0 +1,44 @@
+# Prometheus (docs/new-server/architecture.md, section 10): scrapes the exporters of the host and
+# of every VM, Doco-CD, Traefik and CrowdSec (prometheus.yml), each through its published port,
+# which the Proxmox firewall opens to this VM only. Read by Grafana (vms/monitoring/grafana) on
+# the VM's published port; its own UI is private, behind a login in Traefik
+# (vms/platform/traefik/routes/prometheus.yml). The old metrics are not kept.
+services:
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      # The "host updates pending" alert looks back 30 days.
+      - --storage.tsdb.retention.time=40d
+      - --storage.tsdb.retention.size=15GB
+    # prometheus.yml names the machines; their addresses come from the variables file.
+    extra_hosts:
+      - "hypervisor:${PROMETHEUS_HOST_IP}"
+      - "platform:${PROMETHEUS_PLATFORM_VM_IP}"
+      - "monitoring:${PROMETHEUS_MONITORING_VM_IP}"
+      - "forge:${PROMETHEUS_FORGE_VM_IP}"
+      - "runner:${PROMETHEUS_RUNNER_VM_IP}"
+      - "media:${PROMETHEUS_MEDIA_VM_IP}"
+      - "personal-data:${PROMETHEUS_PERSONAL_DATA_VM_IP}"
+      - "gpu:${PROMETHEUS_GPU_VM_IP}"
+      - "services:${PROMETHEUS_SERVICES_VM_IP}"
+    ports:
+      - "9090:9090"   # Grafana (same VM) and Traefik, from the Platform VM only (firewall)
+    volumes:
+      - data:/prometheus
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/healthy"]
+      start_period: 30s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  data:

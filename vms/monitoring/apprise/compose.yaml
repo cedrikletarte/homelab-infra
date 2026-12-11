@@ -1,0 +1,27 @@
+# Apprise (docs/new-server/architecture.md, section 10): relays the deployment notifications of
+# every Doco-CD instance (ansible/roles/doco_cd) to the activity channel. Stateless: the target is
+# its default URL, from the variables file, so Doco-CD holds no webhook. Its port is opened by
+# the firewall to the VMs that run Doco-CD only.
+services:
+  apprise:
+    image: caronc/apprise:v2.4.0
+    restart: unless-stopped
+    environment:
+      TZ: America/Toronto
+      APPRISE_STATELESS_URLS: ${APPRISE_ACTIVITY_URL}
+      # Nothing stored, no attachments.
+      APPRISE_STATEFUL_MODE: disabled
+      APPRISE_ATTACH_SIZE: "0"
+      APPRISE_WORKER_COUNT: "1"
+    ports:
+      - "8000:8000"   # Doco-CD of every VM (firewall)
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8000/status"]
+      start_period: 30s
+      interval: 30s
+      timeout: 5s
+      retries: 3

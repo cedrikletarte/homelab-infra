@@ -86,6 +86,12 @@ name the stack asks for (`PORTFOLIO_REGISTRY` of the lab's Secrets Repo, and the
     docker build -f <clone>/dockerfiles/portfolio/Dockerfile -t <lab-registry>/portfolio:<version> <portfolio-clone>
     docker save <lab-registry>/portfolio:<version> | ssh <admin-user>@<services-vm-ip> sudo docker load
 
+Nothing leaves the lab, notifications included: Grafana's alerts and heartbeat, and Apprise's
+relay of Doco-CD's notifications, go to port 9999 of the Monitoring VM (`vm_env.monitoring` of
+the lab's Secrets Repo). To see them, start a listener there by hand, and stop it afterwards:
+
+    docker run --rm -p 9999:8080 mendhak/http-https-echo:<version>   # each request in its log
+
 Memory runs out once the stacks run: a VM with a shared folder (virtiofs) never gives its
 memory back to the balloon, and when the nested Proxmox is full its kernel kills whole VMs.
 Platform, Personal Data (up to 6 GiB) and GPU (4 GiB) do not fit together: to test Immich's

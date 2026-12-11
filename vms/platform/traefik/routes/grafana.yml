@@ -1,0 +1,14 @@
+# Grafana, in the Monitoring VM (vms/monitoring/grafana): private only, behind its own login.
+http:
+  routers:
+    grafana:
+      rule: Host(`grafana.{{ env "PRIVATE_ZONE" }}`)
+      entryPoints:
+        - private
+      service: grafana
+
+  services:
+    grafana:
+      loadBalancer:
+        servers:
+          - url: http://{{ env "MONITORING_VM_IP" }}:3000

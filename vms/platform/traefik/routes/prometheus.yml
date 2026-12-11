@@ -1,0 +1,23 @@
+# Prometheus, in the Monitoring VM (vms/monitoring/prometheus): private only. It has no login of
+# its own: Traefik asks for one (htpasswd line, bcrypt). Grafana reads it directly, without it.
+http:
+  routers:
+    prometheus:
+      rule: Host(`prometheus.{{ env "PRIVATE_ZONE" }}`)
+      entryPoints:
+        - private
+      middlewares:
+        - prometheus-login
+      service: prometheus
+
+  middlewares:
+    prometheus-login:
+      basicAuth:
+        users:
+          - '{{ env "PROMETHEUS_LOGIN" }}'
+
+  services:
+    prometheus:
+      loadBalancer:
+        servers:
+          - url: http://{{ env "MONITORING_VM_IP" }}:9090

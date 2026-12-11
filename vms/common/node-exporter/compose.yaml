@@ -1,6 +1,7 @@
-# node-exporter: the VM's own metrics (CPU, memory and its pressure, disks, network), scraped by
-# Prometheus in the Monitoring VM. On the host network to see the VM's real interfaces and
-# mounts; the Proxmox firewall opens its port to the Monitoring VM only (pve_firewall).
+# node-exporter: the VM's own metrics (CPU, memory and its pressure, disks, network) and those of
+# its textfile collectors, scraped by Prometheus in the Monitoring VM. On the host network to see
+# the VM's real interfaces and mounts; the Proxmox firewall opens its port to the Monitoring VM
+# only (pve_firewall).
 services:
   node-exporter:
     image: prom/node-exporter:v1.13.1
@@ -10,6 +11,9 @@ services:
     command:
       - --path.rootfs=/host
       - --web.listen-address=:9100
+      # The VM's textfile collectors: pending updates, reboot, unhealthy containers
+      # (vm_textfile_dir, ansible/group_vars/vms).
+      - --collector.textfile.directory=/host/var/lib/prometheus/node-exporter
       # The data disk (/var/lib/docker-data) is kept; the containers' own mounts under it are not.
       - --collector.filesystem.mount-points-exclude=^/(dev|proc|run|sys|snap/.+|var/lib/docker/.+|var/lib/containerd/.+|var/lib/docker-data/.+)($$|/)
     volumes:

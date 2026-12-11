@@ -1,0 +1,14 @@
+# Dozzle, in the Monitoring VM (vms/monitoring/dozzle): private only, behind its own login.
+http:
+  routers:
+    dozzle:
+      rule: Host(`dozzle.{{ env "PRIVATE_ZONE" }}`)
+      entryPoints:
+        - private
+      service: dozzle
+
+  services:
+    dozzle:
+      loadBalancer:
+        servers:
+          - url: http://{{ env "MONITORING_VM_IP" }}:8080

@@ -1,0 +1,78 @@
+# What Prometheus scrapes (docs/new-server/architecture.md, section 10). Machines by name, as in
+# vm_table; compose.yaml maps each name to its address. The instance label is the machine's
+# name, without the port: hypervisor for the host.
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels:
+          instance: monitoring
+
+  # node-exporter: the host (Debian's package, with its textfile collectors: SMART, ZFS, UPS,
+  # pending updates, backups) and every VM (vms/common/node-exporter, with the VM's textfile
+  # collectors: pending updates, unhealthy containers).
+  - job_name: node
+    static_configs:
+      - targets:
+          - hypervisor:9100
+          - platform:9100
+          - monitoring:9100
+          - forge:9100
+          - runner:9100
+          - media:9100
+          - personal-data:9100
+          - gpu:9100
+          - services:9100
+    # The machine's name as instance, without the port.
+    relabel_configs: &instance_from_host
+      - source_labels: [__address__]
+        regex: "([^:]+):[0-9]+"
+        target_label: instance
+
+  # cAdvisor (vms/common/cadvisor), every VM.
+  - job_name: cadvisor
+    static_configs:
+      - targets:
+          - platform:9080
+          - monitoring:9080
+          - forge:9080
+          - runner:9080
+          - media:9080
+          - personal-data:9080
+          - gpu:9080
+          - services:9080
+    relabel_configs: *instance_from_host
+
+  # Doco-CD (ansible/roles/doco_cd), every VM but the Runner.
+  - job_name: doco-cd
+    static_configs:
+      - targets:
+          - platform:9120
+          - monitoring:9120
+          - forge:9120
+          - media:9120
+          - personal-data:9120
+          - gpu:9120
+          - services:9120
+    relabel_configs: *instance_from_host
+
+  # vms/gpu/nvidia-gpu-exporter. Not deployed in the lab: the target is down there.
+  - job_name: nvidia-gpu
+    static_configs:
+      - targets: ["gpu:9835"]
+    relabel_configs: *instance_from_host
+
+  # vms/platform/traefik: Traefik's metrics entrypoint, and CrowdSec.
+  - job_name: traefik
+    static_configs:
+      - targets: ["platform:8082"]
+    relabel_configs: *instance_from_host
+
+  - job_name: crowdsec
+    static_configs:
+      - targets: ["platform:6060"]
+    relabel_configs: *instance_from_host

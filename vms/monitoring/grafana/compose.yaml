@@ -1,0 +1,46 @@
+# Grafana (docs/new-server/architecture.md, section 10): dashboards and alerts, all provisioned
+# from this folder; its own settings (users, alert state) stay in SQLite, in its volume. Private,
+# through Traefik in the Platform VM (vms/platform/traefik/routes/grafana.yml). It reads
+# Prometheus on this VM's published port, and sends the alerts to Discord and the heartbeat to
+# healthchecks.io itself: no Alertmanager.
+services:
+  grafana:
+    image: grafana/grafana-oss:13.0.2
+    restart: unless-stopped
+    environment:
+      TZ: America/Toronto
+      GF_SERVER_ROOT_URL: ${GRAFANA_ROOT_URL}
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      # Only built-in data sources: no plugin downloaded at start.
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      # Read by provisioning/alerting/alerting.yml.
+      DISCORD_ALERTS_WEBHOOK: ${GRAFANA_DISCORD_ALERTS_WEBHOOK}
+      HEARTBEAT_URL: ${GRAFANA_HEARTBEAT_URL}
+    # Prometheus is another stack: its port published on this VM.
+    extra_hosts:
+      - "prometheus:host-gateway"
+    ports:
+      - "3000:3000"   # Traefik, from the Platform VM only (firewall)
+    volumes:
+      - data:/var/lib/grafana
+      - ./provisioning:/etc/grafana/provisioning:ro
+      - ./dashboards:/etc/grafana/dashboards:ro
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      start_period: 60s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  data:

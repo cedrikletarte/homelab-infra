@@ -1,0 +1,514 @@
+# The alerts (docs/new-server/architecture.md, section 10, "Alerts"), the Discord channel they go
+# to, and the heartbeat to healthchecks.io. Every rule queries Prometheus with an expression that
+# returns a series only while something is wrong, so its condition is "above 0", and no data is
+# all is well.
+#
+# Two levels, as the label severity: urgent (a failed disk, a power outage) is sent at once;
+# normal waits out the night, 23:00 to 06:00, and is sent then if it still fires. A VM that did
+# not come back from its nightly update is therefore reported at 06:00.
+#
+# Grafana reads $NAME in this file as an environment variable: no $ in the queries, and the
+# annotations use .Labels and .Values, never $labels or $values.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: discord-alerts
+    receivers:
+      - uid: discord-alerts
+        type: discord
+        settings:
+          url: $DISCORD_ALERTS_WEBHOOK
+          use_discord_username: false
+  # healthchecks.io: a ping per notification of the heartbeat. Its check expects one at least
+  # every 10 minutes (period 10 minutes, grace 10 minutes).
+  - orgId: 1
+    name: healthchecks
+    receivers:
+      - uid: healthchecks
+        type: webhook
+        settings:
+          url: $HEARTBEAT_URL
+          httpMethod: POST
+        disableResolveMessage: true
+
+muteTimes:
+  - orgId: 1
+    name: night
+    time_intervals:
+      - times:
+          - start_time: "23:00"
+            end_time: "24:00"
+          - start_time: "00:00"
+            end_time: "06:00"
+        location: America/Toronto
+
+policies:
+  - orgId: 1
+    receiver: discord-alerts
+    group_by: [alertname]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 12h
+    routes:
+      - receiver: healthchecks
+        object_matchers:
+          - [heartbeat, "=", "true"]
+        group_wait: 0s
+        group_interval: 1m
+        repeat_interval: 5m
+      - receiver: discord-alerts
+        object_matchers:
+          - [severity, "=", urgent]
+      - receiver: discord-alerts
+        object_matchers:
+          - [severity, "!=", urgent]
+        mute_time_intervals: [night]
+
+# Each rule: A, the query (instant), and C, A above 0.
+.rule: &rule
+  condition: C
+  noDataState: OK
+  execErrState: Error
+  isPaused: false
+.threshold: &threshold
+  refId: C
+  relativeTimeRange: { from: 0, to: 0 }
+  datasourceUid: __expr__
+  model:
+    refId: C
+    type: threshold
+    expression: A
+    conditions:
+      - evaluator: { type: gt, params: [0] }
+
+groups:
+  # Always firing: Prometheus answers, Grafana evaluates and notifies. healthchecks.io reports
+  # its silence, whatever broke, the whole server included.
+  - orgId: 1
+    name: heartbeat
+    folder: Homelab
+    interval: 1m
+    rules:
+      - uid: heartbeat
+        title: Heartbeat
+        <<: *rule
+        # Silent rather than an error alert: the missing ping is the alert.
+        execErrState: OK
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: 'up{job="prometheus"}' }
+          - *threshold
+        for: 0s
+        labels: { heartbeat: "true" }
+        annotations:
+          summary: The monitoring works.
+
+  - orgId: 1
+    name: homelab
+    folder: Homelab
+    interval: 1m
+    rules:
+      # --- Memory: sustained pressure is the trigger for 64 GB (ADR 0009) ----------------------
+      - uid: memory-pressure
+        title: Memory pressure
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # Share of the time some task waited for memory (PSI), over 5 minutes.
+              expr: '100 * rate(node_pressure_memory_waiting_seconds_total[5m]) > 10'
+          - *threshold
+        for: 15m
+        labels: { severity: normal }
+        annotations:
+          summary: 'Tasks of {{ index .Labels "instance" }} waited for memory {{ printf "%.0f" (index .Values "A").Value }}% of the time for 15 minutes. Sustained, it calls for 64 GB (ADR 0009).'
+
+      - uid: memory-low
+        title: Memory almost exhausted
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: '100 * node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 10'
+          - *threshold
+        for: 15m
+        labels: { severity: normal }
+        annotations:
+          summary: 'Only {{ printf "%.0f" (index .Values "A").Value }}% of the memory of {{ index .Labels "instance" }} is available, for 15 minutes.'
+
+      # --- Disks and ZFS ---------------------------------------------------------------------
+      - uid: zpool-unhealthy
+        title: ZFS pool not healthy
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # A failed or replaced disk shows as DEGRADED until the resilver ends.
+              expr: 'zfs_zpool{health!="ONLINE"} > 0'
+          - *threshold
+        for: 0s
+        labels: { severity: urgent }
+        annotations:
+          summary: 'Pool {{ index .Labels "zpool_name" }} is {{ index .Labels "health" }}: zpool status on the host.'
+
+      - uid: zpool-full
+        title: ZFS pool almost full
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: '100 * (1 - zfs_zpool_free_bytes / zfs_zpool_size_bytes) > 80'
+          - *threshold
+        for: 30m
+        labels: { severity: normal }
+        annotations:
+          summary: 'Pool {{ index .Labels "zpool_name" }} is {{ printf "%.0f" (index .Values "A").Value }}% full.'
+
+      - uid: disk-full
+        title: Disk almost full
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # The VMs' disks and IronWolf #1 (ext4); the ZFS pools have their own rule.
+              expr: '100 * (1 - node_filesystem_avail_bytes{fstype="ext4"} / node_filesystem_size_bytes{fstype="ext4"}) > 85'
+          - *threshold
+        for: 30m
+        labels: { severity: normal }
+        annotations:
+          summary: '{{ index .Labels "mountpoint" }} of {{ index .Labels "instance" }} is {{ printf "%.0f" (index .Values "A").Value }}% full.'
+
+      - uid: smart-failed
+        title: Disk failing
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 'smartmon_device_smart_healthy == 0'
+          - *threshold
+        for: 0s
+        labels: { severity: urgent }
+        annotations:
+          summary: '{{ index .Labels "disk" }} reports a failed SMART health check: replace it.'
+
+      - uid: smartd-warning
+        title: Disk warning from smartd
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # smartd writes it again every day while the problem lasts (failed self-test,
+              # new bad sectors...).
+              expr: 'time() - smartd_warning_timestamp_seconds < 86400'
+          - *threshold
+        for: 0s
+        labels: { severity: urgent }
+        annotations:
+          summary: 'smartd warns about {{ index .Labels "device" }} ({{ index .Labels "type" }}): journalctl -u smartmontools on the host.'
+
+      # --- UPS -------------------------------------------------------------------------------
+      - uid: ups-on-battery
+        title: Power outage
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: 'ups_status{flag="OB"} == 1' }
+          - *threshold
+        for: 0s
+        labels: { severity: urgent }
+        annotations:
+          summary: The UPS is on battery. The server shuts down at 50% if the power does not come back.
+
+      - uid: ups-low-battery
+        title: UPS battery low
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: 'ups_status{flag="LB"} == 1' }
+          - *threshold
+        for: 0s
+        labels: { severity: urgent }
+        annotations:
+          summary: The UPS reports a low battery.
+
+      - uid: ups-replace-battery
+        title: UPS battery to replace
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: 'ups_status{flag="RB"} == 1' }
+          - *threshold
+        for: 0s
+        labels: { severity: normal }
+        annotations:
+          summary: The UPS asks for a new battery.
+
+      - uid: ups-lost
+        title: UPS not monitored
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: 'ups_up == 0' }
+          - *threshold
+        # NUT loses the UPS for a few seconds after a boot, and now and then (Data stale).
+        for: 5m
+        labels: { severity: normal }
+        annotations:
+          summary: 'NUT has lost the UPS: a power outage would not shut the server down. upsc ups@localhost on the host.'
+
+      # --- GPU -------------------------------------------------------------------------------
+      - uid: gpu-missing
+        title: GPU not visible
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # Also while the exporter is down. Always firing in the lab, which has no GPU.
+              expr: 'absent(nvidia_smi_gpu_info)'
+          - *threshold
+        for: 10m
+        labels: { severity: normal }
+        annotations:
+          summary: The GPU VM does not see the GPU (or nvidia-gpu-exporter is down). nvidia-smi in the GPU VM.
+
+      # --- Updates ---------------------------------------------------------------------------
+      - uid: vm-down
+        title: Machine down
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: 'up{job="node"} == 0' }
+          - *threshold
+        # At night, held until 06:00: a VM not back from its nightly update by then.
+        for: 10m
+        labels: { severity: normal }
+        annotations:
+          summary: '{{ index .Labels "instance" }} does not answer: is it running?'
+
+      - uid: vm-update-failed
+        title: Nightly update not done
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # Security updates are never phased: the nightly update installs them by the next
+              # morning, unless it fails.
+              expr: 'min_over_time((sum by (instance) (apt_upgrades_pending{instance!="hypervisor", origin=~".*-security.*"}))[2d:1h]) > 0'
+          - *threshold
+        for: 0s
+        labels: { severity: normal }
+        annotations:
+          summary: '{{ index .Labels "instance" }} has had security updates pending for two days: its nightly update fails. journalctl -u apt-daily-upgrade in the VM.'
+
+      - uid: vm-reboot-pending
+        title: Reboot pending
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 'min_over_time(node_reboot_required{instance!="hypervisor"}[1d]) == 1'
+          - *threshold
+        for: 0s
+        labels: { severity: normal }
+        annotations:
+          summary: '{{ index .Labels "instance" }} has waited a day for a reboot.'
+
+      - uid: host-updates-pending
+        title: Host updates pending
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # Pending for 30 days in a row: the monthly maintenance (update.yml) was missed.
+              # Only once Prometheus holds 30 days.
+              expr: >-
+                min_over_time((sum(apt_upgrades_pending{instance="hypervisor"}) > bool 0)[30d:1h]) == 1
+                and on() (time() - prometheus_tsdb_lowest_timestamp_seconds > 2592000)
+          - *threshold
+        for: 0s
+        labels: { severity: normal }
+        annotations:
+          summary: The host has had updates pending for 30 days. The monthly maintenance is due (ansible/update.yml).
+
+      # --- Containers and deployment ---------------------------------------------------------
+      - uid: container-unhealthy
+        title: Container unhealthy
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, instant: true, expr: 'homelab_container_unhealthy == 1' }
+          - *threshold
+        # Doco-CD restarts it meanwhile.
+        for: 15m
+        labels: { severity: normal }
+        annotations:
+          summary: '{{ index .Labels "name" }} in {{ index .Labels "instance" }} has been unhealthy for 15 minutes.'
+
+      - uid: doco-cd-down
+        title: Doco-CD down
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            # The VM answers, its Doco-CD does not.
+            model:
+              refId: A
+              instant: true
+              expr: 'up{job="doco-cd"} == 0 and on(instance) up{job="node"} == 1'
+          - *threshold
+        for: 10m
+        labels: { severity: normal }
+        annotations:
+          summary: 'Doco-CD of {{ index .Labels "instance" }} is down: nothing is deployed there.'
+
+      - uid: deployment-failed
+        title: Deployment failed
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 'sum by (instance, deployment) (increase(doco_cd_deployment_errors_total[15m])) > 0'
+          - *threshold
+        for: 0s
+        labels: { severity: normal }
+        annotations:
+          summary: 'Doco-CD of {{ index .Labels "instance" }} failed to deploy {{ index .Labels "deployment" }}: its logs in Dozzle.'
+
+      - uid: target-down
+        title: Metrics source down
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            # node and doco-cd have their own rules; nvidia-gpu, the GPU's.
+            model:
+              refId: A
+              instant: true
+              expr: 'up{job!~"node|doco-cd|nvidia-gpu"} == 0 and on(instance) up{job="node"} == 1'
+          - *threshold
+        for: 10m
+        labels: { severity: normal }
+        annotations:
+          summary: 'Prometheus cannot scrape {{ index .Labels "job" }} on {{ index .Labels "instance" }}: its dashboards and alerts are blind.'
+
+      # --- Backups: the nights are healthchecks.io's ------------------------------------------
+      - uid: backup-weekly-failed
+        title: Weekly backup job failed
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # The textfile's job label becomes exported_job (Prometheus keeps job).
+              expr: >-
+                (homelab_backup_success{exported_job=~"restic-check-b2|vzdump"} == 0)
+                or (time() - homelab_backup_last_success_timestamp_seconds{exported_job=~"restic-check-b2|vzdump"} > 8 * 86400)
+          - *threshold
+        for: 0s
+        labels: { severity: normal }
+        annotations:
+          summary: '{{ index .Labels "exported_job" }} failed, or has not succeeded for 8 days: journalctl on the host.'
+
+      # --- Access ----------------------------------------------------------------------------
+      - uid: vpn-down
+        title: VPN Server down
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: 'node_systemd_unit_state{instance="hypervisor", name="wg-quick@wg0.service", state="active"} == 0'
+          - *threshold
+        for: 5m
+        labels: { severity: normal }
+        annotations:
+          summary: WireGuard is down on the host. systemctl status wg-quick@wg0.
+
+      - uid: certificate-expiry
+        title: Certificate close to expiry
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # Traefik renews 30 days before.
+              expr: '(traefik_tls_certs_not_after - time()) / 86400 < 14'
+          - *threshold
+        for: 0s
+        labels: { severity: normal }
+        annotations:
+          summary: 'The certificate of {{ index .Labels "cn" }} expires in {{ printf "%.0f" (index .Values "A").Value }} days: Traefik did not renew it.'

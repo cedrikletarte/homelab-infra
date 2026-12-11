@@ -1,0 +1,53 @@
+# Dozzle (docs/new-server/architecture.md, section 10): the logs and containers of every VM, read
+# from the Dozzle agent of each (vms/common/dozzle-agent), which refuses actions and shell access.
+# Private, through Traefik in the Platform VM (vms/platform/traefik/routes/dozzle.yml), behind its
+# own login: one read-only account, admin, whose password hash comes from the variables file. No
+# Docker socket here: this VM's containers come through its own agent.
+services:
+  dozzle:
+    image: amir20/dozzle:v11.6.1
+    restart: unless-stopped
+    environment:
+      DOZZLE_NO_ANALYTICS: "true"
+      DOZZLE_AUTH_PROVIDER: simple
+      DOZZLE_REMOTE_AGENT: >-
+        platform:7007|platform,monitoring:7007|monitoring,forge:7007|forge,runner:7007|runner,media:7007|media,personal-data:7007|personal-data,gpu:7007|gpu,services:7007|services
+    # The agents by name; their addresses come from the variables file.
+    extra_hosts:
+      - "platform:${DOZZLE_PLATFORM_VM_IP}"
+      - "monitoring:${DOZZLE_MONITORING_VM_IP}"
+      - "forge:${DOZZLE_FORGE_VM_IP}"
+      - "runner:${DOZZLE_RUNNER_VM_IP}"
+      - "media:${DOZZLE_MEDIA_VM_IP}"
+      - "personal-data:${DOZZLE_PERSONAL_DATA_VM_IP}"
+      - "gpu:${DOZZLE_GPU_VM_IP}"
+      - "services:${DOZZLE_SERVICES_VM_IP}"
+    ports:
+      - "8080:8080"   # Traefik, from the Platform VM only (firewall)
+    volumes:
+      - data:/data
+    configs:
+      - source: users
+        target: /data/users.yml
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "/dozzle", "healthcheck"]
+      start_period: 15s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  data:
+
+configs:
+  users:
+    content: |
+      users:
+        admin:
+          name: admin
+          password: ${DOZZLE_ADMIN_PASSWORD_HASH}
+          roles: none

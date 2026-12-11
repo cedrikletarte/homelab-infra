@@ -282,10 +282,10 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 | Platform | `traefik` | Traefik, route files, CrowdSec (Traefik's bouncer blocks everything without it) | Private (dashboard) | none |
 | Platform | `cloudflared` | Cloudflare tunnel | none | none |
 | Platform | `cloudflare-ddns` | DDNS for the VPN name | none | none |
-| Monitoring | `prometheus` | Prometheus, alert rules | Private | none |
+| Monitoring | `prometheus` | Prometheus | Private, behind a login in Traefik | none |
 | Monitoring | `grafana` | Grafana, provisioned dashboards and alerts | Private | none |
 | Monitoring | `apprise` | Notification relay for Doco-CD | none | none |
-| Monitoring | `dozzle` | Dozzle UI, actions disabled | Private | none |
+| Monitoring | `dozzle` | Dozzle UI, actions disabled | Private, behind its own login | none |
 | Forge | `forgejo` | Forgejo LTS, SQLite, registry | Private (web, SSH git) | Critical |
 | Media | `downloads` | Gluetun, qBittorrent, Sonarr, Radarr, Lidarr, Prowlarr, Recyclarr, FlareSolverr | Private | media; configuration Critical |
 | Media | `seerr` | Seerr | Public (tunnel) | none |
@@ -339,7 +339,9 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 - **SearXNG:** no limiter, so no Valkey: the instance is private.
 - **Homarr:** the current board and its encryption key are kept; no Docker socket, so no
   container widget.
-- **Dozzle:** the UI in the Monitoring VM reads the agent of every VM.
+- **Dozzle:** the UI in the Monitoring VM reads the agent of every VM. Logs can hold secrets
+  and the private names are open to the whole LAN: Dozzle has one read-only account, and
+  Prometheus, which has no login, gets one from Traefik. Grafana has its own.
 - **Unhealthy containers:** restarted by Doco-CD (its default), databases included; no
   autoheal.
 
@@ -473,8 +475,8 @@ A real restore of one application into an Experiment VM, twice a year.
 - **Discord, two channels:** `<alerts-channel>` (needs an action) and `<activity-channel>`
   (deployments, updates, CrowdSec's bans). Grafana, CrowdSec, Forgejo and Doco-CD (through
   Apprise) write to them directly. No "all is well" message.
-- **Night:** non-urgent alerts are held until 06:00; urgent ones (failed disk, power outage)
-  are sent at once. A VM that is not back by 06:00 raises an alert.
+- **Night:** non-urgent alerts are held from 23:00 until 06:00; urgent ones (failed disk, power
+  outage) are sent at once. A VM that is not back by 06:00 raises an alert.
 - **healthchecks.io** (free plan): receives a heartbeat from an always-firing Grafana alert,
   which tests the whole chain, and the result of each of the two nightly backups. It notifies
   by Discord and by email when one is missing. Check names reveal nothing about the homelab.

@@ -19,6 +19,9 @@ services:
       PERSONAL_DATA_VM_IP: ${TRAEFIK_PERSONAL_DATA_VM_IP}
       GPU_VM_IP: ${TRAEFIK_GPU_VM_IP}
       SERVICES_VM_IP: ${TRAEFIK_SERVICES_VM_IP}
+      MONITORING_VM_IP: ${TRAEFIK_MONITORING_VM_IP}
+      # The login in front of Prometheus.
+      PROMETHEUS_LOGIN: ${TRAEFIK_PROMETHEUS_LOGIN}
     ports:
       - "80:80"                   # web: redirected to private
       - "443:443"                 # private: LAN and VPN (firewall)
