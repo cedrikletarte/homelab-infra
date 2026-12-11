@@ -20,6 +20,7 @@ services:
       GPU_VM_IP: ${TRAEFIK_GPU_VM_IP}
       SERVICES_VM_IP: ${TRAEFIK_SERVICES_VM_IP}
       MONITORING_VM_IP: ${TRAEFIK_MONITORING_VM_IP}
+      FORGE_VM_IP: ${TRAEFIK_FORGE_VM_IP}
       # The login in front of Prometheus.
       PROMETHEUS_LOGIN: ${TRAEFIK_PROMETHEUS_LOGIN}
     ports:

@@ -1,0 +1,64 @@
+# Forgejo, the forge (ADR 0003, docs/new-server/architecture.md section 7): one user,
+# registration closed, its embedded SQLite, its container registry, and Forgejo Actions, whose
+# runners live in the Runner VM (ansible/roles/forgejo_runner). Rootless image: SSH is Forgejo's
+# own server, on 2222, since the VM's sshd keeps 22.
+#
+# The web UI, the API and the registry are reached through Traefik in the Platform VM, by the
+# private name (vms/platform/traefik/routes/forgejo.yml): ROOT_URL is the only address Forgejo
+# hands out, to the runners' jobs and to registry clients. The Doco-CD instances read the repo
+# from port 3000 directly, without an account, so that a broken Traefik can still be fixed by a
+# deployment (ansible/roles/doco_cd). SSH git is reached at the VM's address.
+#
+# Configuration by FORGEJO__<section>__<KEY> variables, which the image writes into app.ini at
+# each start; app.ini keeps what Forgejo generates itself (internal token, JWT secrets).
+services:
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:15.0.13-rootless
+    restart: unless-stopped
+    environment:
+      TZ: America/Toronto
+      FORGEJO__security__INSTALL_LOCK: "true"
+      # Encrypts the two-factor secrets, the mirrors' credentials and the Actions secrets: kept
+      # with the data. The temporary Forgejo uses the same one (migration.md, step 1.7).
+      FORGEJO__security__SECRET_KEY: ${FORGEJO_SECRET_KEY}
+      FORGEJO__database__DB_TYPE: sqlite3
+      # Without WAL, SQLite answers "database is locked" while a long write runs.
+      FORGEJO__database__SQLITE_JOURNAL_MODE: WAL
+      FORGEJO__server__DOMAIN: ${FORGEJO_DOMAIN}
+      FORGEJO__server__ROOT_URL: https://${FORGEJO_DOMAIN}/
+      FORGEJO__server__HTTP_PORT: "3000"
+      FORGEJO__server__SSH_DOMAIN: ${FORGEJO_SSH_DOMAIN}
+      FORGEJO__server__SSH_PORT: "2222"
+      FORGEJO__server__SSH_LISTEN_PORT: "2222"
+      FORGEJO__server__LFS_START_SERVER: "true"
+      # No Gravatar or other outside resource in the pages.
+      FORGEJO__server__OFFLINE_MODE: "true"
+      FORGEJO__service__DISABLE_REGISTRATION: "true"
+      # A public repo is readable without an account: this one, by Doco-CD.
+      FORGEJO__service__REQUIRE_SIGNIN_VIEW: "false"
+      FORGEJO__session__COOKIE_SECURE: "true"
+      FORGEJO__actions__ENABLED: "true"
+      FORGEJO__packages__ENABLED: "true"
+      FORGEJO__cron_0x2E_update_checker__ENABLED: "false"
+      # Info logs every request: only what goes wrong, in Dozzle.
+      FORGEJO__log__LEVEL: Warn
+    ports:
+      - "3000:3000"   # Traefik from the Platform VM, Doco-CD from every VM (firewall)
+      - "2222:2222"   # SSH git, from the LAN and the VPN (firewall)
+    volumes:
+      - data:/var/lib/gitea
+      - config:/etc/gitea
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/api/healthz"]
+      start_period: 60s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  data:
+  config:

@@ -1,0 +1,16 @@
+# Forgejo, in the Forge VM (vms/forge/forgejo): private only. Its web UI, API and container
+# registry: the runners' jobs, the registry clients (Runner and Services VMs) and Renovate come
+# this way, by ROOT_URL. SSH git and Doco-CD's reads go to the Forge VM directly.
+http:
+  routers:
+    forgejo:
+      rule: Host(`forgejo.{{ env "PRIVATE_ZONE" }}`)
+      entryPoints:
+        - private
+      service: forgejo
+
+  services:
+    forgejo:
+      loadBalancer:
+        servers:
+          - url: http://{{ env "FORGE_VM_IP" }}:3000
