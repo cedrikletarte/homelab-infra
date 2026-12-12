@@ -34,8 +34,12 @@ vm_dataset_paths:
   samba: /srv/lab-datasets/samba
 pve_vm_create_dataset_paths: true
 # Nextcloud writes its data directory as www-data, and wants it 0770.
+# qBittorrent and the *arr write as the owner of the media files on the old install
+# (vms/media/downloads).
 pve_vm_dataset_owners:
   nextcloud: { owner: 33, mode: "0770" }
+  media: { owner: 1006, group: 1004, mode: "0775" }
+  media-incomplete: { owner: 1006, group: 1004, mode: "0775" }
 
 # The lab's Doco-CD instances read the git daemon in WSL, behind the lab's gateway
 # (group_vars/vms/doco-cd.yml): a VM whose lan_out limits it opens it too (pve_firewall).
