@@ -85,6 +85,13 @@ reached (`ansible/README.md`). To see them, start a listener there by hand, and 
 
     docker run --rm -p 9999:8080 mendhak/http-https-echo:43   # each request in its log
 
+Without a tunnel, the Gluetun of `downloads` (and of `searxng`) never becomes healthy, and Doco-CD
+counts a deployment as done only once every service with a healthcheck is healthy: in the lab,
+these stacks' deployments always end failed and are retried at each poll, without recreating
+anything. Their containers run all the same, and the interfaces behind Gluetun answer through
+Traefik. Under the real tunnel, only a deployment made during a VPN outage fails this way, and
+the next poll finishes it.
+
 Memory runs out once the stacks run: a VM with a shared folder (virtiofs) never gives its
 memory back to the balloon, and when the nested Proxmox is full its kernel kills whole VMs.
 Platform, Personal Data (up to 6 GiB) and GPU (4 GiB) do not fit together: to test Immich's
