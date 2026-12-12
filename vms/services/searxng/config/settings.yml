@@ -1,0 +1,24 @@
+# SearXNG's settings, over its defaults: https://docs.searxng.org/admin/settings/
+# Taken from the old install. The secret key is not here: SEARXNG_SECRET, in the variables file.
+#
+# No general.contact_url, so the Wikipedia, Wikidata and OpenStreetMap engines do not load (they
+# log an error at startup): the address would go to Wikimedia with every request. The owner's
+# choice, as on the old install: the instance stays anonymous.
+use_default_settings:
+  engines:
+    # The .onion engines, which need Tor. Disabled on the old install; removed here, as a disabled
+    # engine is still loaded, and these fail to.
+    remove:
+      - ahmia
+      - torch
+
+server:
+  # Images of the results are fetched by SearXNG, through its VPN, not by the browser.
+  image_proxy: true
+
+search:
+  favicon_resolver: "duckduckgo"
+  # json for Open WebUI and Claude Code's MCP server.
+  formats:
+    - html
+    - json

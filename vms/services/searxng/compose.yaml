@@ -1,0 +1,65 @@
+# SearXNG, the private metasearch engine (docs/new-server/architecture.md, section 6): for the
+# owner's browser and Claude Code, through Traefik in the Platform VM
+# (vms/platform/traefik/routes/searxng.yml), and for Open WebUI's web search in the GPU VM, which
+# reads its JSON results at this VM's address (firewall). Its requests to the search engines leave
+# through its own Gluetun, so the engines never see the home address. No limiter, so no Valkey:
+# the instance is private. Nothing to back up: its settings are in git (config/), its secret key
+# comes from the variables file, and its cache volume holds favicons only.
+#
+# Gluetun: its configuration (wg0.conf, server_names) lives on the VM's data disk, written and
+# repaired by the Gluetun watchdog (ansible/roles/gluetun_watchdog), which also restarts the
+# containers that share Gluetun's network. Doco-CD's own restart of unhealthy containers is
+# off in this stack (.doco-cd.yml): a plain restart of Gluetun would leave SearXNG without network.
+services:
+  gluetun:
+    # A release tag, never latest. Updated by hand, with the one of the downloads stack (Media VM).
+    image: qmcgaw/gluetun:v3.41.3
+    restart: unless-stopped
+    environment:
+      TZ: America/Toronto
+      VPN_SERVICE_PROVIDER: custom
+      VPN_TYPE: wireguard
+      WIREGUARD_CONFIG_FILE: /gluetun/wireguard/wg0.conf
+      # PIA's server name: a file, so the watchdog can change it. No forwarded port here.
+      SERVER_NAMES_SECRETFILE: /gluetun/wireguard/server_names
+    ports:
+      - "8080:8080"   # SearXNG: Traefik and the GPU VM only (firewall)
+    volumes:
+      - /var/lib/docker-data/gluetun/searxng:/gluetun/wireguard:ro
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    # The image's healthcheck: unhealthy within seconds of a VPN outage, which Gluetun repairs
+    # by itself when it is short; the watchdog steps in after 10 minutes.
+
+  searxng:
+    image: docker.io/searxng/searxng:2026.12.4-e734a72f5
+    restart: unless-stopped
+    # All its traffic goes through the VPN. Started with Gluetun, not once it is healthy: a
+    # deployment during a VPN outage must not fail, and Gluetun's firewall lets nothing out
+    # before the tunnel is up.
+    network_mode: service:gluetun
+    # The image's own user: its entrypoint would run the server as root.
+    user: "977:977"
+    environment:
+      TZ: America/Toronto
+      # Overrides server.secret_key of config/settings.yml, which stays free of secrets.
+      SEARXNG_SECRET: ${SEARXNG_SECRET}
+    volumes:
+      # Read-only: the entrypoint warns that the folder is not owned by its user, and goes on.
+      - ./config:/etc/searxng:ro
+      - cache:/var/cache/searxng
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/healthz"]
+      start_period: 30s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  cache:

@@ -1,0 +1,7 @@
+# The favicons' cache (https://docs.searxng.org/admin/searx.favicons.html), in the cache volume.
+# Without this file, SearXNG keeps it in /tmp, lost when the container is recreated.
+[favicons]
+cfg_schema = 1
+
+[favicons.cache]
+db_url = "/var/cache/searxng/faviconcache.db"

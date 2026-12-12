@@ -206,6 +206,8 @@ vms:
       - { comment: Homarr, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 7575 }
       - { comment: Portfolio, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 3000 }
       - { comment: "FlareSolverr, for Claude Code on the owner's personal computer", source: "{{ personal_computer_address }}", proto: tcp, dport: 8191 }
+      - { comment: "SearXNG, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 8080 }
+      - { comment: "SearXNG, for Open WebUI's web search", source: "{{ vm_ips.gpu }}", proto: tcp, dport: 8080 }
     vzdump: true
     # Nothing Critical (docs/new-server/architecture.md, section 6).
     backup_dumps: []

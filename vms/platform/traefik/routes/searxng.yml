@@ -1,0 +1,15 @@
+# SearXNG, in the Services VM (vms/services/searxng), behind Gluetun: private only. Open WebUI
+# reaches it at the VM's address instead (firewall).
+http:
+  routers:
+    searxng:
+      rule: Host(`searxng.{{ env "PRIVATE_ZONE" }}`)
+      entryPoints:
+        - private
+      service: searxng
+
+  services:
+    searxng:
+      loadBalancer:
+        servers:
+          - url: http://{{ env "SERVICES_VM_IP" }}:8080

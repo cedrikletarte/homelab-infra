@@ -359,7 +359,9 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
   `media/incomplete` (`/data/incomplete`) and moves them to `/data/downloads` when finished,
   where the *arr hardlink them into the libraries. Seerr, a stack of its own, reaches Radarr
   and Sonarr through their ports published on the VM.
-- **SearXNG:** no limiter, so no Valkey: the instance is private.
+- **SearXNG:** no limiter, so no Valkey: the instance is private. No contact URL either, which
+  Wikipedia, Wikidata and OpenStreetMap require: those engines stay off, and the instance stays
+  anonymous, as on the old install. JSON results for Open WebUI and Claude Code.
 - **Homarr:** the current board and its encryption key are kept; no Docker socket, so no
   container widget.
 - **Dozzle:** the UI in the Monitoring VM reads the agent of every VM. Logs can hold secrets
