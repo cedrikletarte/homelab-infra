@@ -211,6 +211,7 @@ it through Traefik.
 | Personal Data VM (Immich) | GPU VM | Immich machine learning |
 | GPU VM (Open WebUI) | Services VM | SearXNG |
 | Services VM (Homarr) | GPU VM, Media VM | Plex, qBittorrent, Prowlarr, Radarr, Sonarr |
+| Media VM (Seerr, the *arr) | GPU VM | Plex |
 | Owner's personal computer | Services VM | FlareSolverr |
 | Hypervisor Host | Every VM | SSH for backup dumps |
 | Hypervisor Host | Backup Host | rest-server |
@@ -353,6 +354,11 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
   restarts any of those containers started before Gluetun, which lose their network
   otherwise. Repairs go to the activity channel, failures to the alerts channel, through
   Apprise.
+- **Downloads:** the `media` dataset is `/data` in every container, as on the old install, so
+  the paths in the copied databases still hold. qBittorrent keeps torrents in progress in
+  `media/incomplete` (`/data/incomplete`) and moves them to `/data/downloads` when finished,
+  where the *arr hardlink them into the libraries. Seerr, a stack of its own, reaches Radarr
+  and Sonarr through their ports published on the VM.
 - **SearXNG:** no limiter, so no Valkey: the instance is private.
 - **Homarr:** the current board and its encryption key are kept; no Docker socket, so no
   container widget.
@@ -449,7 +455,7 @@ The Hypervisor Host drives every backup; no VM holds backup credentials.
 | Nextcloud | Postgres dump from the Personal Data VM, plus the `nextcloud` dataset without the OneDrive copy |
 | Vaultwarden | Its data, from the Personal Data VM |
 | Forgejo | `forgejo dump` from the Forge VM: repositories, database, configuration, LFS and the registry's packages |
-| *arr | Their configuration and databases, from the Media VM |
+| *arr, qBittorrent | Each *arr's own backup (configuration and database), qBittorrent's configuration and torrents, from the Media VM |
 | Proxmox | `/etc/pve` on the host |
 
 Not backed up: `media`, `samba`, the OneDrive copy in Nextcloud, and every stack marked

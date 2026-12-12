@@ -213,9 +213,10 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    - BIOS in UEFI with CSM disabled; boot the Proxmox installed at the rehearsal. Ansible
      configures the host.
    - IronWolf #1 stays in ext4, mounted by the host. Its folders are renamed into the
-     folders of the future datasets (`media`, `media/incomplete`, `immich`, `nextcloud`), on
-     the same filesystem, from a written list that also allows undoing them. The `samba`
-     folder is created empty beside them. The
+     folders of the future datasets (`media`, `immich`, `nextcloud`), on the same filesystem,
+     from a written list that also allows undoing them. The `samba` folder is created empty
+     beside them, and `media/incomplete` inside `media`: finished downloads stay in
+     `media/downloads`, where the libraries hardlink them. The
      old Immich database folder and the folders left by the triage (step 0.4) belong to no
      dataset: they stay aside and are not copied.
    - The SSD 870 stays plugged in; its LVM is mounted read-only by the host.
@@ -263,7 +264,12 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
 
 1. **Monitoring VM:** Prometheus, Grafana with its alerts, Apprise, Dozzle; healthchecks.io
    receives the heartbeat. A test alert reaches each Discord channel.
-2. **Media VM:** `downloads` and `seerr`, with their configuration from the SSD 870.
+2. **Media VM:** `downloads` and `seerr`, with their configuration from the SSD 870. The API
+   keys of Radarr and Sonarr in the variables file are checked against their `config.xml`.
+   Then, in the applications: qBittorrent keeps incomplete torrents in `/data/incomplete`;
+   Seerr reaches Radarr and Sonarr at `host.docker.internal`, and Plex, like the *arr, at the
+   GPU VM's address. Gluetun's logs show the forwarded port, and qBittorrent's interface
+   answers through Traefik.
 3. **Services VM:** Homarr (board from the SSD 870), SearXNG, FlareSolverr, and the portfolio
    once its project's CI has released the image into the registry: a tag `v0.1.0`, the version
    `vms/services/portfolio` names. The project's `.gitlab-ci.yml` is then deleted. Claude
