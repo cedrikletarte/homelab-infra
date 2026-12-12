@@ -127,15 +127,16 @@ vms:
     lan_out:
       - { comment: "Plex: Seerr, and the *arr's library updates", dest: "{{ vm_ips.gpu }}", proto: tcp, dport: 32400 }
     vzdump: true
-    # Each *arr's own backup (configuration and a consistent copy of its database, a zip), and
-    # qBittorrent's configuration and torrents. Not Seerr, nor the media.
+    # Each *arr's own backup (configuration and a consistent copy of its database, a zip), run as
+    # the app's user (abc), who may delete it afterwards; and qBittorrent's configuration and
+    # torrents. Not Seerr, nor the media.
     backup_dumps:
-      - { name: radarr.zip, command: docker exec downloads-radarr-1 sh /usr/local/bin/arr-backup 7878 v3 }
-      - { name: sonarr.zip, command: docker exec downloads-sonarr-1 sh /usr/local/bin/arr-backup 8989 v3 }
-      - { name: lidarr.zip, command: docker exec downloads-lidarr-1 sh /usr/local/bin/arr-backup 8686 v1 }
-      - { name: prowlarr.zip, command: docker exec downloads-prowlarr-1 sh /usr/local/bin/arr-backup 9696 v1 }
+      - { name: radarr.zip, command: docker exec -u abc downloads-radarr-1 sh /usr/local/bin/arr-backup 7878 v3 }
+      - { name: sonarr.zip, command: docker exec -u abc downloads-sonarr-1 sh /usr/local/bin/arr-backup 8989 v3 }
+      - { name: lidarr.zip, command: docker exec -u abc downloads-lidarr-1 sh /usr/local/bin/arr-backup 8686 v1 }
+      - { name: prowlarr.zip, command: docker exec -u abc downloads-prowlarr-1 sh /usr/local/bin/arr-backup 9696 v1 }
       - name: qbittorrent.tar
-        command: docker exec downloads-qbittorrent-1 tar -C /config -cf - --exclude=./qBittorrent/logs .
+        command: docker exec downloads-qbittorrent-1 tar -C /config -cf - --exclude=./qBittorrent/logs --exclude=./qBittorrent/ipc-socket .
     gluetun: { downloads: ca_toronto }
   personal-data:
     vmid: 106

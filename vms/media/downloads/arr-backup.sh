@@ -2,12 +2,13 @@
 # The nightly dump of one *arr (Radarr, Sonarr, Lidarr, Prowlarr), run inside its container by
 # the host (backup_dumps of the media VM, ansible/group_vars/all/vms.yml):
 #
-#   docker exec downloads-radarr-1 sh /usr/local/bin/arr-backup 7878 v3
+#   docker exec -u abc downloads-radarr-1 sh /usr/local/bin/arr-backup 7878 v3
 #
 # Asks the app for a backup (its configuration and a consistent copy of its SQLite database, in
 # one zip), writes the zip on standard output, then deletes it. Restore: upload the zip in the
-# app (System, Backup, Restore). Arguments: the app's port and its API version (v3 for Radarr
-# and Sonarr, v1 for Lidarr and Prowlarr).
+# app (System, Backup, Restore). Run as the app's user (abc): root has no capabilities in these
+# containers, so it may not delete the app's files. Arguments: the app's port and its API
+# version (v3 for Radarr and Sonarr, v1 for Lidarr and Prowlarr).
 set -eu
 
 port=$1
