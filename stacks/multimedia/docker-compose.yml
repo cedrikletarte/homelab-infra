@@ -87,7 +87,7 @@ services:
 
   # Gluetun: VPN client container to route traffic through a VPN
   gluetun:
-    image: qmcgaw/gluetun:latest@sha256:6d21823e204e99adbb0aa811105504514d16150cc5299f443f191c28792fcf4b
+    image: qmcgaw/gluetun:latest@sha256:628a6ac068fc7b92a3c847263a22eaec5bbac5dd28fa16b1d07bfeb707842118
     container_name: gluetun
     cap_add:
       - NET_ADMIN

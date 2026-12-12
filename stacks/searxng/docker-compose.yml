@@ -7,7 +7,7 @@ services:
   # Gluetun: VPN client so outbound engine requests don't expose the server's IP
   gluetun:
     container_name: searxng-gluetun
-    image: qmcgaw/gluetun:latest@sha256:6d21823e204e99adbb0aa811105504514d16150cc5299f443f191c28792fcf4b
+    image: qmcgaw/gluetun:latest@sha256:628a6ac068fc7b92a3c847263a22eaec5bbac5dd28fa16b1d07bfeb707842118
     cap_add:
       - NET_ADMIN
     devices:
@@ -56,7 +56,7 @@ services:
 
   valkey:
     container_name: searxng-valkey
-    image: docker.io/valkey/valkey:9.2.1-alpine
+    image: docker.io/valkey/valkey:9.2.2-alpine
     command: valkey-server --save 30 1 --loglevel warning
     restart: always
     volumes:
