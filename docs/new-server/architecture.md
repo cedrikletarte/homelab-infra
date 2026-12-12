@@ -128,7 +128,10 @@ Network, firewall, reverse proxy, DNS and VPN: [ADR 0007](../adr/0007-network-an
 ### Addresses
 
 Every machine is on the LAN, with a fixed address set by Ansible. There is one Proxmox
-bridge, no VLAN and no second network.
+bridge, no VLAN and no second network. The guests' addresses are inside the router's DHCP
+range: each one has a reservation on the router for the guest's MAC, fixed in Ansible, so the
+router never leases it to another device. The reservations are the router's configuration,
+redone by hand if the router is reset or replaced.
 
 | Machine | Address |
 |---|---|
