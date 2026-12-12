@@ -17,15 +17,18 @@
   community.general.timezone:
     name: "{{ ubuntu_base_timezone }}"
 
+# cloud-init writes /etc/hosts again at each boot (manage_etc_hosts, set by Proxmox) from its
+# template: the names go into both.
 - name: Names resolved without DNS
   ansible.builtin.blockinfile:
-    path: /etc/hosts
+    path: "{{ item }}"
     marker: "# {mark} homelab (ansible/roles/ubuntu_base)"
     block: |
       {% for host in ubuntu_base_extra_hosts %}
       {{ host.address }} {{ host.name }}
       {% endfor %}
     state: "{{ 'present' if ubuntu_base_extra_hosts | length > 0 else 'absent' }}"
+  loop: [/etc/cloud/templates/hosts.debian.tmpl, /etc/hosts]
 
 - name: SSH by key only, no root login
   ansible.builtin.copy:
