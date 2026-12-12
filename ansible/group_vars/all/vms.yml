@@ -181,6 +181,12 @@ vms:
     # Nothing Critical (docs/new-server/architecture.md, section 6).
     backup_dumps: []
 
+# Every guest's MAC address, Role VMs and Samba LXC, comes from its vmid: this prefix, then the
+# vmid's hundreds and the rest, as decimal digits (101: 02:48:4C:00:01:01). Set at creation, it
+# stays the same when a guest is created again, so the router's reservation for it holds.
+# Locally administered (02:), nothing private; the lab's Proxmox host uses 02:48:4C:00:00:02.
+guest_mac_prefix: "02:48:4C:00"
+
 # vms_overrides is set by an inventory only: a value here would win over it.
 vm_table: "{{ vms | combine(vms_overrides | default({}), recursive=True) }}"
 

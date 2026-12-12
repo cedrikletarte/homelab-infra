@@ -11,6 +11,8 @@ pve_vm_image: /var/lib/vz/import/ubuntu-26.04-server-cloudimg-amd64-release-2026
 
 pve_vm_storage: local-zfs
 pve_vm_bridge: vmbr0
+# The VM's MAC address, from its vmid (guest_mac_prefix, group_vars/all/vms.yml).
+pve_vm_mac: "{{ '%s:%02d:%02d' | format(guest_mac_prefix, pve_vm.value.vmid // 100, pve_vm.value.vmid % 100) }}"
 
 # Folders shared by virtiofs, by name (vm_table's datasets): each one becomes a Proxmox directory
 # mapping of the same name, and `<name>-ro` for a read-only share, which reads a read-only bind

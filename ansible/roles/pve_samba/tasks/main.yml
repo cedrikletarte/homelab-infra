@@ -124,7 +124,9 @@
   check_mode: false
 
 # Every setting samba_lxc decides, in Proxmox's notation. A value with options is compared as a
-# set of options, without the MAC address Proxmox gave the network card, which is kept.
+# set of options. The MAC comes from the vmid (guest_mac_prefix), so the router's reservation
+# holds when the container is created again; another one is replaced, and the restart below
+# applies it (the container's network is tied to eth0, not to its MAC).
 - name: Settings
   ansible.builtin.command:
     argv: >-
@@ -134,7 +136,6 @@
          + (['--delete', pve_samba_removed | join(',')] if pve_samba_removed else []) }}
   vars:
     pve_samba_current: "{{ pve_samba_config.stdout | from_json }}"
-    pve_samba_hwaddr: "{{ (pve_samba_current.net0 | default('')).split(',') | select('match', '^hwaddr=') | list }}"
     pve_samba_wanted: "{{ pve_samba_wanted_yaml | from_yaml }}"
     pve_samba_wanted_yaml: |
       hostname: "{{ pve_samba_hostname }}"
@@ -144,16 +145,15 @@
       onboot: "1"
       startup: "order={{ samba_lxc.vmid - 100 }}"
       nameserver: "{{ vm_dns }}"
-      net0: "name=eth0,bridge={{ pve_samba_bridge }},firewall=1,gw={{ vm_gateway }},ip={{ samba_ip }}/{{ vm_prefix }},type=veth"
+      net0: "name=eth0,bridge={{ pve_samba_bridge }},firewall=1,gw={{ vm_gateway }},hwaddr={{ pve_samba_mac }},ip={{ samba_ip }}/{{ vm_prefix }},type=veth"
       {% for share in samba_lxc.shares %}
       mp{{ loop.index0 }}: "{{ vm_dataset_paths[share.dataset] }},mp={{ samba_lxc_shares_dir }}/{{ share.name }}{{ ',ro=1' if share.readonly else '' }}"
       {% endfor %}
     pve_samba_changed: "{{ pve_samba_changed_yaml | from_yaml or {} }}"
     pve_samba_changed_yaml: |
       {% for key, value in pve_samba_wanted.items()
-            if ((pve_samba_current[key] | default('') | string).split(',') | reject('match', '^hwaddr=') | sort)
-               != (value.split(',') | sort) %}
-      {{ key }}: {{ (value ~ ([','] + pve_samba_hwaddr) | join('') if key == 'net0' and pve_samba_hwaddr else value) | to_json }}
+            if ((pve_samba_current[key] | default('') | string).split(',') | sort) != (value.split(',') | sort) %}
+      {{ key }}: {{ value | to_json }}
       {% endfor %}
     # Mount points beyond the list of shares.
     pve_samba_removed: >-

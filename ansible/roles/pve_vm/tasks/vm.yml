@@ -43,7 +43,7 @@
       serial0: socket
     vga: serial0
     net:
-      net0: virtio,bridge={{ pve_vm_bridge }},firewall=1
+      net0: virtio={{ pve_vm_mac }},bridge={{ pve_vm_bridge }},firewall=1
     state: present
     timeout: 600   # the import of the system disk
   delegate_to: localhost
@@ -68,6 +68,25 @@
   changed_when: false
   failed_when: pve_vm_config.rc != 0 and not ansible_check_mode
   check_mode: false
+
+# The MAC is only set at creation. Changing it on a running VM unplugs its network card at once,
+# and the VM's network (netplan, by cloud-init) is tied to the old MAC; at the next boot
+# cloud-init runs again as on a new machine, new host keys included. So a VM with another MAC
+# stops the run, for a person to choose.
+- name: "{{ pve_vm.key }}: its MAC is the one from its vmid"
+  ansible.builtin.assert:
+    that: pve_vm_current_mac | upper == pve_vm_mac | upper
+    fail_msg: >-
+      {{ pve_vm.key }} has the MAC {{ pve_vm_current_mac }}, not {{ pve_vm_mac }}, so the router's
+      reservation does not match it. Either destroy it and run site.yml again (its data disk
+      goes with it), or stop it, run
+      `qm set {{ pve_vm.value.vmid }} --net0 virtio={{ pve_vm_mac }},bridge={{ pve_vm_bridge }},firewall=1`,
+      start it, and forget its host key on the personal computer (cloud-init makes new ones).
+    quiet: true
+  vars:
+    pve_vm_current_mac: >-
+      {{ ((pve_vm_config.stdout | from_json).net0 | default('')).split(',')[0].split('=') | last }}
+  when: pve_vm_config.rc == 0
 
 # Every setting vm_table decides, in Proxmox's own notation; `qm set` only gets those that
 # differ, so a clean run changes nothing. Memory and CPU changes apply at the VM's next reboot.

@@ -9,6 +9,8 @@ pve_samba_template_storage: local
 
 pve_samba_storage: local-zfs
 pve_samba_bridge: vmbr0
+# The container's MAC address, from its vmid, like the Role VMs' (guest_mac_prefix).
+pve_samba_mac: "{{ '%s:%02d:%02d' | format(guest_mac_prefix, samba_lxc.vmid // 100, samba_lxc.vmid % 100) }}"
 pve_samba_hostname: samba
 
 # The public key root gets in the container: Ansible's.
