@@ -166,8 +166,8 @@ only. The one exception is the rehearsal's network fix below.
      put them back on a rollback.
 6. **Rehearsal**, one evening on the real hardware:
    - Before the old install shuts down, its network configuration matches the 2.5 GbE port
-     by MAC and keeps the port's name, applied at the next boot only: the NVMe drives can
-     renumber the PCI buses, and with them the interface name.
+     by MAC, applied at the next boot only: the NVMe drives renumber the PCI buses, and with
+     them the interface name (`enp3s0` became `enp5s0`).
    - Photograph the BIOS settings. Mount the two NVMe drives; unplug the SSD 870 and
      IronWolf #1.
    - Final BIOS settings: UEFI, CSM disabled. Install Proxmox from the answer file.

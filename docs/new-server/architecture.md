@@ -238,7 +238,9 @@ Guest OS and tooling: [ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md).
   load, and a disk grows with one setting (it cannot shrink). The Runner's system disk is
   large because it holds the image build cache; the GPU VM's data disk holds the LLM and
   Immich models.
-- **GPU VM:** the whole 2080 Ti is passed through (VFIO). The read-only `media` comes from a
+- **GPU VM:** the whole 2080 Ti is passed through (VFIO). It is the machine's only GPU, so
+  the host keeps no driver or framebuffer on it: nouveau is blacklisted and the kernel starts
+  with `initcall_blacklist=sysfb_init` (without them, the VM does not see the GPU). The read-only `media` comes from a
   read-only bind mount on the host, since virtiofs has no read-only option. If virtiofs and
   the GPU passthrough do not work together in this VM, NFS from the host replaces virtiofs
   there.
