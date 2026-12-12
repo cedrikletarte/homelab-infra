@@ -1,0 +1,5 @@
+# Doco-CD's settings for this stack, over the instance's own (ansible/roles/doco_cd).
+# No restart of unhealthy containers: a plain restart of Gluetun leaves the containers that share
+# its network without one. The Gluetun watchdog repairs Gluetun and restarts them
+# (ansible/roles/gluetun_watchdog); the "Container unhealthy" alert covers the rest of the stack.
+reconciliation: false

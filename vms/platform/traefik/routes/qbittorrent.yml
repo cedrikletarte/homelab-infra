@@ -1,0 +1,14 @@
+# qBittorrent, in the Media VM (vms/media/downloads), behind Gluetun: private only.
+http:
+  routers:
+    qbittorrent:
+      rule: Host(`qbittorrent.{{ env "PRIVATE_ZONE" }}`)
+      entryPoints:
+        - private
+      service: qbittorrent
+
+  services:
+    qbittorrent:
+      loadBalancer:
+        servers:
+          - url: http://{{ env "MEDIA_VM_IP" }}:8080

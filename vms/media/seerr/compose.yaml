@@ -1,0 +1,34 @@
+# Seerr, the media requests (docs/new-server/architecture.md, section 6): public through the
+# tunnel and Traefik in the Platform VM (vms/platform/traefik/routes/seerr.yml). Its settings,
+# users and requests are copied from the old install at the outage; not backed up (none).
+#
+# It reaches Radarr and Sonarr, in the downloads stack, at their published ports on this VM
+# (host.docker.internal), and Plex at the GPU VM's address: both set in its settings.
+services:
+  seerr:
+    image: ghcr.io/seerr-team/seerr:v3.5.2
+    restart: unless-stopped
+    init: true
+    environment:
+      TZ: America/Toronto
+      LOG_LEVEL: info
+      PORT: "5055"
+    ports:
+      - "5055:5055"   # Traefik only (firewall)
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    volumes:
+      - config:/app/config
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5055/api/v1/status"]
+      start_period: 30s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  config:

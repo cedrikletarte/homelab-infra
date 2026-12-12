@@ -1,0 +1,23 @@
+# Seerr, in the Media VM (vms/media/seerr): public through the tunnel only. Its sign-in is
+# rate-limited by visitor (Plex account or local user).
+http:
+  routers:
+    seerr-public:
+      rule: Host(`seerr.{{ env "PUBLIC_DOMAIN" }}`)
+      entryPoints:
+        - public
+      service: seerr
+    seerr-public-login:
+      rule: Host(`seerr.{{ env "PUBLIC_DOMAIN" }}`) && PathPrefix(`/api/v1/auth/`) && Method(`POST`)
+      priority: 100
+      entryPoints:
+        - public
+      middlewares:
+        - login-ratelimit
+      service: seerr
+
+  services:
+    seerr:
+      loadBalancer:
+        servers:
+          - url: http://{{ env "MEDIA_VM_IP" }}:5055

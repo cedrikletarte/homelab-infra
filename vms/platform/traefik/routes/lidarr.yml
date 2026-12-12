@@ -1,0 +1,14 @@
+# Lidarr, in the Media VM (vms/media/downloads): private only.
+http:
+  routers:
+    lidarr:
+      rule: Host(`lidarr.{{ env "PRIVATE_ZONE" }}`)
+      entryPoints:
+        - private
+      service: lidarr
+
+  services:
+    lidarr:
+      loadBalancer:
+        servers:
+          - url: http://{{ env "MEDIA_VM_IP" }}:8686

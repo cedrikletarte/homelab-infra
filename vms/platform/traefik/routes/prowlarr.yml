@@ -1,0 +1,14 @@
+# Prowlarr, in the Media VM (vms/media/downloads): private only.
+http:
+  routers:
+    prowlarr:
+      rule: Host(`prowlarr.{{ env "PRIVATE_ZONE" }}`)
+      entryPoints:
+        - private
+      service: prowlarr
+
+  services:
+    prowlarr:
+      loadBalancer:
+        servers:
+          - url: http://{{ env "MEDIA_VM_IP" }}:9696
