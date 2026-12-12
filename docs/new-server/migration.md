@@ -158,7 +158,8 @@ only.
    and the recovery keys get their copies outside the home.
 4. **Accounts:** a Backblaze B2 bucket in Toronto with a key that cannot hard-delete and the
    30-day lifecycle rule, a healthchecks.io account, the two Discord channels, and two new
-   Cloudflare API tokens (DNS:Edit on the zone), one for Traefik and one for cloudflare-ddns.
+   Cloudflare API tokens limited to the zone, one for Traefik (Zone:Read and DNS:Edit) and one for
+   cloudflare-ddns (DNS:Edit).
 5. **Exports and records:**
    - n8n workflows exported (webhook addresses removed).
    - The Cloudflare tunnel's ingress rules and the router's port forwards written down, to
