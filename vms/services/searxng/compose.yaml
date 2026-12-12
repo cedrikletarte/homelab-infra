@@ -54,9 +54,11 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    # Up in seconds under the tunnel; without it (a VPN outage, the lab), the engines that fetch
+    # something when they load wait for their timeouts: about 100 s.
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/healthz"]
-      start_period: 30s
+      start_period: 3m
       interval: 30s
       timeout: 5s
       retries: 3
