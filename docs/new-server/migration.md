@@ -238,10 +238,13 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    - The freeze ends for CI; Renovate stays off.
 5. **Personal Data VM:**
    - Restore the databases and Vaultwarden from the B2 snapshot.
-   - Immich: its database moves from Postgres 14 to the Postgres of the new stack; videos are
-     converted by the CPU.
+   - Immich: its database moves from Postgres 14 to the Postgres of the new stack, without the
+     unused `vectors` extension (pgvecto.rs), which the new image lacks; Immich moves the file
+     paths to its new location at its first start. Videos are converted by the CPU.
    - Nextcloud: from AIO to the official image, on the AIO's major version, with the user
-     files in place and the database from the AIO dump.
+     files in place and the database from the AIO dump. The App Store apps that hold data
+     (Calendar, Contacts, Deck, Notes, Tasks) are installed again; Talk, the push service and
+     the AIO's own app are disabled.
    - The nightly backups to B2 start, with their healthchecks.io check.
 6. **GPU VM:** Plex with its metadata from the SSD 870; Immich machine learning with the new
    search model, then Smart Search run again on every photo; Ollama and Open WebUI empty, the
