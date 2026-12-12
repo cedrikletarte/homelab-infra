@@ -273,7 +273,9 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    answers through Traefik.
 3. **Services VM:** Homarr (board from the SSD 870), SearXNG, FlareSolverr, and the portfolio
    once its project's CI has released the image into the registry: a tag `v0.1.0`, the version
-   `vms/services/portfolio` names. The project's `.gitlab-ci.yml` is then deleted. Claude
+   `vms/services/portfolio` names. The project's `.gitlab-ci.yml` is then deleted. A search on
+   SearXNG returns results (its engines answer through the tunnel), and so does a web search
+   from Open WebUI, which reads it at the Services VM's address. Claude
    Code's SearXNG and FlareSolverr addresses on the personal computer are pointed at them;
    until then the `compare-prix` skill only works from a session on the old install.
 4. **Checks on the whole server:** a power cut test (NUT shuts the guests and the host down,
