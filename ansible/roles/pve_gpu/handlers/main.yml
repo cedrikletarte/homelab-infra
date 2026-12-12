@@ -1,0 +1,11 @@
+---
+# In this order: the boot entries take the new initramfs.
+- name: Rebuild the initramfs for the GPU
+  ansible.builtin.command: update-initramfs -u -k all
+  changed_when: true
+
+# Copies the kernels, initramfs and command line to every ESP (systemd-boot), or regenerates
+# GRUB's configuration on them.
+- name: Refresh the boot entries
+  ansible.builtin.command: proxmox-boot-tool refresh
+  changed_when: true

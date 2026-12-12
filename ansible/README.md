@@ -94,6 +94,7 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 |---|---|
 | `pve_base` | Package repositories (no-subscription), SSH by key only, no swap, KSM, `/etc/network/interfaces` (vmbr0 on the address of the inventory) |
 | `pve_zfs` | ARC cap at 10% of the memory, autotrim on `rpool` |
+| `pve_gpu` | When a Role VM takes the GPU (production): nothing of the host's on it, nouveau blacklisted and `initcall_blacklist=sysfb_init` on the kernel command line (systemd-boot or GRUB); without one, both removed. A needed reboot is reported, not done |
 | `pve_ironwolf` | IronWolf #1 (ext4) mounted on `/mnt/ironwolf1` until the `hdd` pool, by its UUID; never formatted (the lab formats its blank stand-in) |
 | `pve_wireguard` | VPN Server: `wg0` from the Secrets Repo's keys and devices, IP forwarding, the tunnel's traffic NATed behind the host |
 | `pve_ups` | NUT: driver, local `upsd`, `upsmon` that shuts the host down on low battery (lab: `dummy-ups`) |
@@ -161,3 +162,5 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 - **The lab** has no UPS and no SMART: NUT reads a simulated UPS (`/etc/nut/ups.dev`; set
   `ups.status: OB LB` to play an outage, which shuts the host down) and smartd stays off.
   `upsmon -c fsd` tests the shutdown chain without editing the file.
+  It has no GPU either: `-e '{"pve_gpu_passthrough": true}'` tries `pve_gpu` on its GRUB (a
+  JSON value, so the flag stays a boolean); the next run without it takes the settings away.

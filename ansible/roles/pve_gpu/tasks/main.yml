@@ -1,0 +1,127 @@
+---
+# The 2080 Ti is the machine's only GPU: unless the host keeps no driver or framebuffer on it,
+# the GPU VM does not see it (rehearsal on the real hardware, docs/new-server/architecture.md,
+# section 5). Takes effect at the next boot of the host, which this role reports, not starts.
+
+- name: nouveau kept off the GPU
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/blacklist-nouveau.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Written by Ansible (ansible/roles/pve_gpu): the GPU VM owns the GPU.
+      blacklist nouveau
+      options nouveau modeset=0
+  when: pve_gpu_passthrough | bool
+  notify:
+    - Rebuild the initramfs for the GPU
+    - Refresh the boot entries
+
+- name: nouveau allowed without a GPU VM
+  ansible.builtin.file:
+    path: /etc/modprobe.d/blacklist-nouveau.conf
+    state: absent
+  when: not pve_gpu_passthrough | bool
+  notify:
+    - Rebuild the initramfs for the GPU
+    - Refresh the boot entries
+
+# The installer picks systemd-boot (production, Secure Boot off) or GRUB (the lab, Secure Boot
+# on); either way proxmox-boot-tool keeps the ESPs of both NVMe drives in step.
+- name: Read the boot loader
+  ansible.builtin.command: proxmox-boot-tool status
+  register: pve_gpu_boot_tool
+  changed_when: false
+  check_mode: false
+
+- name: Read the kernel command line of systemd-boot
+  ansible.builtin.slurp:
+    src: /etc/kernel/cmdline
+  register: pve_gpu_cmdline
+  when: "'configured with: systemd-boot' in pve_gpu_boot_tool.stdout"
+
+# One line, the installer's arguments (root=ZFS=..., boot=zfs) kept.
+- name: Kernel command line of systemd-boot
+  ansible.builtin.copy:
+    dest: /etc/kernel/cmdline
+    owner: root
+    group: root
+    mode: "0644"
+    content: "{{ (pve_gpu_words | reject('eq', pve_gpu_kernel_arg) | list
+                  + ([pve_gpu_kernel_arg] if pve_gpu_passthrough | bool else [])) | join(' ') }}\n"
+  vars:
+    pve_gpu_words: "{{ (pve_gpu_cmdline.content | b64decode).split() }}"
+  when: "'configured with: systemd-boot' in pve_gpu_boot_tool.stdout"
+  notify: Refresh the boot entries
+
+- name: Kernel argument for GRUB
+  ansible.builtin.copy:
+    dest: /etc/default/grub.d/homelab-gpu.cfg
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Written by Ansible (ansible/roles/pve_gpu): the GPU VM owns the GPU.
+      GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT {{ pve_gpu_kernel_arg }}"
+  when:
+    - "'configured with: grub' in pve_gpu_boot_tool.stdout"
+    - pve_gpu_passthrough | bool
+  notify: Refresh the boot entries
+
+- name: No kernel argument for GRUB without a GPU VM
+  ansible.builtin.file:
+    path: /etc/default/grub.d/homelab-gpu.cfg
+    state: absent
+  when:
+    - "'configured with: grub' in pve_gpu_boot_tool.stdout"
+    - not pve_gpu_passthrough | bool
+  notify: Refresh the boot entries
+
+# A run stopped before its handlers leaves /etc right and the boot files stale, and the next
+# run sees no change: each initramfs is checked instead, and a stale or unreadable one rebuilt
+# with the boot entries (in the lab, an update-initramfs left running by a stopped run raced
+# the next one and wrote a corrupt image).
+- name: Every initramfs follows the nouveau blacklist
+  ansible.builtin.shell:
+    cmd: |
+      set -o pipefail
+      for initrd in /boot/initrd.img-*-pve; do
+        if listing=$(lsinitramfs "$initrd" 2>/dev/null); then
+          echo "$initrd $(grep -cx etc/modprobe.d/blacklist-nouveau.conf <<< "$listing" || true)"
+        else
+          echo "$initrd unreadable"
+        fi
+      done
+    executable: /bin/bash
+  register: pve_gpu_initramfs
+  check_mode: false
+  changed_when: >-
+    pve_gpu_initramfs.stdout_lines | map('split') | map('last')
+    | reject('eq', '1' if pve_gpu_passthrough | bool else '0') | list | length > 0
+  notify:
+    - Rebuild the initramfs for the GPU
+    - Refresh the boot entries
+
+- name: Flush the handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Read the running kernel's command line
+  ansible.builtin.slurp:
+    src: /proc/cmdline
+  register: pve_gpu_running_cmdline
+
+- name: Find out whether nouveau is loaded
+  ansible.builtin.stat:
+    path: /sys/module/nouveau
+  register: pve_gpu_nouveau
+
+- name: Report a pending reboot
+  ansible.builtin.debug:
+    msg: >-
+      Reboot pending: the running host does not have the GPU settings written in /etc yet
+      ({{ pve_gpu_kernel_arg }} and nouveau). Reboot it for them to apply.
+  when: >-
+    (pve_gpu_kernel_arg in (pve_gpu_running_cmdline.content | b64decode).split())
+    != (pve_gpu_passthrough | bool)
+    or (pve_gpu_passthrough | bool and pve_gpu_nouveau.stat.exists)

@@ -1,0 +1,8 @@
+---
+# The host lets go of the GPU when a Role VM takes it (vm_table's gpu): on production. The lab
+# has none (vms_overrides), so its host stays as installed.
+pve_gpu_passthrough: "{{ vm_table.values() | selectattr('gpu') | length > 0 }}"
+
+# Keeps the firmware's framebuffer (simpledrm, efifb) off the GPU from the first moments of the
+# boot.
+pve_gpu_kernel_arg: initcall_blacklist=sysfb_init

@@ -6,6 +6,7 @@
   roles:
     - pve_base
     - pve_zfs
+    - pve_gpu
     - pve_ironwolf
     - pve_wireguard
     - pve_ups
