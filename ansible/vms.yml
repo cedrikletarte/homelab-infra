@@ -18,6 +18,9 @@
     - role: nvidia
       when: vm_table[inventory_hostname].gpu
     - docker
+    # Before Doco-CD, which deploys the stacks that mount its configurations.
+    - role: gluetun_watchdog
+      when: vm_table[inventory_hostname].gluetun | length > 0
     - role: doco_cd
       when: vm_table[inventory_hostname].doco_cd
     # vms/common/, which Doco-CD deploys on the others.

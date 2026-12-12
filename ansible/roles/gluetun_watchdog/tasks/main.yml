@@ -1,0 +1,110 @@
+---
+# Before doco_cd: a stack's Gluetun mounts its configuration folder, which must hold its files
+# before Doco-CD deploys the stack.
+- name: The values are complete
+  ansible.builtin.assert:
+    that:
+      - gluetun_watchdog_pia_user | length > 0
+      - gluetun_watchdog_pia_password | length > 0
+      - >-
+        [gluetun_watchdog_pia_user, gluetun_watchdog_pia_password,
+         gluetun_watchdog_activity_urls, gluetun_watchdog_alerts_urls]
+        | map('string') | select('search', "'") | length == 0
+    fail_msg: >-
+      {{ inventory_hostname }}: pia_user and pia_password are needed (Secrets Repo), and neither
+      they nor the notification targets may hold a single quote.
+    quiet: true
+  no_log: true
+
+# wg for the keys, jq and curl for PIA's API and Apprise.
+- name: Tools of the generator
+  ansible.builtin.apt:
+    name: [wireguard-tools, jq, curl]
+    state: present
+
+- name: Folder of the scripts
+  ansible.builtin.file:
+    path: /usr/local/lib/homelab
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Generator and watchdog
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: /usr/local/lib/homelab/{{ item }}
+    owner: root
+    group: root
+    mode: "0755"
+  loop: "{{ ['gluetun-watchdog', 'pia-wireguard'] + (['pia-wireguard-fake'] if gluetun_watchdog_fake_generator else []) }}"
+
+- name: Folder of the watchdog's values
+  ansible.builtin.file:
+    path: /etc/gluetun-watchdog
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: The watchdog's values, the PIA account among them
+  ansible.builtin.template:
+    src: env.j2
+    dest: /etc/gluetun-watchdog/env
+    owner: root
+    group: root
+    mode: "0600"
+  vars:
+    gluetun_watchdog_generator: >-
+      /usr/local/lib/homelab/{{ 'pia-wireguard-fake' if gluetun_watchdog_fake_generator else 'pia-wireguard' }}
+  no_log: true
+
+# --- Each instance's configuration ---------------------------------------------------------
+
+- name: Configuration folders
+  ansible.builtin.file:
+    path: "{{ gluetun_watchdog_config_dir }}/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop: "{{ [''] + (gluetun_watchdog_instances.keys() | list) }}"
+
+- name: Configurations already there
+  ansible.builtin.stat:
+    path: "{{ gluetun_watchdog_config_dir }}/{{ item.0 }}/{{ item.1 }}"
+  loop: "{{ gluetun_watchdog_instances.keys() | product(['wg0.conf', 'server_names']) | list }}"
+  register: gluetun_watchdog_files
+
+# Only when a file is missing: a new configuration registers a new key at PIA, and the watchdog
+# makes the next ones.
+- name: Missing configurations generated
+  ansible.builtin.shell:
+    cmd: >-
+      set -a && . /etc/gluetun-watchdog/env && set +a &&
+      CACHE_DIRECTORY=/var/cache/gluetun-watchdog
+      "$PIA_WIREGUARD" generate {{ gluetun_watchdog_instances[item] | quote }} -d {{ (gluetun_watchdog_config_dir ~ '/' ~ item) | quote }}
+    executable: /bin/bash
+  loop: >-
+    {{ gluetun_watchdog_files.results | rejectattr('stat.exists')
+       | map(attribute='item') | map('first') | unique }}
+  changed_when: true
+
+# --- The watchdog --------------------------------------------------------------------------
+
+- name: Watchdog units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [gluetun-watchdog.service, gluetun-watchdog.timer]
+  register: gluetun_watchdog_units
+
+- name: The watchdog runs
+  ansible.builtin.systemd_service:
+    name: gluetun-watchdog.timer
+    state: started
+    enabled: true
+    daemon_reload: "{{ gluetun_watchdog_units is changed }}"

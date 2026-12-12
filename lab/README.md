@@ -79,8 +79,9 @@ stacks of the GPU VM run on the CPU, Ollama with a very small model. There is no
 in the lab.
 
 Nothing leaves the lab, notifications included: Grafana's alerts and heartbeat, and Apprise's
-relay of Doco-CD's notifications, go to port 9999 of the Monitoring VM (`vm_env.monitoring` of
-the lab's Secrets Repo). To see them, start a listener there by hand, and stop it afterwards:
+relay of the notifications of Doco-CD and of the Gluetun watchdog, go to port 9999 of the
+Monitoring VM (the lab's Secrets Repo). The Gluetun watchdog's generator is fake too: PIA is never
+reached (`ansible/README.md`). To see them, start a listener there by hand, and stop it afterwards:
 
     docker run --rm -p 9999:8080 mendhak/http-https-echo:43   # each request in its log
 

@@ -19,6 +19,8 @@
 #                  { name, command }. The command runs as root in the VM and writes the dump on
 #                  its standard output; the host stores it as dumps/<vm>/<name>. Each stack
 #                  ticket adds its own.
+#   gluetun        the stacks with a Gluetun (PIA over WireGuard), by name: { <stack>: <PIA
+#                  region> }; their configuration and watchdog (gluetun_watchdog)
 vms:
   platform:
     vmid: 101
@@ -38,6 +40,7 @@ vms:
       - { comment: CrowdSec metrics, scraped by Prometheus, source: "{{ vm_ips.monitoring }}", proto: tcp, dport: 6060 }
     vzdump: true
     backup_dumps: []
+    gluetun: {}
   monitoring:
     vmid: 102
     memory_min: 1536
@@ -56,6 +59,7 @@ vms:
     vzdump: true
     # Nothing Critical: the metrics start again empty, the rest is in the repo.
     backup_dumps: []
+    gluetun: {}
   forge:
     vmid: 103
     memory_min: 1536
@@ -78,6 +82,7 @@ vms:
         command: >-
           docker exec forgejo-forgejo-1 forgejo dump --type tar --file - --tempdir /tmp
           --skip-log --skip-index
+    gluetun: {}
   runner:
     vmid: 104
     memory_min: 2048
@@ -95,6 +100,7 @@ vms:
       - { comment: Forgejo through Traefik, dest: "{{ vm_ips.platform }}", proto: tcp, dport: 443 }
     vzdump: false
     backup_dumps: []
+    gluetun: {}
   media:
     vmid: 105
     memory_min: 3072
@@ -111,6 +117,7 @@ vms:
     firewall_rules: []
     vzdump: true
     backup_dumps: []
+    gluetun: { downloads: ca_toronto }
   personal-data:
     vmid: 106
     memory_min: 3072
@@ -143,6 +150,7 @@ vms:
           test -n "$f"; trap "rm -f $f" EXIT;
           tar -C /data -cf - --exclude=./db.sqlite3 --exclude=./db.sqlite3-wal
           --exclude=./db.sqlite3-shm --exclude=./icon_cache --exclude=./tmp .'
+    gluetun: {}
   gpu:
     vmid: 107
     memory_min: 8192
@@ -163,6 +171,7 @@ vms:
     vzdump: true
     # Nothing Critical: Plex's metadata is rebuilt from the media, models are downloaded again.
     backup_dumps: []
+    gluetun: {}
   services:
     vmid: 108
     memory_min: 1536
@@ -180,6 +189,7 @@ vms:
     vzdump: true
     # Nothing Critical (docs/new-server/architecture.md, section 6).
     backup_dumps: []
+    gluetun: { searxng: ca_toronto }
 
 # Every guest's MAC address, Role VMs and Samba LXC, comes from its vmid: this prefix, then the
 # vmid's hundreds and the rest, as decimal digits (101: 02:48:4C:00:01:01). Set at creation, it

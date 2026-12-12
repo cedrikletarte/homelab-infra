@@ -1,0 +1,201 @@
+#!/bin/bash
+# Repairs the Gluetun instances of this VM (ansible/roles/gluetun_watchdog), adapted from
+# scripts/gluetun-watchdog/ (the old install's). Run every minute as root by
+# gluetun-watchdog.timer, with /etc/gluetun-watchdog/env; silent while all is well, its output in
+# the journal (journalctl -t gluetun_watchdog). For each "container:region" of GLUETUN_INSTANCES:
+#
+# - Reattach: a container that shares Gluetun's network (network_mode service:gluetun) and was
+#   started before the running Gluetun lost its network with the old one: it is restarted.
+# - Repair: Gluetun unhealthy for UNHEALTHY_MINUTES while the host is online means PIA retired
+#   the server or dropped the key. A new configuration is written in the folder mounted on
+#   /gluetun/wireguard (wg0.conf, server_names), then Gluetun is restarted (it reads them only
+#   when it starts) and its neighbours after it. At most once per COOLDOWN_MINUTES.
+#
+# Plain docker restart, never compose nor Doco-CD: the containers keep their ID and their
+# labels, and Doco-CD (its restart of unhealthy containers is off in these stacks) never sees a
+# change. DRY_RUN=1: log what would be done, change nothing.
+set -uo pipefail
+
+PIA_WIREGUARD=${PIA_WIREGUARD:-/usr/local/lib/homelab/pia-wireguard}
+UNHEALTHY_MINUTES=${UNHEALTHY_MINUTES:-10}
+COOLDOWN_MINUTES=${COOLDOWN_MINUTES:-60}
+HEALTHY_TIMEOUT=${HEALTHY_TIMEOUT:-180}
+STATE_DIR=${STATE_DIRECTORY:-/var/lib/gluetun-watchdog}
+CONFIG_MOUNT=/gluetun/wireguard
+APPRISE_URL=${APPRISE_URL:-}
+NOTIFY_ACTIVITY_URLS=${NOTIFY_ACTIVITY_URLS:-}
+NOTIFY_ALERTS_URLS=${NOTIFY_ALERTS_URLS:-}
+HOST=$(hostname)
+
+mkdir -p "$STATE_DIR"
+exec 9>"$STATE_DIR/lock"
+flock -n 9 || exit 0
+
+# Logs go to stderr (the journal): stdout carries the functions' results.
+log() { echo "$*" >&2; }
+
+# notify <success|failure> <title> <body>: a repair to the activity channel, a failure to the
+# alerts channel, through Apprise. Discord takes 2000 characters at most.
+notify() {
+    local type=$1 title=$2 body=$3 urls
+    if [[ "$type" == success ]]; then urls=$NOTIFY_ACTIVITY_URLS; else urls=$NOTIFY_ALERTS_URLS; fi
+    if [[ -z "$APPRISE_URL" || -z "$urls" ]]; then
+        log "no notification target for $type"
+        return 0
+    fi
+    jq -n --arg urls "$urls" --arg type "$type" --arg title "$title" \
+        --arg body "$(printf '%s\n\n%s' "$body" "$(date '+%Y-%m-%d %H:%M:%S')" | head -c 1800)" \
+        '{urls: $urls, type: $type, title: $title, body: $body, format: "markdown"}' \
+        | curl -fsS -o /dev/null -m 20 -H 'Content-Type: application/json' --data-binary @- "$APPRISE_URL" \
+        || log "WARNING: Apprise did not take the notification"
+}
+
+internet_up() {
+    ping -c1 -W3 1.1.1.1 >/dev/null 2>&1 || ping -c1 -W3 8.8.8.8 >/dev/null 2>&1
+}
+
+inspect() { docker inspect "$1" --format "$2" 2>/dev/null; }
+
+# Minutes the container has been failing its healthcheck (0 when it is not unhealthy)
+unhealthy_minutes() {
+    local status streak interval
+    read -r status streak interval < <(inspect "$1" \
+        '{{.State.Health.Status}} {{.State.Health.FailingStreak}} {{json .Config.Healthcheck.Interval}}')
+    [[ "${status:-}" == "unhealthy" ]] || { echo 0; return; }
+    [[ "$interval" =~ ^[0-9]+$ && "$interval" -gt 0 ]] || interval=30000000000
+    echo $(( streak * interval / 1000000000 / 60 ))
+}
+
+wait_healthy() {
+    local waited=0
+    while (( waited < HEALTHY_TIMEOUT )); do
+        [[ $(inspect "$1" '{{.State.Health.Status}}') == "healthy" ]] && return 0
+        sleep 5
+        waited=$(( waited + 5 ))
+    done
+    return 1
+}
+
+started_ns() { date -d "$(inspect "$1" '{{.State.StartedAt}}')" +%s%N; }
+
+# The running containers on Gluetun's network: compose turns service:gluetun into container:<id>.
+neighbours() {
+    local id
+    id=$(inspect "$1" '{{.Id}}')
+    docker ps -q | xargs -r docker inspect \
+        --format "{{if eq .HostConfig.NetworkMode \"container:$id\"}}{{.Name}}{{end}}" \
+        | sed -n 's|^/||p'
+}
+
+# Restarts the neighbours started before the running Gluetun. Prints their names.
+reattach() {
+    local gluetun=$1 since n restarted=()
+    [[ $(inspect "$gluetun" '{{.State.Running}}') == "true" ]] || return 0
+    since=$(started_ns "$gluetun")
+    for n in $(neighbours "$gluetun"); do
+        (( $(started_ns "$n") < since )) || continue
+        if [[ -n "${DRY_RUN:-}" ]]; then
+            log "DRY_RUN: would restart $n, started before $gluetun"
+        elif docker restart "$n" >/dev/null; then
+            restarted+=("$n")
+        else
+            log "could not restart $n"
+        fi
+    done
+    (( ${#restarted[@]} == 0 )) || log "reattached to $gluetun: ${restarted[*]}"
+    echo "${restarted[*]}"
+}
+
+repair() {
+    local container=$1 region=$2 minutes
+    minutes=$(unhealthy_minutes "$container")
+    (( minutes > 0 )) || return 0
+    if (( minutes < UNHEALTHY_MINUTES )); then
+        log "$container unhealthy for ${minutes}min (< ${UNHEALTHY_MINUTES}min), waiting"
+        return 0
+    fi
+    if ! internet_up; then
+        log "$container unhealthy but the host is offline, skipping"
+        return 0
+    fi
+
+    local stamp="$STATE_DIR/$container.last"
+    if [[ -f "$stamp" ]] && (( $(date +%s) - $(cat "$stamp") < COOLDOWN_MINUTES * 60 )); then
+        log "$container still unhealthy, last new configuration < ${COOLDOWN_MINUTES}min ago, skipping"
+        return 0
+    fi
+    date +%s >"$stamp"
+
+    local dir
+    dir=$(inspect "$container" "{{range .Mounts}}{{if eq .Destination \"$CONFIG_MOUNT\"}}{{.Source}}{{end}}{{end}}")
+    if [[ -z "$dir" || ! -d "$dir" ]]; then
+        notify failure "Gluetun watchdog: $HOST" \
+            "**$container** unhealthy for ${minutes}min, but no configuration folder is mounted on \`$CONFIG_MOUNT\`: nothing repaired."
+        return 1
+    fi
+
+    # Why it died: retired server (unreachable) or dropped key (reachable)
+    local old_cn old_ip cause
+    old_cn=$(cat "$dir/server_names" 2>/dev/null)
+    old_ip=$(awk -F' *= *' '/^Endpoint/ { split($2, a, ":"); print a[1] }' "$dir/wg0.conf" 2>/dev/null)
+    if [[ -z "$old_cn" || -z "$old_ip" ]]; then
+        cause="no previous server in $dir"
+    elif [[ $("$PIA_WIREGUARD" probe "$old_ip" "$old_cn" 2>/dev/null) == OK* ]]; then
+        cause="server $old_cn ($old_ip) still up, key likely dropped by PIA"
+    else
+        cause="server $old_cn ($old_ip) unreachable, likely retired by PIA"
+    fi
+    log "$container unhealthy for ${minutes}min: $cause"
+
+    if [[ -n "${DRY_RUN:-}" ]]; then
+        log "DRY_RUN: would write a new configuration in $dir ($region), restart $container and $(neighbours "$container" | xargs)"
+        rm -f "$stamp"
+        return 0
+    fi
+
+    local gen_log new_cn
+    gen_log=$(mktemp)
+    if ! new_cn=$("$PIA_WIREGUARD" generate "$region" -d "$dir" 2>"$gen_log" </dev/null) || [[ -z "$new_cn" ]]; then
+        log "new configuration failed: $(cat "$gen_log")"
+        notify failure "Gluetun watchdog: $HOST" \
+            "**$container** unhealthy for ${minutes}min ($cause).
+New configuration in \`$region\` failed, next attempt in ${COOLDOWN_MINUTES}min:
+\`\`\`
+$(tail -n 5 "$gen_log")
+\`\`\`"
+        rm -f "$gen_log"
+        return 1
+    fi
+    log "$(cat "$gen_log")"
+    rm -f "$gen_log"
+
+    if ! docker restart "$container" >/dev/null; then
+        notify failure "Gluetun watchdog: $HOST" \
+            "**$container**: new configuration \`$new_cn\` ($region) written, but \`docker restart\` failed."
+        return 1
+    fi
+    local healthy=true reattached
+    wait_healthy "$container" || healthy=false
+    # Even when it is not healthy: its neighbours are on the network of the Gluetun that stopped.
+    reattached=$(reattach "$container")
+
+    if $healthy; then
+        log "$container healthy again on $new_cn"
+        notify success "Gluetun watchdog: $HOST" \
+            "**$container** was unhealthy for ${minutes}min ($cause).
+New configuration: \`$new_cn\` ($region); restarted: $container ${reattached}"
+    else
+        log "$container not healthy ${HEALTHY_TIMEOUT}s after its new configuration ($new_cn)"
+        notify failure "Gluetun watchdog: $HOST" \
+            "**$container** was unhealthy for ${minutes}min ($cause).
+New configuration \`$new_cn\` ($region), but still not healthy after ${HEALTHY_TIMEOUT}s; restarted: $container ${reattached}. Next attempt in ${COOLDOWN_MINUTES}min."
+    fi
+}
+
+for instance in ${GLUETUN_INSTANCES:-}; do
+    container=${instance%%:*}
+    # Not deployed yet (or removed): nothing to watch.
+    inspect "$container" '{{.Id}}' >/dev/null || continue
+    reattach "$container" >/dev/null
+    repair "$container" "${instance#*:}"
+done

@@ -1,0 +1,13 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Repair the Gluetun instances (dead PIA configuration, neighbours off the network)
+After=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/gluetun-watchdog/env
+# Last new configuration of each instance (cooldown); PIA's certificate.
+StateDirectory=gluetun-watchdog
+CacheDirectory=gluetun-watchdog
+SyslogIdentifier=gluetun_watchdog
+ExecStart=/usr/local/lib/homelab/gluetun-watchdog

@@ -1,0 +1,63 @@
+#!/bin/bash
+# The lab's stand-in for pia-wireguard (ansible/roles/gluetun_watchdog): the lab reaches no real
+# outside service. generate writes a valid WireGuard configuration for a server that does not
+# exist (TEST-NET-1), so Gluetun starts and stays unhealthy; probe always answers DOWN. Same
+# arguments and outputs as pia-wireguard.
+set -euo pipefail
+
+KEEP_BACKUPS=5
+
+die() { echo "Error: $*" >&2; exit 1; }
+
+backup() {
+    local file=$1
+    [[ -e "$file" ]] || return 0
+    cp -p "$file" "$file.bak-$(date +%Y%m%d-%H%M%S)"
+    find "$(dirname "$file")" -maxdepth 1 -name "$(basename "$file").bak-*" -printf '%f\n' \
+        | sort -r | tail -n +$((KEEP_BACKUPS + 1)) \
+        | while read -r old; do rm -f "$(dirname "$file")/$old"; done
+}
+
+cmd_generate() {
+    local region="" dir=""
+    while [[ $# -gt 0 ]]; do
+        case $1 in
+            -d) dir=${2:?}; shift 2 ;;
+            *) [[ -n "$region" ]] || region=$1; shift ;;
+        esac
+    done
+    [[ -n "$region" ]] || die "region required"
+    [[ -d "$dir" ]] || die "configuration folder required (-d), and it must exist"
+    [[ -n "${PIA_USER:-}" && -n "${PIA_PASS:-}" ]] || die "PIA_USER / PIA_PASS missing from the environment"
+
+    local cn n
+    n=$(( RANDOM % 250 + 2 ))
+    cn="lab-fake-$region-$n"
+    backup "$dir/wg0.conf"
+    backup "$dir/server_names"
+    (
+        umask 077
+        cat >"$dir/wg0.conf" <<EOF
+[Interface]
+Address = 10.99.0.$n
+PrivateKey = $(wg genkey)
+DNS = 10.0.0.243
+
+[Peer]
+PersistentKeepalive = 25
+PublicKey = $(wg genkey | wg pubkey)
+AllowedIPs = 0.0.0.0/0
+Endpoint = 192.0.2.$n:1337
+EOF
+        printf '%s' "$cn" >"$dir/server_names"
+    )
+    chmod 600 "$dir/wg0.conf" "$dir/server_names"
+    echo "Fake configuration written to $dir: $cn (192.0.2.$n, does not exist)" >&2
+    echo "$cn"
+}
+
+case ${1:-} in
+    generate) shift; cmd_generate "$@" ;;
+    probe) echo "DOWN" ;;
+    *) echo "Usage: $(basename "$0") generate <region> -d dir | probe <ip> <server>" >&2; exit 1 ;;
+esac

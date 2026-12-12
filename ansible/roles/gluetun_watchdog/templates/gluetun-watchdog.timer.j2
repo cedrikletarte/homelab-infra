@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Repair the Gluetun instances every minute
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+
+[Install]
+WantedBy=timers.target

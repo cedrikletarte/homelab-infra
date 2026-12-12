@@ -107,6 +107,7 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 | `doco_cd` | Doco-CD at a pinned version, its poll configuration (one of `doco_cd_sources`) and night window, the VM's variables file built from `vms/<vm>/.env.example` and `vm_env`, and registry credentials where a Custom App runs |
 | `forgejo_runner` | On the Runner VM: Forgejo's runner binary (pinned, checked by its sha256), the runners `ci` (no Docker socket for its jobs) and `build` (the socket, for image builds), one systemd service each, registered offline in the Forge VM's Forgejo with the secrets of the Secrets Repo |
 | `common_stacks` | On a VM without Doco-CD (the Runner): the stacks of `vms/common/`, copied from the working clone and started |
+| `gluetun_watchdog` | On a VM whose stacks have a Gluetun (`vm_table`'s `gluetun`), before `doco_cd`: PIA's WireGuard generator, each instance's configuration generated when missing, and the watchdog that repairs a dead one, every minute |
 | `pve_samba` | The Samba LXC of `samba_lxc` (`group_vars/all/samba.yml`): Proxmox's Ubuntu 26.04 template, an unprivileged container, its address, memory, and one mount point per share (a read-only one for `media`); the read-write folders owned by its owner's account |
 | `samba` | In the Samba LXC: SSH by key only, Samba (SMB 3 on port 445, no NetBIOS) with the shares `files` and `media` for the owner's account only, its password, nightly updates (`ubuntu_base`'s, at its own slot) |
 | `pve_backups` | restic (Debian) and resticprofile (pinned), one profile per repository (B2; the lab: a local repository); the nightly backup at 02:00 (the VMs' dumps over SSH, then one snapshot, retention, healthchecks.io) and the weekly check; the weekly vzdump to IronWolf #1; each job's result in the metrics |
@@ -147,6 +148,23 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
   `healthchecks_backup_b2_url`. The metrics are `homelab_backup_success`,
   `homelab_backup_last_run_timestamp_seconds` and `homelab_backup_last_success_timestamp_seconds`,
   by `job` (`dumps`, `restic-<repository>`, `restic-check-<repository>`, `vzdump`).
+- **Gluetun** (`gluetun_watchdog`): each stack's configuration is in
+  `/var/lib/docker-data/gluetun/<stack>/` (`wg0.conf`, `server_names`), which the stack mounts
+  read-only on `/gluetun/wireguard/`. Ansible generates it only when a file is missing, since each
+  one registers a new key at PIA (`pia_user`, `pia_password` in the Secrets Repo); delete both to
+  get a new one at the next run. The watchdog (`gluetun-watchdog.timer`, as root, every minute,
+  values in `/etc/gluetun-watchdog/env`) restarts the containers on Gluetun's network that started
+  before it, and writes a new configuration when Gluetun has been unhealthy for 10 minutes with
+  the host online, at most once an hour, then restarts Gluetun and its neighbours; a repair goes
+  to the activity channel, a failure to the alerts channel (`apprise_alerts_urls`), through
+  Apprise. In the VM:
+
+      journalctl -t gluetun_watchdog                       # what it did
+      sudo bash -c 'set -a; . /etc/gluetun-watchdog/env; set +a; DRY_RUN=1 /usr/local/lib/homelab/gluetun-watchdog'
+      sudo bash -c 'set -a; . /etc/gluetun-watchdog/env; set +a; /usr/local/lib/homelab/pia-wireguard servers ca_toronto'
+
+  The lab's generator is fake (`pia-wireguard-fake`): a valid configuration for a server that
+  does not exist, so Gluetun stays unhealthy there and the repair can be watched.
 - **IronWolf #1** is mounted with `nofail`, so the host boots without it; its empty mount point is
   immutable, so nothing writes the disk's files onto the system disk, and the vzdump storage
   refuses to write when it is not mounted. Its UUID is `ironwolf1_uuid` in the Secrets Repo.
