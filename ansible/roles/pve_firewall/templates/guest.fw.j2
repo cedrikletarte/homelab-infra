@@ -24,7 +24,7 @@ IN ACCEPT{% if rule.source is defined %} -source {{ rule.source }}{% endif %} -p
 {% if vm.lan_out is defined %}
 OUT ACCEPT -dest {{ vm_dns }} -p udp -dport 53 -log nolog # DNS
 OUT ACCEPT -dest {{ vm_dns }} -p tcp -dport 53 -log nolog # DNS
-{% for rule in vm.lan_out %}
+{% for rule in vm.lan_out + (vm_lan_out_doco_cd if vm.doco_cd else []) %}
 OUT ACCEPT -dest {{ rule.dest }} -p {{ rule.proto }} -dport {{ rule.dport }} -log nolog # {{ rule.comment }}
 {% endfor %}
 OUT DROP -dest +dc/management -log nolog # nothing else on the LAN or the VPN

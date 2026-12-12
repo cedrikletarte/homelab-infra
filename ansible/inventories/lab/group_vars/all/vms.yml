@@ -14,7 +14,8 @@ vms_overrides:
   # Its real memory: Forgejo, and its dumps.
   forge: { system_disk: 8, data_disk: 6 }
   runner: { memory_min: 1024, memory_max: 2048, system_disk: 12 }
-  media: { memory_min: 512, memory_max: 1024, system_disk: 8, data_disk: 6, cores: 2 }
+  # Its real minimum: qBittorrent, the *arr, Seerr and FlareSolverr's browser.
+  media: { memory_min: 3072, memory_max: 4096, system_disk: 8, data_disk: 10, cores: 2 }
   # Its real sizes, apart from the disks: Immich and Nextcloud do not start in 1 GiB.
   personal-data: { system_disk: 8, data_disk: 15, cores: 4 }
   # Its stacks on the CPU, Ollama with a very small model; the images of Immich's machine
@@ -35,3 +36,8 @@ pve_vm_create_dataset_paths: true
 # Nextcloud writes its data directory as www-data, and wants it 0770.
 pve_vm_dataset_owners:
   nextcloud: { owner: 33, mode: "0770" }
+
+# The lab's Doco-CD instances read the git daemon in WSL, behind the lab's gateway
+# (group_vars/vms/doco-cd.yml): a VM whose lan_out limits it opens it too (pve_firewall).
+vm_lan_out_doco_cd_extra:
+  - { comment: "Doco-CD: the git daemon in WSL", dest: "{{ vm_gateway }}", proto: tcp, dport: 9418 }

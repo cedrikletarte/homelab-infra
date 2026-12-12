@@ -13,7 +13,8 @@
 #   firewall_rules incoming flows beyond SSH and ping from the management set, and Doco-CD's
 #                  metrics from the Monitoring VM: { comment, source, proto, dport }
 #   lan_out        when set, the only outgoing flows to the LAN and the VPN (the management set),
-#                  the DNS server aside: { comment, dest, proto, dport }. The Internet stays open.
+#                  the DNS server and, with Doco-CD, vm_lan_out_doco_cd aside: { comment, dest,
+#                  proto, dport }. The Internet stays open.
 #   vzdump         in the weekly vzdump (pve_vzdump)
 #   backup_dumps   the VM's Critical Data, asked for over SSH by the host every night (pve_restic):
 #                  { name, command }. The command runs as root in the VM and writes the dump on
@@ -114,9 +115,27 @@ vms:
       - { name: media-incomplete, readonly: false }
     gpu: false
     doco_cd: true
-    firewall_rules: []
+    firewall_rules:
+      - { comment: "qBittorrent, routed by Traefik and read by Homarr", source: "{{ vm_ips.platform }},{{ vm_ips.services }}", proto: tcp, dport: 8080 }
+      - { comment: "Radarr, routed by Traefik and read by Homarr", source: "{{ vm_ips.platform }},{{ vm_ips.services }}", proto: tcp, dport: 7878 }
+      - { comment: "Sonarr, routed by Traefik and read by Homarr", source: "{{ vm_ips.platform }},{{ vm_ips.services }}", proto: tcp, dport: 8989 }
+      - { comment: "Lidarr, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 8686 }
+      - { comment: "Prowlarr, routed by Traefik and read by Homarr", source: "{{ vm_ips.platform }},{{ vm_ips.services }}", proto: tcp, dport: 9696 }
+      - { comment: "Seerr, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 5055 }
+    # Torrents and indexers run whatever comes from the Internet: on the LAN, the VM reaches Plex
+    # and Doco-CD's flows (vm_lan_out_doco_cd), nothing else.
+    lan_out:
+      - { comment: "Plex: Seerr, and the *arr's library updates", dest: "{{ vm_ips.gpu }}", proto: tcp, dport: 32400 }
     vzdump: true
-    backup_dumps: []
+    # Each *arr's own backup (configuration and a consistent copy of its database, a zip), and
+    # qBittorrent's configuration and torrents. Not Seerr, nor the media.
+    backup_dumps:
+      - { name: radarr.zip, command: docker exec downloads-radarr-1 sh /usr/local/bin/arr-backup 7878 v3 }
+      - { name: sonarr.zip, command: docker exec downloads-sonarr-1 sh /usr/local/bin/arr-backup 8989 v3 }
+      - { name: lidarr.zip, command: docker exec downloads-lidarr-1 sh /usr/local/bin/arr-backup 8686 v1 }
+      - { name: prowlarr.zip, command: docker exec downloads-prowlarr-1 sh /usr/local/bin/arr-backup 9696 v1 }
+      - name: qbittorrent.tar
+        command: docker exec downloads-qbittorrent-1 tar -C /config -cf - --exclude=./qBittorrent/logs .
     gluetun: { downloads: ca_toronto }
   personal-data:
     vmid: 106
@@ -205,6 +224,15 @@ vm_table: "{{ vms | combine(vms_overrides | default({}), recursive=True) }}"
 vm_doco_cd_sources: >-
   {{ vm_table | dict2items | selectattr('value.doco_cd') | map(attribute='key')
      | map('extract', vm_ips) | join(',') }}
+
+# What Doco-CD needs on the LAN, opened on every VM with Doco-CD whose lan_out limits it
+# (pve_firewall): the repo on the Forge VM, and Apprise in the Monitoring VM, which the Gluetun
+# watchdog uses too. vm_lan_out_doco_cd_extra is set by an inventory only (the lab: its git
+# daemon), for the reason vms_overrides is.
+vm_lan_out_doco_cd: >-
+  {{ [{'comment': 'Doco-CD: the repo on Forgejo', 'dest': vm_ips.forge, 'proto': 'tcp', 'dport': 3000},
+      {'comment': 'Apprise: Doco-CD and the Gluetun watchdog', 'dest': vm_ips.monitoring, 'proto': 'tcp', 'dport': 8000}]
+     + (vm_lan_out_doco_cd_extra | default([])) }}
 
 # Doco-CD's Prometheus metrics, published on every VM that runs it (doco_cd role) and opened to
 # the Monitoring VM by its firewall (pve_firewall).
