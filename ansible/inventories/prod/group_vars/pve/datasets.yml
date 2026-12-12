@@ -1,0 +1,11 @@
+---
+# The folders shared with the Role VMs and the Samba LXC (vm_table's datasets), on IronWolf #1
+# until the hdd pool (docs/new-server/migration.md, phase 4). Step 2.2 renames the old folders
+# into these, from its written list, and creates `samba` empty: pve_vm and pve_samba stop on a
+# missing one instead of creating it.
+vm_dataset_paths:
+  media: "{{ ironwolf1_mount }}/media"
+  media-incomplete: "{{ ironwolf1_mount }}/media/incomplete"
+  immich: "{{ ironwolf1_mount }}/immich"
+  nextcloud: "{{ ironwolf1_mount }}/nextcloud"
+  samba: "{{ ironwolf1_mount }}/samba"
