@@ -24,8 +24,8 @@ it stays in `proxmox_iso_dir`, outside every repo. A new Proxmox release means a
 
 | Variable | Lab | Prod |
 |---|---|---|
-| `ansible_host`, `proxmox_network_prefix`, `proxmox_network_gateway`, `proxmox_network_dns` | lab switch, DNS `1.1.1.1` | LAN, set at the rehearsal |
+| `ansible_host`, `proxmox_network_prefix`, `proxmox_network_gateway`, `proxmox_network_dns` | lab switch, DNS `1.1.1.1` | LAN, outside the router's DHCP range, DNS the router |
 | `proxmox_fqdn`, `proxmox_root_password` | dummy | Secrets Repo |
-| `proxmox_install_disk_list` or `proxmox_install_disk_filter` (`property`, `value`) | `[sda, sdb]` | a filter on the model of the two NVMe drives, checked at the rehearsal with `proxmox-auto-install-assistant device-info` |
-| `proxmox_network_filter` (`property`, `value`), required even with one NIC | `ID_NET_NAME_MAC`, the VM's static MAC | the onboard 2.5 GbE port, by MAC, read at the rehearsal |
-| `proxmox_iso_dir`, `proxmox_iso_output` | `<lab-dir>`, `proxmox-ve-auto-lab.iso` | where the USB key image is written |
+| `proxmox_install_disk_list` or `proxmox_install_disk_filter` (`property`, `value`) | `[sda, sdb]` | `[nvme0n1, nvme1n1]`: the SSD 870 and IronWolf #1 are unplugged during the install |
+| `proxmox_network_filter` (`property`, `value`), required even with one NIC | `ID_NET_NAME_MAC`, the VM's static MAC | `ID_NET_NAME_MAC`, the onboard 2.5 GbE port's MAC (`proxmox_network_mac`, Secrets Repo) |
+| `proxmox_iso_dir`, `proxmox_iso_output` | `<lab-dir>`, `proxmox-ve-auto-lab.iso` | `<lab-dir>`, `proxmox-ve-auto-prod.iso`, written to the USB key in DD mode |

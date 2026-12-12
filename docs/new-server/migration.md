@@ -122,7 +122,7 @@ Copies off what belongs to no running service. The old install keeps running.
 Everything that can be done while the old install keeps serving, so that the outage lasts
 days, not weeks. On the old install, only reads and exports: every configuration change
 (Immich videos on the CPU, search model, NUT) is made in the new stacks
-only.
+only. The one exception is the rehearsal's network fix below.
 
 1. **Playbooks**, developed against a nested Proxmox on the personal computer, with the
    Proxmox answer file. They build the whole of architecture.md except the `hdd` pool and what
@@ -165,6 +165,9 @@ only.
    - The Cloudflare tunnel's ingress rules and the router's port forwards written down, to
      put them back on a rollback.
 6. **Rehearsal**, one evening on the real hardware:
+   - Before the old install shuts down, its network configuration matches the 2.5 GbE port
+     by MAC and keeps the port's name, applied at the next boot only: the NVMe drives can
+     renumber the PCI buses, and with them the interface name.
    - Photograph the BIOS settings. Mount the two NVMe drives; unplug the SSD 870 and
      IronWolf #1.
    - Final BIOS settings: UEFI, CSM disabled. Install Proxmox from the answer file.
