@@ -112,10 +112,11 @@ From WSL, name Traefik's address for git and curl:
 
     git -c http.curloptResolve=<forgejo-name>:443:<platform-vm-ip> -c http.sslVerify=false push https://<forgejo-name>/lab/homelab-infra.git main
 
-Step 2.4 played in the lab: the repo `lab/homelab-infra` created public, `production` protected,
-the runners registered (`vms.yml -e vm=runner`, once Forgejo runs), `main` pushed: the workflow
-`ci` creates `production`. Then every running Doco-CD reads Forgejo, and back to the working
-clone:
+Step 2.4 is played in the lab as `.forgejo/README.md` says: the repo `lab/homelab-infra` public,
+the account `ci-bot` and its token (`PRODUCTION_TOKEN`, copied in the Secrets Repo,
+`forgejo_ci_secrets`), `production` protected, the runners registered (`vms.yml -e vm=runner`,
+once Forgejo runs), then `main` pushed: the workflow `ci` creates `production`. Then the running
+Doco-CD instances read Forgejo, and go back to the working clone:
 
     cd ansible
     ansible-playbook doco-cd-source.yml -i inventories/lab -i ../../homelab-secrets/inventories/lab --limit platform,forge -e doco_cd_source=forgejo

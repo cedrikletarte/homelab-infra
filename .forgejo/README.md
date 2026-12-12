@@ -44,8 +44,8 @@ copy in the Secrets Repo (ADR 0006).
 3. Create the account `ci-bot` (no email notifications), give it write access to the repo, and
    create its access token with the scope `repository` read and write: the secret
    `PRODUCTION_TOKEN` (step 6). In the repo's *Settings > Branches*, protect `production` (rule
-   `production`): pushes allowed to `ci-bot` only. A protected branch refuses force pushes and
-   deletion; Forgejo has no setting for either.
+   `production`): pushes allowed to `ci-bot` only. Any other account, the administrator
+   included, can then neither push, force-push nor delete it (checked in the lab).
 4. Create the bot account `renovate-bot` with a full name and an email address, give it write
    access to the repo, and create its access token with the scopes `repository` read and write,
    `user` read, `issue` read and write, `organization` read, and `package` read for the
