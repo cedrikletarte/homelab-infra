@@ -68,3 +68,6 @@ copy in the Secrets Repo (ADR 0006).
 9. Registry credentials of the Services VM, for Doco-CD (ADR 0003): an access token of the owner
    with the scope `package` read only, in `doco_cd_registry_auths` of the Secrets Repo (the
    private name as key, the owner and the token), then `vms.yml -e vm=services`.
+10. In the portfolio project's *Settings > Actions > Secrets*: `REGISTRY_TOKEN`, an access token
+    of the owner with the scope `package` read and write. A tag `vX.Y.Z` there releases the
+    image `portfolio:X.Y.Z` (the project's `.forgejo/workflows/ci.yml`).

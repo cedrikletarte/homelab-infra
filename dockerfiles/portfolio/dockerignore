@@ -1,9 +1,0 @@
-node_modules
-.next
-Dockerfile
-.dockerignore
-.git
-.gitignore
-npm-debug.log
-*.md
-.env

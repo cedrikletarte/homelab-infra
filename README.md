@@ -28,7 +28,6 @@ Personal Docker-based homelab managed with `docker compose`, using Traefik as a 
 ├── stacks-unused/    # Disabled stacks
 ├── infrastructure/   # Core network infrastructure
 │   └── network/      # Traefik, CrowdSec, Cloudflare
-├── dockerfiles/      # Custom Docker images
 ├── deployments/      # CI/CD deployment configs
 └── scripts/          # Maintenance & monitoring scripts
 ```

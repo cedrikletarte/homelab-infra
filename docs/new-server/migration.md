@@ -258,9 +258,10 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    receives the heartbeat. A test alert reaches each Discord channel.
 2. **Media VM:** `downloads` and `seerr`, with their configuration from the SSD 870.
 3. **Services VM:** Homarr (board from the SSD 870), SearXNG, FlareSolverr, and the portfolio
-   once the new CI has built its image into the registry. Claude Code's SearXNG and
-   FlareSolverr addresses on the personal computer are pointed at them; until then the
-   `compare-prix` skill only works from a session on the old install.
+   once its project's CI has released the image into the registry: a tag `v0.1.0`, the version
+   `vms/services/portfolio` names. The project's `.gitlab-ci.yml` is then deleted. Claude
+   Code's SearXNG and FlareSolverr addresses on the personal computer are pointed at them;
+   until then the `compare-prix` skill only works from a session on the old install.
 4. **Checks on the whole server:** a power cut test (NUT shuts the guests and the host down,
    the BIOS powers the server on again); a weekly vzdump, written to a `vzdump` folder on
    IronWolf #1 until the pool exists.
@@ -268,7 +269,7 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    Renovate is turned back on, by the repository variable `RENOVATE_ENABLED`. Updates of the
    applications resume.
 6. **Clean-up:** once every stack of `vms/` runs, the old folders (`stacks/`,
-   `stacks-unused/`, `infrastructure/`, `dockerfiles/`, `deployments/`, `scripts/`,
+   `stacks-unused/`, `infrastructure/`, `deployments/`, `scripts/`,
    `ansible-ubuntu/`) are deleted from the repo. The old Cloudflare API token, shared by the
    old DDNS and Traefik, is revoked.
 
