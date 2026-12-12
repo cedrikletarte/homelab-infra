@@ -178,7 +178,9 @@ only.
      [ADR 0003](../adr/0003-forgejo-as-the-forge.md). It restores only on the same version and
      edition.
    - The 19 projects imported with their issues and merge requests into a temporary Forgejo:
-     a container on the old install, outside the repo, at the version the Forge VM will run.
+     a container on the old install, outside the repo, at the version the Forge VM will run
+     and with its `SECRET_KEY` (Secrets Repo), so that its data, encrypted secrets included,
+     moves as it is.
    - GitLab stopped.
    - **The freeze starts:** no CI, no Renovate, no deployment. Pushes go to the temporary
      Forgejo; an emergency is fixed by hand.
@@ -223,8 +225,9 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    - The temporary Forgejo's data copied as it is (same version) from the SSD 870.
    - The Forge VM's Doco-CD starts from the GitHub mirror, then reads Forgejo.
    - The Secrets Repo and the issues repo are pushed to Forgejo.
-   - The runners start. CI secrets and variables, the protection of `production`, push mirrors
-     (this repo and the projects mirrored today) and Discord notifications are recreated by hand
+   - The runners start. This repo made public, the `ci-bot` account, CI secrets and variables,
+     the protection of `production`, push mirrors (this repo and the projects mirrored today),
+     the Services VM's registry token and Discord notifications are set by hand
      (`.forgejo/README.md`); the schedules are in the workflow files.
    - The first pipeline on `main` creates `production`; Ansible then points every Doco-CD at
      Forgejo's `production`.
