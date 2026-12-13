@@ -1,0 +1,5 @@
+---
+# A guest that pve_vm or pve_samba just created has a host key SSH has never seen: accept it on
+# the first connection, after the role forgot the key of an earlier guest at that address. A key
+# that changes afterwards is still refused.
+ansible_ssh_common_args: -o StrictHostKeyChecking=accept-new
