@@ -11,7 +11,7 @@ profiles={{ (pve_backups_config_dir ~ '/profiles.yaml') | quote }}
 repos=({% for repo in pve_backups_repositories %}{{ repo.name | quote }}{{ ' ' if not loop.last else '' }}{% endfor %})
 declare -A healthcheck=(
 {% for repo in pve_backups_repositories %}
-    [{{ repo.name | quote }}]={{ repo.healthcheck_url | default('', true) | quote }}
+    [{{ repo.name | quote }}]={{ repo.healthcheck_url | quote }}
 {% endfor %}
 )
 status=0
