@@ -22,6 +22,12 @@ doco_cd_sources:
   github:
     url: "{{ github_mirror_url | default('') }}"
     reference: production
+  # The outage only (docs/new-server/migration.md, steps 2.3 and 2.4): no production branch
+  # exists before the first pipeline in Forgejo creates it, so the Platform and Forge VMs start
+  # from the mirror's main, which the owner pushes by hand.
+  github-main:
+    url: "{{ github_mirror_url | default('') }}"
+    reference: main
 doco_cd_poll_interval: 5m
 
 # Registry credentials, for the VMs that run a Custom App (ADR 0003): { <registry host>:

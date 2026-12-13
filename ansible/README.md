@@ -49,7 +49,8 @@ its environment:
     ansible-playbook recreate-vm.yml -i inventories/prod -i ../../homelab-secrets/inventories/prod -e vm=forge -e drop_old_system_disk=true
 
     # Every Doco-CD on another source of the repo (doco_cd_sources): the GitHub mirror while the
-    # forge is down, then back to Forgejo (without -e: the inventory's default).
+    # forge is down, then back to Forgejo (without -e: the inventory's default). During the
+    # outage, before production exists, the mirror's main: -e doco_cd_source=github-main.
     ansible-playbook doco-cd-source.yml -i inventories/prod -i ../../homelab-secrets/inventories/prod -e doco_cd_source=github
 
     # A device's VPN configuration, written to ~/.local/state/homelab/vpn-clients/ (nothing on
