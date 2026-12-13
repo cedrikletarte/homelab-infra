@@ -77,8 +77,8 @@
   ansible.builtin.assert:
     that: pve_vm_current_mac | upper == pve_vm_mac | upper
     fail_msg: >-
-      {{ pve_vm.key }} has the MAC {{ pve_vm_current_mac }}, not {{ pve_vm_mac }}, so the router's
-      reservation does not match it. Either destroy it and run site.yml again (its data disk
+      {{ pve_vm.key }} has the MAC {{ pve_vm_current_mac }}, not {{ pve_vm_mac }}, so it is another
+      device for the router. Either destroy it and run site.yml again (its data disk
       goes with it), or stop it, run
       `qm set {{ pve_vm.value.vmid }} --net0 virtio={{ pve_vm_mac }},bridge={{ pve_vm_bridge }},firewall=1`,
       start it, and forget its host key on the personal computer (cloud-init makes new ones).

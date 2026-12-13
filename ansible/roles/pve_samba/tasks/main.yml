@@ -124,8 +124,8 @@
   check_mode: false
 
 # Every setting samba_lxc decides, in Proxmox's notation. A value with options is compared as a
-# set of options. The MAC comes from the vmid (guest_mac_prefix), so the router's reservation
-# holds when the container is created again; another one is replaced, and the restart below
+# set of options. The MAC comes from the vmid (guest_mac_prefix), so the container is the same
+# device for the router when it is created again; another one is replaced, and the restart below
 # applies it (the container's network is tied to eth0, not to its MAC).
 - name: Settings
   ansible.builtin.command:

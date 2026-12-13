@@ -128,11 +128,17 @@ Network, firewall, reverse proxy, DNS and VPN: [ADR 0007](../adr/0007-network-an
 ### Addresses
 
 Every machine is on the LAN, with a fixed address set by Ansible. There is one Proxmox
-bridge, no VLAN and no second network. The guests' addresses are inside the router's DHCP
-range: each one has a reservation on the router for the guest's MAC, fixed in Ansible from the
-guest's vmid (`guest_mac_prefix`) so that a guest created again keeps it, and the router never
-leases the address to another device. The reservations are the router's configuration,
-redone by hand if the router is reset or replaced.
+bridge, no VLAN and no second network. The homelab's addresses are below the router's DHCP
+range, which starts at `<dhcp-range-start>`, so the router never leases them to another
+device: the router does not reserve an address for a device that never took a lease, which
+a guest with a fixed address never does. Ansible refuses to create a guest whose address
+already answers on the LAN. The Platform VM is the exception, on the old server's address
+inside the range: the router's reservation of that address for the Hypervisor Host's MAC,
+left from the old server, is what keeps it out of the pool. The range and that reservation
+are the router's configuration, redone by hand if the router is reset or replaced.
+
+Each guest's MAC is fixed in Ansible from its vmid (`guest_mac_prefix`), so that a guest
+created again is the same device for the router, whose port forwards name a device.
 
 | Machine | Address |
 |---|---|
