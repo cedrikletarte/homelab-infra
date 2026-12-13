@@ -40,4 +40,6 @@
         state: present
       delegate_to: "{{ backups_host }}"
       become: false
+      # One VM at a time: each rewrites the same file on the host, so parallel writes lose keys.
+      throttle: 1
       when: backups_has_dumps | bool
