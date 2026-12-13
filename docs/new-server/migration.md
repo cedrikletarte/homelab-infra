@@ -228,8 +228,11 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
      old Immich database folder, the staging folder of the old backup script and the folders
      left by the triage (step 0.4) belong to no dataset: they stay aside and are not copied.
    - The SSD 870 stays plugged in; its LVM is mounted read-only by the host.
-   - Network, firewall, VPN Server with the new keys, NUT with the UPS on USB.
-   - Router: the WireGuard port forwarded to the host, 32400 to the GPU VM.
+   - Network, firewall, VPN Server with the new keys, NUT. The UPS's USB cable can wait for
+     phase 3: NUT's driver picks the UPS up on its own once it is plugged in.
+   - Router: the WireGuard port forwarded to the host's address (the router does not list the
+     host, which takes no DHCP lease, but forwards to its address all the same). Plex's port
+     waits for the GPU VM: the router only forwards to a device it has seen.
 3. **Platform VM,** on the old server's address: Traefik and CrowdSec (new bouncer key),
    cloudflared (ingress rules recreated by hand, every rule to `http://localhost:8000`,
    Traefik's `public` entrypoint), cloudflare-ddns. The Cloudflare DNS record of the private
@@ -258,7 +261,7 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    - The nightly backups start, to a local repository on `rpool` (a disk other than
      IronWolf #1), with their healthchecks.io check. No copy leaves the server each night
      until B2 is opened (phase 3): a risk accepted for those weeks.
-6. **GPU VM:** Plex with its metadata from the SSD 870; Immich machine learning with the new
+6. **GPU VM:** Plex with its metadata from the SSD 870, and 32400 forwarded to the VM; Immich machine learning with the new
    search model, then Smart Search run again on every photo; Ollama and Open WebUI empty, the
    default model downloaded.
 7. **Reopening:** the owner checks the photos and their search, Vaultwarden and Nextcloud from
@@ -288,8 +291,9 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    from Open WebUI, which reads it at the Services VM's address. Claude
    Code's SearXNG and FlareSolverr addresses on the personal computer are pointed at them;
    until then the `compare-prix` skill only works from a session on the old install.
-4. **Checks on the whole server:** a power cut test (NUT shuts the guests and the host down,
-   the BIOS powers the server on again); a weekly vzdump, written to a `vzdump` folder on
+4. **Checks on the whole server:** the UPS on USB, seen by NUT with its low-battery threshold,
+   then a power cut test (NUT shuts the guests and the host down, the BIOS powers the server
+   on again); a weekly vzdump, written to a `vzdump` folder on
    IronWolf #1 until the pool exists.
 5. **Renovate:** branch automerge checked on Forgejo (it waits for the pipeline) before
    Renovate is turned back on, by the repository variable `RENOVATE_ENABLED`. Updates of the
