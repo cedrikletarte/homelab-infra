@@ -13,8 +13,10 @@ pve_backups_resticprofile_sha256: 26d56039d33cd7ae3e8b7c56e5ef39a4b43d6848b36c76
 
 # The repositories, each a resticprofile profile: name, repository, password, env (the
 # backend's credentials), healthcheck_url (healthchecks.io's check of that repository, pinged
-# with each night's result; empty: none). B2 only until the Backup Host (next effort). The lab
-# replaces it with a local repository and no healthchecks.io.
+# with each night's result; empty: none). B2 here, with its own check. Each inventory replaces
+# the list: prod with a local repository on rpool until B2 is opened (step 3.7 of
+# docs/new-server/migration.md), then the local one beside B2 until the Backup Host (next
+# effort); the lab with a local repository and no healthchecks.io.
 pve_backups_repositories:
   - name: b2
     repository: "{{ restic_b2_repository }}"
