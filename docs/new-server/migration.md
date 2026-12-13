@@ -225,8 +225,8 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
      beside them, and `media/incomplete` inside `media`, with the owner of the media files
      (qBittorrent writes there as that user): finished downloads stay in `media/downloads`,
      where the libraries hardlink them. The
-     old Immich database folder and the folders left by the triage (step 0.4) belong to no
-     dataset: they stay aside and are not copied.
+     old Immich database folder, the staging folder of the old backup script and the folders
+     left by the triage (step 0.4) belong to no dataset: they stay aside and are not copied.
    - The SSD 870 stays plugged in; its LVM is mounted read-only by the host.
    - Network, firewall, VPN Server with the new keys, NUT with the UPS on USB.
    - Router: the WireGuard port forwarded to the host, 32400 to the GPU VM.
