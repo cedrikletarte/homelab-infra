@@ -37,8 +37,8 @@ vms:
     firewall_rules:
       - { comment: Traefik web (redirect to private), source: +dc/management, proto: tcp, dport: 80 }
       - { comment: Traefik private (private names), source: +dc/management, proto: tcp, dport: 443 }
-      - { comment: Traefik metrics, scraped by Prometheus, source: "{{ vm_ips.monitoring }}", proto: tcp, dport: 8082 }
-      - { comment: CrowdSec metrics, scraped by Prometheus, source: "{{ vm_ips.monitoring }}", proto: tcp, dport: 6060 }
+      - { comment: "Traefik metrics, scraped by Prometheus", source: "{{ vm_ips.monitoring }}", proto: tcp, dport: 8082 }
+      - { comment: "CrowdSec metrics, scraped by Prometheus", source: "{{ vm_ips.monitoring }}", proto: tcp, dport: 6060 }
     vzdump: true
     backup_dumps: []
     gluetun: {}
@@ -53,10 +53,10 @@ vms:
     gpu: false
     doco_cd: true
     firewall_rules:
-      - { comment: Grafana, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 3000 }
-      - { comment: Prometheus, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 9090 }
-      - { comment: Dozzle, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 8080 }
-      - { comment: Apprise, for the Doco-CD of every VM, source: "{{ vm_doco_cd_sources }}", proto: tcp, dport: 8000 }
+      - { comment: "Grafana, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 3000 }
+      - { comment: "Prometheus, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 9090 }
+      - { comment: "Dozzle, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 8080 }
+      - { comment: "Apprise, for the Doco-CD of every VM", source: "{{ vm_doco_cd_sources }}", proto: tcp, dport: 8000 }
     vzdump: true
     # Nothing Critical: the metrics start again empty, the rest is in the repo.
     backup_dumps: []
@@ -74,7 +74,7 @@ vms:
     firewall_rules:
       # Traefik's route (the Platform VM runs Doco-CD too), and the repo, read by every Doco-CD.
       - { comment: "Forgejo: Traefik, and the repo read by Doco-CD", source: "{{ vm_doco_cd_sources }}", proto: tcp, dport: 3000 }
-      - { comment: Forgejo SSH git, from the LAN and the VPN, source: +dc/management, proto: tcp, dport: 2222 }
+      - { comment: "Forgejo SSH git, from the LAN and the VPN", source: +dc/management, proto: tcp, dport: 2222 }
     vzdump: true
     # Repositories, database (an SQL export of SQLite), LFS, the registry's packages and app.ini,
     # in one tar. Not the logs, nor the search index, which Forgejo builds again.
@@ -151,9 +151,9 @@ vms:
     gpu: false
     doco_cd: true
     firewall_rules:
-      - { comment: Immich, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 2283 }
-      - { comment: Nextcloud, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 8080 }
-      - { comment: Vaultwarden, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 8081 }
+      - { comment: "Immich, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 2283 }
+      - { comment: "Nextcloud, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 8080 }
+      - { comment: "Vaultwarden, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 8081 }
     vzdump: true
     # The datasets (originals, user files) are read by the host directly.
     backup_dumps:
@@ -184,10 +184,10 @@ vms:
     gpu: true
     doco_cd: true
     firewall_rules:
-      - { comment: Plex, from everywhere (port forwarded by the router), proto: tcp, dport: 32400 }
-      - { comment: Immich machine learning, called by Immich, source: "{{ vm_ips['personal-data'] }}", proto: tcp, dport: 3003 }
-      - { comment: Open WebUI, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 3000 }
-      - { comment: nvidia_gpu_exporter, scraped by Prometheus, source: "{{ vm_ips.monitoring }}", proto: tcp, dport: 9835 }
+      - { comment: "Plex, from everywhere (port forwarded by the router)", proto: tcp, dport: 32400 }
+      - { comment: "Immich machine learning, called by Immich", source: "{{ vm_ips['personal-data'] }}", proto: tcp, dport: 3003 }
+      - { comment: "Open WebUI, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 3000 }
+      - { comment: "nvidia_gpu_exporter, scraped by Prometheus", source: "{{ vm_ips.monitoring }}", proto: tcp, dport: 9835 }
     vzdump: true
     # Nothing Critical: Plex's metadata is rebuilt from the media, models are downloaded again.
     backup_dumps: []
@@ -203,8 +203,8 @@ vms:
     gpu: false
     doco_cd: true
     firewall_rules:
-      - { comment: Homarr, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 7575 }
-      - { comment: Portfolio, routed by Traefik, source: "{{ vm_ips.platform }}", proto: tcp, dport: 3000 }
+      - { comment: "Homarr, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 7575 }
+      - { comment: "Portfolio, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 3000 }
       - { comment: "FlareSolverr, for Claude Code on the owner's personal computer", source: "{{ personal_computer_address }}", proto: tcp, dport: 8191 }
       - { comment: "SearXNG, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 8080 }
       - { comment: "SearXNG, for Open WebUI's web search", source: "{{ vm_ips.gpu }}", proto: tcp, dport: 8080 }
@@ -245,6 +245,6 @@ doco_cd_metrics_port: 9120
 # Runner), publish these ports, set in their compose files; pve_firewall opens them to the
 # Monitoring VM only.
 vm_common_ports:
-  - { comment: node-exporter (vms/common), scraped by Prometheus, proto: tcp, dport: 9100 }
-  - { comment: cAdvisor (vms/common), scraped by Prometheus, proto: tcp, dport: 9080 }
-  - { comment: Dozzle agent (vms/common), read by the Dozzle UI, proto: tcp, dport: 7007 }
+  - { comment: "node-exporter (vms/common), scraped by Prometheus", proto: tcp, dport: 9100 }
+  - { comment: "cAdvisor (vms/common), scraped by Prometheus", proto: tcp, dport: 9080 }
+  - { comment: "Dozzle agent (vms/common), read by the Dozzle UI", proto: tcp, dport: 7007 }
