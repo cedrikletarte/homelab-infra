@@ -110,7 +110,8 @@ services:
       - no-new-privileges:true
     healthcheck:
       test: ["CMD", "test", "-w", "/var/log/traefik"]
-      interval: 5m
+      # Under Doco-CD's 3 minutes, or every deployment that recreates it fails once.
+      interval: 30s
       timeout: 5s
       retries: 3
 
