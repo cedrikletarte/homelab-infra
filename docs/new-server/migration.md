@@ -284,7 +284,10 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    Then, in the applications: qBittorrent keeps incomplete torrents in `/data/incomplete`;
    Seerr reaches Radarr and Sonarr at `host.docker.internal`, and Plex, like the *arr, at the
    GPU VM's address. Gluetun's logs show the forwarded port, and qBittorrent's interface
-   answers through Traefik.
+   answers through Traefik. The production override that empties the VM's dumps
+   (`vms_overrides` in `ansible/inventories/prod/group_vars/all/vms.yml`, there since step 2.5
+   because a missing dump fails the night) is removed, then `backups.yml` is run, so that the
+   nightly backup takes its dumps.
 3. **Services VM:** Homarr (board from the SSD 870), SearXNG, FlareSolverr, and the portfolio
    once its project's CI has released the image into the registry: a tag `v0.1.0`, the version
    `vms/services/portfolio` names. The project's `.gitlab-ci.yml` is then deleted. A search on
