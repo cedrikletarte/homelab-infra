@@ -28,18 +28,33 @@
     - Refresh the boot entries
 
 # The installer picks systemd-boot (production, Secure Boot off) or GRUB (the lab, Secure Boot
-# on); either way proxmox-boot-tool keeps the ESPs of both NVMe drives in step.
+# on); either way proxmox-boot-tool keeps the ESPs of both NVMe drives in step. Its status
+# names systemd-boot "uefi" and GRUB "grub", once per ESP.
 - name: Read the boot loader
   ansible.builtin.command: proxmox-boot-tool status
   register: pve_gpu_boot_tool
   changed_when: false
   check_mode: false
 
+- name: Name the boot loader
+  ansible.builtin.set_fact:
+    pve_gpu_boot_loader: >-
+      {{ 'systemd-boot' if 'configured with: uefi' in pve_gpu_boot_tool.stdout
+         else 'grub' if 'configured with: grub' in pve_gpu_boot_tool.stdout
+         else 'unknown' }}
+
+# Otherwise the role would silently write no kernel argument at all.
+- name: The boot loader is one this role knows
+  ansible.builtin.assert:
+    that: pve_gpu_boot_loader != 'unknown'
+    fail_msg: "proxmox-boot-tool status names no known boot loader: {{ pve_gpu_boot_tool.stdout }}"
+    quiet: true
+
 - name: Read the kernel command line of systemd-boot
   ansible.builtin.slurp:
     src: /etc/kernel/cmdline
   register: pve_gpu_cmdline
-  when: "'configured with: systemd-boot' in pve_gpu_boot_tool.stdout"
+  when: pve_gpu_boot_loader == 'systemd-boot'
 
 # One line, the installer's arguments (root=ZFS=..., boot=zfs) kept.
 - name: Kernel command line of systemd-boot
@@ -52,7 +67,7 @@
                   + ([pve_gpu_kernel_arg] if pve_gpu_passthrough | bool else [])) | join(' ') }}\n"
   vars:
     pve_gpu_words: "{{ (pve_gpu_cmdline.content | b64decode).split() }}"
-  when: "'configured with: systemd-boot' in pve_gpu_boot_tool.stdout"
+  when: pve_gpu_boot_loader == 'systemd-boot'
   notify: Refresh the boot entries
 
 - name: Kernel argument for GRUB
@@ -65,7 +80,7 @@
       # Written by Ansible (ansible/roles/pve_gpu): the GPU VM owns the GPU.
       GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT {{ pve_gpu_kernel_arg }}"
   when:
-    - "'configured with: grub' in pve_gpu_boot_tool.stdout"
+    - pve_gpu_boot_loader == 'grub'
     - pve_gpu_passthrough | bool
   notify: Refresh the boot entries
 
@@ -74,7 +89,7 @@
     path: /etc/default/grub.d/homelab-gpu.cfg
     state: absent
   when:
-    - "'configured with: grub' in pve_gpu_boot_tool.stdout"
+    - pve_gpu_boot_loader == 'grub'
     - not pve_gpu_passthrough | bool
   notify: Refresh the boot entries
 
