@@ -181,7 +181,7 @@ only. The one exception is the rehearsal's network fix below.
    - A full GitLab backup, kept off the server with its secrets file: the way back of
      [ADR 0003](../adr/0003-forgejo-as-the-forge.md). It restores only on the same version and
      edition.
-   - The 19 projects imported with their issues and merge requests into a temporary Forgejo:
+   - The 20 projects imported with their issues and merge requests into a temporary Forgejo:
      a container on the old install, outside the repo, at the version the Forge VM will run
      and with its `SECRET_KEY` (Secrets Repo), so that its data, encrypted secrets included,
      moves as it is.
@@ -191,7 +191,7 @@ only. The one exception is the rehearsal's network fix below.
 
 - **Done when:** the playbooks build the whole server from nothing in the nested Proxmox and
   Doco-CD deploys every stack of `vms/` there; the rehearsal passed (IOMMU, GPU and virtiofs
-  together, link speed); the old install runs as before; the temporary Forgejo holds the 19 projects with their issues and merge requests;
+  together, link speed); the old install runs as before; the temporary Forgejo holds the 20 projects with their issues and merge requests;
   the GitLab backup is off the server.
 - **Rollback:** before the outage, start GitLab again; the temporary Forgejo is dropped.
 
