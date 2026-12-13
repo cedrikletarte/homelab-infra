@@ -244,7 +244,8 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    - The runners start. This repo made public, the `ci-bot` account, CI secrets and variables,
      the protection of `production`, push mirrors (this repo and the projects mirrored today),
      the Services VM's registry token and Discord notifications are set by hand
-     (`.forgejo/README.md`); the schedules are in the workflow files.
+     (`.forgejo/README.md`); the schedules are in the workflow files. Renovate's account,
+     tokens and variables wait for step 3.5.
    - The first pipeline on `main` creates `production`; Ansible then points every Doco-CD at
      Forgejo's `production`.
    - The freeze ends for CI; Renovate stays off.
@@ -295,8 +296,9 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    then a power cut test (NUT shuts the guests and the host down, the BIOS powers the server
    on again); a weekly vzdump, written to a `vzdump` folder on
    IronWolf #1 until the pool exists.
-5. **Renovate:** branch automerge checked on Forgejo (it waits for the pipeline) before
-   Renovate is turned back on, by the repository variable `RENOVATE_ENABLED`. Updates of the
+5. **Renovate:** its bot account, tokens and variables set (steps 4 to 7 of
+   `.forgejo/README.md`), and branch automerge checked on Forgejo (it waits for the pipeline)
+   before Renovate is turned back on, by the repository variable `RENOVATE_ENABLED`. Updates of the
    applications resume.
 6. **Clean-up:** once every stack of `vms/` runs, the old folders (`stacks/`,
    `stacks-unused/`, `infrastructure/`, `deployments/`, `scripts/`,

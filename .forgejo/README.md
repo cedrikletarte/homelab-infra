@@ -1,8 +1,7 @@
 # .forgejo: CI and Renovate on Forgejo
 
-The Forgejo Actions workflows of this repo. They run once the repo is on the forge (step 2.4 of
-`docs/new-server/migration.md`); until then GitLab runs `.gitlab-ci.yml`, which ignores `vms/`.
-GitHub does not run them: it reads `.github/workflows` only.
+The Forgejo Actions workflows of this repo, run since the repo moved to the forge (step 2.4 of
+`docs/new-server/migration.md`). GitHub does not run them: it reads `.github/workflows` only.
 
 ## Workflows
 
@@ -34,7 +33,8 @@ with git and the automatic token.
 
 ## One-time setup in Forgejo
 
-At step 2.4, once the repo is pushed. Secrets and variables are entered by hand, each with its
+At step 2.4, once the repo is pushed, except steps 4 to 7, which only Renovate needs: they wait
+for step 3.5, with `RENOVATE_ENABLED`. Secrets and variables are entered by hand, each with its
 copy in the Secrets Repo (ADR 0006).
 
 1. The Runner VM's runners are registered for the whole instance by Ansible (`vms.yml -e

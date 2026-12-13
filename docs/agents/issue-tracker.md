@@ -2,12 +2,13 @@
 
 Issues and specs for this repo live in a local [beads_rust](https://github.com/Dicklesworthstone/beads_rust) workspace (`.beads/`), driven by the `br` CLI. Issue IDs look like `hl-a1b`.
 
-`.beads/` is gitignored on purpose: the repo is mirrored publicly, so tickets never reach it. `.beads/` is its own git repo instead, the private **issues repo**: it tracks the JSONL export (`issues.jsonl`), the tracker's configuration, and the `research/*` branches (read a report with `git -C .beads show research/<name>:docs/research/<name>.md`). It lives on the owner's personal computer and has no remote until the forge exists (phase 2 of `docs/new-server/migration.md`); until then `br` keeps local snapshots under `.beads/.br_history/`.
+`.beads/` is gitignored on purpose: the repo is mirrored publicly, so tickets never reach it. `.beads/` is its own git repo instead, the private **issues repo**: it tracks the JSONL export (`issues.jsonl`), the tracker's configuration, and the `research/*` branches (read a report with `git -C .beads show research/<name>:docs/research/<name>.md`). It lives on the owner's personal computer, with the private repo `homelab-issues` on the self-hosted Forgejo as its remote (since step 2.4 of `docs/new-server/migration.md`), never mirrored; `br` also keeps local snapshots under `.beads/.br_history/`.
 
 `br` writes to the SQLite database only. After a session that wrote tickets, commit the issues repo:
 
 1. `br sync --flush-only` to export the database to `issues.jsonl`.
 2. `git -C .beads add -A && git -C .beads commit -m "..."`. Never push this repo to the public mirror.
+3. The owner pushes it to Forgejo (`git -C .beads push`); an agent only commits.
 
 `br` never commits, pushes or runs a daemon. Every command accepts `--json`; prefix agent calls with `RUST_LOG=error` to keep stderr quiet. `br robot-docs guide` prints the tool's own agent docs.
 
@@ -26,7 +27,7 @@ Issues and specs for this repo live in a local [beads_rust](https://github.com/D
 
 Priorities: 0 = critical, 1 = high, 2 = normal (default), 3 = low, 4 = backlog.
 
-Merge requests still live on the self-hosted GitLab (`glab mr ...`); only issues moved to beads.
+Pull requests live on the self-hosted Forgejo (its web UI); only issues are in beads.
 
 ## Merge requests as a triage surface
 

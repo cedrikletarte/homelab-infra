@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues live in a local beads workspace (`.beads/`, gitignored), managed with the `br` CLI (beads_rust). IDs look like `hl-a1b`. Merge requests stay on the self-hosted GitLab. See `docs/agents/issue-tracker.md`.
+Issues live in a local beads workspace (`.beads/`, gitignored), managed with the `br` CLI (beads_rust). IDs look like `hl-a1b`. Pull requests are on the self-hosted Forgejo. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
