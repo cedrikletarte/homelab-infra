@@ -53,7 +53,11 @@ From the repo root, in WSL, with `ANSIBLE_VAULT_PASSWORD_FILE` set:
     ansible-playbook lab/rebuild.yml -i ansible/inventories/lab -i ../homelab-secrets/inventories/lab
 
     # Then the whole server, once (about 70 minutes for the eight VMs and the Samba LXC). With
-    # this, step 1.1's Done when, apart from the stacks.
+    # this, step 1.1's Done when, apart from the stacks. Now that vms/ holds the stacks, every
+    # Doco-CD deploys them as soon as its VM exists, which this one pass cannot hold: play
+    # site.yml's playbooks in its order instead, host.yml, then vms.yml -e vm=<name> one VM at
+    # a time (the next once the last has settled, the others stopped), samba.yml, and
+    # backups.yml -e vm=<name> for each VM with dumps (see "The Role VMs and their stacks").
     cd ansible && ansible-playbook site.yml -f 2 -i inventories/lab -i ../../homelab-secrets/inventories/lab
 
     # Back to the checkpoint "Proxmox installed, before Ansible", in seconds, to replay a playbook.
