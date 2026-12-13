@@ -65,7 +65,11 @@ From the repo root, in WSL, with `ANSIBLE_VAULT_PASSWORD_FILE` set:
 real server and without the GPU (`ansible/inventories/lab/group_vars/all/vms.yml`), at the lab
 addresses of the Secrets Repo. All eight together fill the nested Proxmox (about 10 of its
 12 GiB): build them with `-f 2` (two configured at a time, else SSH and sudo time out), then
-work on one VM with `-e vm=<name>` and stop the VMs not in use. Their Doco-CD instances follow the working clone's `main`, not
+work on one VM with `-e vm=<name>` and stop the VMs not in use. The disks are the other limit:
+two VMs pulling their images and starting their stacks at once saturate the lab's I/O (its disks
+are dynamic VHDX files), first starts that write a lot (Grafana's database migrations, CrowdSec)
+outlast their start period, and Doco-CD restarts them until they make it. Create and deploy one
+VM at a time, and wait until it settles before the next. Their Doco-CD instances follow the working clone's `main`, not
 `production`: a local commit is deployed within a minute, nothing is pushed. The clone is served
 over `git://` by a git daemon in WSL; Windows forwards `<lab-gateway>:9418`, on the lab switch,
 to it (`setup-host.ps1`):
@@ -133,6 +137,12 @@ Doco-CD instances read Forgejo, and go back to the working clone:
 The portfolio's image comes from that registry: `lab/portfolio:<version>`, pushed by hand or by
 the project's CI, pulled by the Services VM's Doco-CD with `doco_cd_registry_auths` (a token of
 `lab` that reads packages, in the Secrets Repo).
+
+A rebuilt lab has a new, empty Forgejo: before the Services VM, create the user `lab` (above),
+push the image again (`docker save` of the image kept in WSL, `docker load` then `docker push`
+in the Forge VM, which trusts the registry), and replace the token in the Secrets Repo
+(`inventories/lab/host_vars/services.yml`) with a new one of scope `read:package` (API
+`POST /api/v1/users/lab/tokens`): the old one died with the old Forgejo.
 
 To remove the lab: delete the VM in Hyper-V, then `<lab-dir>`; the switch and the NAT go with
 `Remove-NetNat homelab-lab` and `Remove-VMSwitch homelab-lab` (elevated).
