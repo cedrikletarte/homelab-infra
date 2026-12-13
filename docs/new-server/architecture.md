@@ -474,6 +474,9 @@ against everything else.
     own key.
   - **Backblaze B2, Toronto region,** through the S3 API, with a key that cannot hard-delete and
     a lifecycle rule that keeps hidden files 30 days.
+  - **Until the Backup Host exists:** a local repository on `rpool` stands in for it, on a disk
+    other than IronWolf #1, pruned by the host after each backup. It is deleted once the
+    Backup Host takes its place.
 - **Schedule:** from 02:00, after the Backup Host has woken up, then the VM updates and
   reboots from 04:00; done before 06:00.
 - **Failures:** a failed dump fails the night, but the rest is still sent.

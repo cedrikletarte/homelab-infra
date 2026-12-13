@@ -37,8 +37,9 @@ inventory of 2026-11-26. The sources are:
 
 - **In place:** stays on IronWolf #1, moved by a rename into the folder of its future
   dataset (phase 2), then copied into the pool (phase 4).
-- **B2 restore:** restored from the one-off restic snapshot sent to Backblaze B2 at the start
-  of the outage (phase 2). This is the first restore test.
+- **Outage snapshot:** restored from the one-off restic snapshot taken at the start of the
+  outage (phase 2), from its repository on the SSD 870. This is the first restore test.
+  There is no B2 account before the outage: it is opened in phase 3.
 - **SSD 870:** copied from the old install's SSD, mounted read-only on the host.
 - **Empty:** starts without data; its configuration is in the repo or the Secrets Repo.
 
@@ -53,9 +54,9 @@ inventory of 2026-11-26. The sources are:
 | `gitlab`: gitlab | Forge: `forgejo` | SSD 870: the temporary Forgejo, itself imported from GitLab (phase 1) | GitLab: 7.4 GB data |
 | `gitlab`: gitlab-runner | Runner VM, two runners installed by Ansible | Empty | - |
 | `immich`: server, redis | Personal Data: `immich` | Photo originals in place; thumbnails and converted videos copied from IronWolf #1 to the VM disk | 15 GB + 0.9 GB |
-| `immich`: postgres (14) | Personal Data: `immich` (Immich's newer Postgres) | B2 restore of the native dump | 153 MB database |
+| `immich`: postgres (14) | Personal Data: `immich` (Immich's newer Postgres) | Outage snapshot of the native dump | 153 MB database |
 | `immich`: machine_learning | GPU: `immich-ml` | Empty; new search model downloaded | - |
-| `management`: vaultwarden | Personal Data: `vaultwarden` | B2 restore | 5 MB |
+| `management`: vaultwarden | Personal Data: `vaultwarden` | Outage snapshot | 5 MB |
 | `management`: homarr | Services: `homarr` | SSD 870; encryption key from the Secrets Repo | small, not measured |
 | `management`: n8n | Removed | Workflows exported in phase 1, then not migrated | 7 MB + 30 MB database |
 | `management`: portainer | Monitoring: `dozzle` (replaced) | Empty | - |
@@ -71,7 +72,7 @@ inventory of 2026-11-26. The sources are:
 | Media library (`media` on IronWolf #1) | `media` and `media/incomplete` | In place | 4.0 TB |
 | `searxng`: core, gluetun, valkey (unused), flaresolverr | Services: `searxng` (SearXNG and Gluetun); the FlareSolverr is the `flaresolverr` stack | Empty | - |
 | `llm`: ollama, open-webui | GPU: `llm` | Empty; models downloaded again | - |
-| `nextcloud`: AIO mastercontainer and `nextcloud-aio` | Personal Data: `nextcloud` (official image) | User files in place; database from the B2 restore of the AIO dump; `secret`, `passwordsalt` and `instanceid` of the AIO `config.php` from the Secrets Repo (`secret` encrypts the TOTP secrets and app passwords); the AIO application folder is not migrated | 313 MB files, 123 MB database |
+| `nextcloud`: AIO mastercontainer and `nextcloud-aio` | Personal Data: `nextcloud` (official image) | User files in place; database from the outage snapshot of the AIO dump; `secret`, `passwordsalt` and `instanceid` of the AIO `config.php` from the Secrets Repo (`secret` encrypts the TOTP secrets and app passwords); the AIO application folder is not migrated | 313 MB files, 123 MB database |
 | `nextcloud-aio`: talk | Removed | Not migrated | - |
 | `opt`: portfolio-app | Services: `portfolio` | Empty; image built again by the new CI into the Forgejo registry | - |
 | Host: Samba | Samba LXC, `samba` dataset | Empty; the owner copies back what they want, outside this plan | - |
@@ -156,8 +157,7 @@ only. The one exception is the rehearsal's network fix below.
    generated again; the keys that encrypt existing data are copied (Homarr's, and Nextcloud's
    `secret`); WireGuard keys and one pre-shared key per device are generated. The vault password
    and the recovery keys get their copies outside the home.
-4. **Accounts:** a Backblaze B2 bucket in Toronto with a key that cannot hard-delete and the
-   30-day lifecycle rule, a healthchecks.io account, the two Discord channels, and two new
+4. **Accounts:** a healthchecks.io account, the two Discord channels, and two new
    Cloudflare API tokens limited to the zone, one for Traefik (Zone:Read and DNS:Edit) and one for
    cloudflare-ddns (DNS:Edit).
 5. **Exports and records:**
@@ -207,7 +207,14 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
 1. **Start:**
    - Stop every service. Take the native dumps (Immich and Nextcloud databases, Vaultwarden,
      the temporary Forgejo).
-   - One restic snapshot of the Critical Data to B2 (about 26 GB).
+   - One restic snapshot, the outage snapshot (about 37 GB): the dumps, the `immich` and
+     `nextcloud` folders of IronWolf #1, and the Docker volumes that the new install copies
+     from the SSD 870 (Plex, the *arr and qBittorrent, Seerr, Homarr, the temporary
+     Forgejo). Its repository is on the SSD 870, with the dumps; it is then copied as it is to
+     the personal computer (`E:\homelab-archive\`), and that copy passes a full check
+     (data read) before the shutdown. Until the first nightly backup to B2 (phase 3), this
+     copy is the only one of the data outside the server, beside `Server Backup Encrypted`
+     on OneDrive.
    - Shut Ubuntu down.
 2. **Host:**
    - BIOS in UEFI with CSM disabled; boot the Proxmox installed at the rehearsal. Ansible
@@ -239,7 +246,8 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
      Forgejo's `production`.
    - The freeze ends for CI; Renovate stays off.
 5. **Personal Data VM:**
-   - Restore the databases and Vaultwarden from the B2 snapshot.
+   - Restore the databases and Vaultwarden from the outage snapshot, read from the SSD 870
+     (mounted read-only).
    - Immich: its database moves from Postgres 14 to the Postgres of the new stack, without the
      unused `vectors` extension (pgvecto.rs), which the new image lacks; Immich moves the file
      paths to its new location at its first start. Videos are converted by the CPU.
@@ -247,7 +255,9 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
      files in place and the database from the AIO dump. The App Store apps that hold data
      (Calendar, Contacts, Deck, Notes, Tasks) are installed again; Talk, the push service and
      the AIO's own app are disabled.
-   - The nightly backups to B2 start, with their healthchecks.io check.
+   - The nightly backups start, to a local repository on `rpool` (a disk other than
+     IronWolf #1), with their healthchecks.io check. No copy leaves the server each night
+     until B2 is opened (phase 3): a risk accepted for those weeks.
 6. **GPU VM:** Plex with its metadata from the SSD 870; Immich machine learning with the new
    search model, then Smart Search run again on every photo; Ollama and Open WebUI empty, the
    default model downloaded.
@@ -255,7 +265,7 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    a user's device, then decides to reopen. **The reopening is the point of no return.**
 
 - **Done when:** the services of the Platform, Forge, Runner, Personal Data and GPU VMs work
-  for the users, and a nightly backup to B2 succeeded.
+  for the users, and a nightly backup to the local repository succeeded.
 - **Rollback, until the reopening:** undo the renames from the written list, put the router's
   port forwards and the Cloudflare ingress rules back as written down, shut the host down, BIOS
   back to CSM and legacy boot, boot the old Ubuntu from the SSD 870. It comes back as it was
@@ -288,9 +298,14 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    `stacks-unused/`, `infrastructure/`, `deployments/`, `scripts/`,
    `ansible-ubuntu/`) are deleted from the repo. The old Cloudflare API token, shared by the
    old DDNS and Traefik, is revoked.
+7. **B2:** a Backblaze B2 bucket in Toronto with a key that cannot hard-delete and the 30-day
+   lifecycle rule, and its own healthchecks.io check. The nightly backups send to B2 as well;
+   the local repository stays beside it until the Backup Host replaces it. Once a night has
+   reached B2, the copy of the outage snapshot on the personal computer can be deleted.
 
 - **Done when:** every stack of architecture.md runs from `vms/`, the alerts reach Discord,
-  Renovate merges on its own, the old folders are gone. architecture.md becomes `Archived`.
+  Renovate merges on its own, the old folders are gone, a nightly backup to B2 succeeded.
+  architecture.md becomes `Archived`.
 
 ## 4. Pool
 
@@ -313,7 +328,7 @@ of the Media and Personal Data VMs only.
 - **Done when:** the resilver is done, the pool is healthy with four disks, the services read
   and write the datasets, and sanoid took its first snapshots.
 - **Rollback:** until IronWolf #1 is wiped, point the virtiofs sources back at its folders.
-  After that, none: the B2 copy covers the Critical Data, the media is downloaded again.
+  After that, none: the B2 and local copies cover the Critical Data, the media is downloaded again.
 
 ## 5. After the pool
 
@@ -329,14 +344,15 @@ of the Media and Personal Data VMs only.
 
 At a time the owner picks, once the SSD 870 is free: no longer needed for the rollback (after
 the reopening) nor as a read-only source (after phase 3). Until then, the nightly backups go
-to B2 only.
+to B2 and to the local repository on `rpool`.
 
 1. Unmount the SSD 870 and take it out of the server. Wipe it.
 2. Put it in the Dell as its only disk. Install Ubuntu 26.04; Ansible, whose playbook for
    the Backup Host is written at this point, configures the rest:
    rest-server in append-only mode, its own pruning key, the firewall, the RTC wake before
    02:00 and Wake on LAN as the fallback.
-3. Add the Backup Host to the nightly backups and its check to healthchecks.io.
+3. Add the Backup Host to the nightly backups and its check to healthchecks.io, in place of
+   the local repository on `rpool`, which is deleted after that night.
 
 - **Done when:** a night sent the Critical Data to both repositories, and the Backup Host woke
   itself, pruned and powered itself off.
