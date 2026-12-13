@@ -8,6 +8,14 @@
   failed_when: pve_vm_config.rc != 0 and 'does not exist' not in pve_vm_config.stderr
   check_mode: false
 
+- name: "{{ pve_vm.key }}: its address is free"
+  ansible.builtin.include_tasks: address-free.yml
+  vars:
+    pve_vm_free_guest: "{{ pve_vm.key }}"
+    pve_vm_free_address: "{{ vm_ips[pve_vm.key] }}"
+    pve_vm_free_bridge: "{{ pve_vm_bridge }}"
+  when: pve_vm_config.rc != 0
+
 # Created stopped, with what never changes afterwards; the settings below follow vm_table.
 # The system disk is imported from the cloud image, the data disk is new and empty.
 - name: "{{ pve_vm.key }}: create"

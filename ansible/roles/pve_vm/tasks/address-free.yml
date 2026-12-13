@@ -1,0 +1,38 @@
+---
+# Before a guest is created: nothing on the LAN may answer at its address. The guests sit below
+# the router's DHCP range with no reservation (architecture.md, "Addresses"), so a router reset
+# to its default range, or a device left on an old lease, can hold one; the new guest would
+# take it too, and both would break. A guest that exists already holds its own address and is
+# not probed. Also run by pve_samba (include_role), for the Samba LXC.
+#
+# Vars: pve_vm_free_guest (name), pve_vm_free_address, pve_vm_free_bridge.
+
+# Duplicate address detection (arping -D): asks from 0.0.0.0, so no ARP cache on the LAN
+# learns anything; exit 0 when nothing answers, 1 when something does.
+- name: "{{ pve_vm_free_guest }}: arping on the host"
+  ansible.builtin.apt:
+    name: iputils-arping
+    state: present
+  register: pve_vm_free_arping
+
+# In check mode on a host that lacks arping yet, the probe is skipped: the real run probes.
+- name: "{{ pve_vm_free_guest }}: ask who answers at {{ pve_vm_free_address }}"
+  ansible.builtin.command:
+    argv: [arping, -D, -I, "{{ pve_vm_free_bridge }}", -c, "3", -w, "3", "{{ pve_vm_free_address }}"]
+  register: pve_vm_free_probe
+  changed_when: false
+  failed_when: pve_vm_free_probe.rc not in [0, 1]
+  check_mode: false
+  when: not (ansible_check_mode and pve_vm_free_arping is changed)
+
+- name: "{{ pve_vm_free_guest }}: nothing answers at {{ pve_vm_free_address }}"
+  ansible.builtin.assert:
+    that: pve_vm_free_probe.rc == 0
+    fail_msg: >-
+      {{ pve_vm_free_address }} already answers on the LAN, from
+      {{ pve_vm_free_probe.stdout | regex_findall('\[([0-9A-Fa-f:]{17})\]') | unique | join(', ') }}:
+      {{ pve_vm_free_guest }} would share it. Find that device in the router's list and move it
+      off the address (unplug it for a minute if it holds an old lease), or give
+      {{ pve_vm_free_guest }} another address in the Secrets Repo, then run again.
+    quiet: true
+  when: pve_vm_free_probe is not skipped

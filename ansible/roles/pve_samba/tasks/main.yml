@@ -80,6 +80,17 @@
   failed_when: pve_samba_config.rc != 0 and 'does not exist' not in pve_samba_config.stderr
   check_mode: false
 
+# Nothing on the LAN answers at its address yet: the Role VMs' check (pve_vm).
+- name: Its address is free
+  ansible.builtin.include_role:
+    name: pve_vm
+    tasks_from: address-free.yml
+  vars:
+    pve_vm_free_guest: samba
+    pve_vm_free_address: "{{ samba_ip }}"
+    pve_vm_free_bridge: "{{ pve_samba_bridge }}"
+  when: pve_samba_config.rc != 0
+
 # Created stopped, with what never changes afterwards; the settings below follow samba_lxc.
 - name: Create
   ansible.builtin.command:
