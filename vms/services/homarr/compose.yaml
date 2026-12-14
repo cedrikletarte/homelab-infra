@@ -7,7 +7,7 @@
 # their VM's address.
 services:
   homarr:
-    image: ghcr.io/homarr-labs/homarr:v2.15.0
+    image: ghcr.io/homarr-labs/homarr:v2.16.0
     restart: unless-stopped
     environment:
       TZ: America/Toronto
