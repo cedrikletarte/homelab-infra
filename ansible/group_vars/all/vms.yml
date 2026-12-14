@@ -129,14 +129,16 @@ vms:
     vzdump: true
     # Each *arr's own backup (configuration and a consistent copy of its database, a zip), run as
     # the app's user (abc), who may delete it afterwards; and qBittorrent's configuration and
-    # torrents. Not Seerr, nor the media.
+    # torrents, read as abc too: root has no capability in these containers, so it cannot read a
+    # file of abc's that only its owner may read (qBittorrent's logs, a .bash_history). Not Seerr,
+    # nor the media.
     backup_dumps:
       - { name: radarr.zip, command: docker exec -u abc downloads-radarr-1 sh /usr/local/bin/arr-backup 7878 v3 }
       - { name: sonarr.zip, command: docker exec -u abc downloads-sonarr-1 sh /usr/local/bin/arr-backup 8989 v3 }
       - { name: lidarr.zip, command: docker exec -u abc downloads-lidarr-1 sh /usr/local/bin/arr-backup 8686 v1 }
       - { name: prowlarr.zip, command: docker exec -u abc downloads-prowlarr-1 sh /usr/local/bin/arr-backup 9696 v1 }
       - name: qbittorrent.tar
-        command: docker exec downloads-qbittorrent-1 tar -C /config -cf - --exclude=./qBittorrent/logs --exclude=./qBittorrent/ipc-socket .
+        command: docker exec -u abc downloads-qbittorrent-1 tar -C /config -cf - --exclude=./qBittorrent/logs --exclude=./qBittorrent/ipc-socket .
     gluetun: { downloads: ca_toronto }
   personal-data:
     vmid: 106

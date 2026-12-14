@@ -1,7 +1,0 @@
----
-# Production's changes to the Role VMs' table (ansible/group_vars/all/vms.yml).
-vms_overrides:
-  # Temporary, until step 3.2 of docs/new-server/migration.md creates the Media VM: the nightly
-  # backup fails when a dump is missing, and the Media VM does not exist before phase 3. Step 3.2
-  # removes this override, so that its dumps start with the VM.
-  media: { backup_dumps: [] }
