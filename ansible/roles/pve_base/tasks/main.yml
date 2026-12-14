@@ -62,3 +62,32 @@
     group: root
     mode: "0644"
   notify: Reload the network
+
+- name: Read the Proxmox accounts and permissions
+  ansible.builtin.command: "pveum {{ item }} list --output-format json"
+  loop: [user, acl]
+  register: pve_base_access
+  changed_when: false
+  check_mode: false
+
+- name: Read-only accounts
+  ansible.builtin.command: >-
+    pveum user add {{ item.userid }} --comment {{ item.comment | quote }}
+  loop: "{{ pve_base_auditors }}"
+  loop_control:
+    label: "{{ item.userid }}"
+  when: item.userid not in (pve_base_access.results[0].stdout | from_json | map(attribute='userid'))
+
+- name: Read-only accounts can read everything
+  ansible.builtin.command: >-
+    pveum acl modify / --users {{ item.userid }} --roles PVEAuditor
+  loop: "{{ pve_base_auditors }}"
+  loop_control:
+    label: "{{ item.userid }}"
+  when: >-
+    pve_base_access.results[1].stdout | from_json
+    | selectattr('path', 'equalto', '/')
+    | selectattr('type', 'equalto', 'user')
+    | selectattr('ugid', 'equalto', item.userid)
+    | selectattr('roleid', 'equalto', 'PVEAuditor')
+    | list | length == 0

@@ -217,6 +217,7 @@ it through Traefik.
 | Personal Data VM (Immich) | GPU VM | Immich machine learning |
 | GPU VM (Open WebUI) | Services VM | SearXNG |
 | Services VM (Homarr) | GPU VM, Media VM | Plex, qBittorrent, Prowlarr, Radarr, Sonarr |
+| Services VM (Homarr) | Hypervisor Host | Proxmox API, read-only |
 | Media VM (Seerr, the *arr) | GPU VM | Plex |
 | Owner's personal computer | Services VM | FlareSolverr |
 | Hypervisor Host | Every VM | SSH for backup dumps |
@@ -368,8 +369,12 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 - **SearXNG:** no limiter, so no Valkey: the instance is private. No contact URL either, which
   Wikipedia, Wikidata and OpenStreetMap require: those engines stay off, and the instance stays
   anonymous, as on the old install. JSON results for Open WebUI and Claude Code.
-- **Homarr:** the current board and its encryption key are kept; no Docker socket, so no
-  container widget.
+- **Homarr:** the old install's database and its encryption key are kept, the board redone for
+  this server: one tile per service, by its private name (Seerr by its public one, Proxmox
+  by the host's address). No Docker socket, so no container widget: the host, the VMs and the
+  Samba LXC show through Homarr's Proxmox integration instead, with the read-only account
+  `homarr@pve` (role `PVEAuditor`, made by `pve_base`) and an API token made by hand, which
+  only Homarr keeps (encrypted). The board is not Critical: the weekly vzdump holds it.
 - **Dozzle:** the UI in the Monitoring VM reads the agent of every VM. Logs can hold secrets
   and the private names are open to the whole LAN: Dozzle has one read-only account, and
   Prometheus, which has no login, gets one from Traefik. Grafana has its own.

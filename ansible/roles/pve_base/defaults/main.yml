@@ -19,3 +19,11 @@ pve_base_repositories:
 # The port under vmbr0. The answer file pins interface names (nic0, nic1...); on the real
 # hardware the onboard 2.5 GbE port's name is read at the rehearsal.
 pve_base_bridge_port: nic0
+
+# Read-only Proxmox accounts (role PVEAuditor on /), for the tools that read the host and its
+# guests. Their API tokens are made by hand, once: Ansible could not read a token's secret back.
+pve_base_auditors:
+  # Homarr's Proxmox integration: the state of the host, the VMs and the Samba LXC on the
+  # board. Homarr keeps the token encrypted; a lost token is replaced by a new one.
+  - userid: homarr@pve
+    comment: Homarr dashboard, read-only
