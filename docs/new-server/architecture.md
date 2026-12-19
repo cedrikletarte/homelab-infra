@@ -34,7 +34,7 @@ placeholders such as `<platform-vm-ip>`. Their real values are in the Secrets Re
 
 - **BIOS:** UEFI boot with CSM disabled. The IOMMU groups are dumped on the final BIOS
   before the GPU passthrough is relied on, and again after every BIOS update
-  ([ADR 0009](../adr/0009-proxmox-host-starting-on-32-gb.md)).
+  ([ADR 0010](../adr/0010-proxmox-host-with-fixed-vm-sizes-on-64-gb.md)).
 - **Power:** the server is on the UPS; the router and the switch are not. The BIOS powers
   the server on when the power comes back.
 - **Not on the new server:** the Samsung 870 500 GB SATA SSD goes to the Backup Host
@@ -52,7 +52,7 @@ switch (the server uses the router's fast port).
 ## 2. Hypervisor Host
 
 - **Proxmox VE 9.x** on bare metal, running only Proxmox, ZFS and guests
-  ([ADR 0009](../adr/0009-proxmox-host-starting-on-32-gb.md)).
+  ([ADR 0010](../adr/0010-proxmox-host-with-fixed-vm-sizes-on-64-gb.md)).
 - **Install:** Proxmox's automated installer, with an answer file in this repo that holds
   no secret and selects only the two NVMe drives
   ([ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md)).
@@ -224,25 +224,26 @@ Nothing else reaches the Backup Host.
 
 ## 5. VMs
 
-Topology and sizing rules: [ADR 0009](../adr/0009-proxmox-host-starting-on-32-gb.md).
+Topology and sizing rules: [ADR 0010](../adr/0010-proxmox-host-with-fixed-vm-sizes-on-64-gb.md).
 Guest OS and tooling: [ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md).
 
-| VM | RAM min / max (GiB) | vCPUs | System disk | Data disk | Host datasets (virtiofs) | GPU | Doco-CD |
+| VM | RAM (GiB) | vCPUs | System disk | Data disk | Host datasets (virtiofs) | GPU | Doco-CD |
 |---|---|---|---|---|---|---|---|
-| Platform | 1 / 2 | 2 | 20 GiB | 10 GiB | none | no | yes |
-| Monitoring | 1.5 / 3 | 2 | 20 GiB | 30 GiB | none | no | yes |
-| Forge | 1.5 / 3 | 2 | 20 GiB | 40 GiB | none | no | yes |
-| Runner | 2 / 4 | 6 | 60 GiB | none | none | no | no |
-| Media | 3 / 8 | 4 | 20 GiB | 40 GiB | `media`, `media/incomplete` (read-write) | no | yes |
-| Personal Data | 3 / 6 | 6 | 20 GiB | 50 GiB | `immich`, `nextcloud` | no | yes |
-| GPU | 8 (fixed) | 6 | 20 GiB | 80 GiB | `media` (read-only) | RTX 2080 Ti | yes |
-| Services | 1.5 / 3 | 2 | 20 GiB | 20 GiB | none | no | yes |
-| **Total** | **21.5 / 37** | | | | | | |
+| Platform | 2 | 2 | 20 GiB | 10 GiB | none | no | yes |
+| Monitoring | 3 | 2 | 20 GiB | 30 GiB | none | no | yes |
+| Forge | 3 | 2 | 20 GiB | 40 GiB | none | no | yes |
+| Runner | 4 | 6 | 60 GiB | none | none | no | no |
+| Media | 8 | 4 | 20 GiB | 40 GiB | `media`, `media/incomplete` (read-write) | no | yes |
+| Personal Data | 6 | 6 | 20 GiB | 50 GiB | `immich`, `nextcloud` | no | yes |
+| GPU | 12 | 6 | 20 GiB | 80 GiB | `media` (read-only) | RTX 2080 Ti | yes |
+| Services | 3 | 2 | 20 GiB | 20 GiB | none | no | yes |
+| **Total** | **41** | | | | | | |
 
-- **Memory:** ballooning on every VM except the GPU VM, whose memory VFIO pins. On
-  64 GB, even the maximums (37 GiB, the GPU VM included), plus the host (about 2.5 GiB) and the
-  ARC (6.2 GiB), fit in the 62.7 GiB the host sees: the sizes are still those chosen for 32 GB.
-  They change with a reboot of the VM.
+- **Memory:** every VM has a fixed size, with no automatic ballooning. The VMs (41 GiB), the
+  host (about 2.5 GiB) and the ARC (6.2 GiB) leave about 12 of the 62.7 GiB the host sees, for
+  its page cache and an Experiment VM. Every VM but the GPU VM, whose memory VFIO pins, keeps
+  the balloon device, at its full size. A new size applies once the VM is stopped and started
+  from Proxmox; a reboot from inside the VM does not apply it.
 - **vCPUs and disk sizes** are starting values: the CPU overcommit is harmless at the measured
   load, and a disk grows with one setting (it cannot shrink). The Runner's system disk is
   large because it holds the image build cache; the GPU VM's data disk holds the LLM and
@@ -255,13 +256,13 @@ Guest OS and tooling: [ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md).
   there.
 - **Samba LXC:** not a VM: an unprivileged container on the host with no Docker, Ubuntu 26.04
   from Proxmox's template, 512 MiB and 1 vCPU
-  ([ADR 0009](../adr/0009-proxmox-host-starting-on-32-gb.md) allows LXC for this case). It
+  ([ADR 0010](../adr/0010-proxmox-host-with-fixed-vm-sizes-on-64-gb.md) allows LXC for this case). It
   shares `samba` as `files` (read-write) and `media` as `media` (read-only, since the *arr own
   the library), to the owner's account only, over SMB 3 on port 445. The shares are mapped by
   address: no NetBIOS and no network discovery. It holds no data and is rebuilt by Ansible,
   so it is not in the vzdump. It updates itself at night, in the slot after the VMs'.
-- **Experiment VM:** at most one at a time, ballooned with a 2 GiB minimum, stopped when not
-  in use, never the GPU, no Doco-CD.
+- **Experiment VM:** at most one at a time, of 8 GiB at most, stopped when not in use,
+  never the GPU, no Doco-CD.
 
 ### Settings common to every VM
 
@@ -272,7 +273,7 @@ Guest OS and tooling: [ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md).
   and the variables file): when the VM is recreated, Docker starts the containers again before
   Ansible writes anything else. Recreating a VM is one command that replaces the system disk
   and keeps the previous one until the new one works.
-- zram swap sized at half of the VM's maximum memory.
+- zram swap sized at half of the VM's memory.
 - QEMU guest agent, so that vzdump can freeze the filesystems.
 - Automatic updates at night, Docker and the NVIDIA driver included, with reboots one VM at a
   time after the backups (section 9). Docker major versions and new NVIDIA driver branches are

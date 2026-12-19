@@ -111,7 +111,7 @@ groups:
     folder: Homelab
     interval: 1m
     rules:
-      # --- Memory: sustained pressure is the trigger for 64 GB (ADR 0009) ----------------------
+      # --- Memory: sustained pressure in a VM is the trigger for a larger size (ADR 0010) ------
       - uid: memory-pressure
         title: Memory pressure
         <<: *rule
@@ -128,7 +128,7 @@ groups:
         for: 15m
         labels: { severity: normal }
         annotations:
-          summary: 'Tasks of {{ index .Labels "instance" }} waited for memory {{ printf "%.0f" (index .Values "A").Value }}% of the time for 15 minutes. Sustained, it calls for 64 GB (ADR 0009).'
+          summary: 'Tasks of {{ index .Labels "instance" }} waited for memory {{ printf "%.0f" (index .Values "A").Value }}% of the time for 15 minutes. Sustained in a VM, it calls for a larger size for it (ADR 0010).'
 
       - uid: memory-low
         title: Memory almost exhausted

@@ -49,7 +49,7 @@
     user: "{{ vm_admin_user }}"
     key: "{{ owner_ssh_public_key }}"
 
-# zram swap, half of the VM's maximum memory. Written before the package, whose first start
+# zram swap, half of the VM's memory. Written before the package, whose first start
 # reads it; a change applies at the next boot, like the memory size it follows (the device
 # cannot be resized while it is swap, and resetting it removes it).
 - name: zram swap
@@ -59,9 +59,9 @@
     group: root
     mode: "0644"
     content: |
-      # Written by Ansible (ansible/roles/ubuntu_base): half of the VM's maximum memory.
+      # Written by Ansible (ansible/roles/ubuntu_base): half of the VM's memory.
       [zram0]
-      zram-size = {{ (ubuntu_base_vm.memory_max / 2) | int }}
+      zram-size = {{ (ubuntu_base_vm.memory / 2) | int }}
       compression-algorithm = zstd
 
 - name: Packages

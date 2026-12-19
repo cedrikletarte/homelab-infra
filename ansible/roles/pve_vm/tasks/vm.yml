@@ -38,7 +38,7 @@
       pre_enrolled_keys: false
     cpu: host
     cores: "{{ pve_vm.value.cores }}"
-    memory: "{{ pve_vm.value.memory_max }}"
+    memory: "{{ pve_vm.value.memory }}"
     scsihw: virtio-scsi-single
     scsi: >-
       {{ {'scsi0': pve_vm_storage ~ ':0,import-from=' ~ pve_vm_image ~ ',discard=on,iothread=1,ssd=1'}
@@ -97,7 +97,10 @@
   when: pve_vm_config.rc == 0
 
 # Every setting vm_table decides, in Proxmox's own notation; `qm set` only gets those that
-# differ, so a clean run changes nothing. Memory and CPU changes apply at the VM's next reboot.
+# differ, so a clean run changes nothing. Memory and CPU changes wait for the VM to be stopped and
+# started from Proxmox. The balloon at the VM's full size never takes memory from it (ADR 0010):
+# the device gives the free memory back to the host, and the VM's memory statistics to Proxmox. The
+# GPU VM has none: VFIO pins its memory.
 - name: "{{ pve_vm.key }}: settings"
   ansible.builtin.command:
     argv: >-
@@ -111,8 +114,8 @@
     pve_vm_wanted: "{{ pve_vm_wanted_yaml | from_yaml }}"
     pve_vm_wanted_yaml: |
       name: "{{ pve_vm.key }}"
-      memory: "{{ pve_vm.value.memory_max }}"
-      balloon: "{{ pve_vm.value.memory_min if pve_vm.value.memory_min < pve_vm.value.memory_max else 0 }}"
+      memory: "{{ pve_vm.value.memory }}"
+      balloon: "{{ 0 if pve_vm.value.gpu else pve_vm.value.memory }}"
       cores: "{{ pve_vm.value.cores }}"
       agent: "1"
       onboot: "1"

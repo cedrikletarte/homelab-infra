@@ -1,6 +1,6 @@
 ---
 # ARC cap: 10% of the memory the host sees, rounded down to 64 MiB so that a few MiB more or
-# less after a kernel update do not change it (ADR 0002, ADR 0009). It follows a memory upgrade
+# less after a kernel update do not change it (ADR 0002, ADR 0010). It follows a memory upgrade
 # at the next run.
 pve_zfs_arc_max_percent: 10
 pve_zfs_arc_max: "{{ (ansible_facts.memtotal_mb * pve_zfs_arc_max_percent // 100 // 64 * 64 * 1048576) | int }}"

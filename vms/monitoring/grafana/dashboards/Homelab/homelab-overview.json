@@ -471,7 +471,7 @@
     {
       "id": 10,
       "type": "row",
-      "title": "Memory (ADR 0009: sustained pressure calls for 64 GB)",
+      "title": "Memory (ADR 0010: sustained pressure in a VM calls for a larger size)",
       "collapsed": false,
       "gridPos": {
         "x": 0,

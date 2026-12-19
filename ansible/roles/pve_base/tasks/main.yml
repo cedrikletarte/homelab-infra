@@ -45,7 +45,7 @@
   ansible.builtin.assert:
     that: ansible_facts.swaptotal_mb == 0
     fail_msg: >-
-      The host must not swap (ADR 0009: swap on ZFS can deadlock it). The installer creates
+      The host must not swap (ADR 0010: swap on ZFS can deadlock it). The installer creates
       none on ZFS: find out where this one comes from.
     quiet: true
 

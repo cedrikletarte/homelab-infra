@@ -4,7 +4,8 @@
 # into vm_table, which the roles read. Addresses are private: vm_ips, in the Secrets Repo.
 #
 #   vmid           Proxmox id; also the start order at boot (lowest first)
-#   memory_min/max MiB; equal means no ballooning (the GPU VM: VFIO pins its memory)
+#   memory         MiB, fixed (ADR 0010); a change applies once the VM is stopped and started
+#                  from Proxmox, not by a reboot from inside it
 #   system_disk    GiB, disposable: recreate-vm.yml replaces it
 #   data_disk      GiB, Docker's data (/var/lib/docker), kept when the VM is recreated; 0: none
 #   datasets       host folders shared by virtiofs: { name, readonly }, path in vm_dataset_paths
@@ -25,8 +26,7 @@
 vms:
   platform:
     vmid: 101
-    memory_min: 1024
-    memory_max: 2048
+    memory: 2048
     cores: 2
     system_disk: 20
     data_disk: 10
@@ -44,8 +44,7 @@ vms:
     gluetun: {}
   monitoring:
     vmid: 102
-    memory_min: 1536
-    memory_max: 3072
+    memory: 3072
     cores: 2
     system_disk: 20
     data_disk: 30
@@ -63,8 +62,7 @@ vms:
     gluetun: {}
   forge:
     vmid: 103
-    memory_min: 1536
-    memory_max: 3072
+    memory: 3072
     cores: 2
     system_disk: 20
     data_disk: 40
@@ -86,8 +84,7 @@ vms:
     gluetun: {}
   runner:
     vmid: 104
-    memory_min: 2048
-    memory_max: 4096
+    memory: 4096
     cores: 6
     system_disk: 60
     data_disk: 0
@@ -104,8 +101,7 @@ vms:
     gluetun: {}
   media:
     vmid: 105
-    memory_min: 3072
-    memory_max: 8192
+    memory: 8192
     cores: 4
     system_disk: 20
     data_disk: 40
@@ -151,8 +147,7 @@ vms:
     gluetun: { downloads: ca_toronto }
   personal-data:
     vmid: 106
-    memory_min: 3072
-    memory_max: 6144
+    memory: 6144
     cores: 6
     system_disk: 20
     data_disk: 50
@@ -184,8 +179,7 @@ vms:
     gluetun: {}
   gpu:
     vmid: 107
-    memory_min: 8192
-    memory_max: 8192
+    memory: 12288
     cores: 6
     system_disk: 20
     data_disk: 80
@@ -219,8 +213,7 @@ vms:
     gluetun: {}
   services:
     vmid: 108
-    memory_min: 1536
-    memory_max: 3072
+    memory: 3072
     cores: 2
     system_disk: 20
     data_disk: 20

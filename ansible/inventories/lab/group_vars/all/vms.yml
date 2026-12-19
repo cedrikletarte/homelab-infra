@@ -1,26 +1,25 @@
 ---
 # The lab's Role VMs (ansible/group_vars/all/vms.yml): the nested Proxmox has 12 GiB and a
-# 100 GiB pool, so the VMs are smaller and have no GPU. A stack ticket raises the VM it tests
-# to its real minimum, one VM at a time (Choisir comment tester les stacks avant la panne).
+# 100 GiB pool, so the VMs are smaller and have no GPU. Their sizes are fixed, as on the real
+# server (27 GiB in all): they never run all together (lab/README.md).
 vms_overrides:
   platform:
     # Its real sizes: it stays on while the other VMs are tested (Traefik routes to them).
-    memory_min: 1024
-    memory_max: 2048
+    memory: 2048
     system_disk: 8
     data_disk: 6
   # Its real memory: Prometheus and Grafana together.
   monitoring: { system_disk: 8, data_disk: 10 }
   # Its real memory: Forgejo, and its dumps.
   forge: { system_disk: 8, data_disk: 6 }
-  runner: { memory_min: 1024, memory_max: 2048, system_disk: 12 }
-  # Its real minimum: qBittorrent, the *arr, Seerr and FlareSolverr's browser.
-  media: { memory_min: 3072, memory_max: 4096, system_disk: 8, data_disk: 10, cores: 2 }
+  runner: { memory: 2048, system_disk: 12 }
+  # Enough for qBittorrent, the *arr, Seerr and FlareSolverr's browser.
+  media: { memory: 4096, system_disk: 8, data_disk: 10, cores: 2 }
   # Its real sizes, apart from the disks: Immich and Nextcloud do not start in 1 GiB.
   personal-data: { system_disk: 8, data_disk: 15, cores: 4 }
   # Its stacks on the CPU, Ollama with a very small model; the images of Immich's machine
   # learning, Ollama and Open WebUI carry CUDA (about 15 GB with the models).
-  gpu: { memory_min: 4096, memory_max: 4096, system_disk: 8, data_disk: 30, cores: 4, gpu: false }
+  gpu: { memory: 4096, system_disk: 8, data_disk: 30, cores: 4, gpu: false }
   # Its real memory: FlareSolverr's browser takes up to 1 GiB or more on a heavy page.
   services: { system_disk: 8, data_disk: 10 }
 

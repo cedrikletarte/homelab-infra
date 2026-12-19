@@ -129,7 +129,7 @@ only. The one exception is the rehearsal's network fix below.
    Proxmox answer file. They build the whole of architecture.md except the `hdd` pool and what
    only exists with it (phase 4): the host (ARC at 10% of the installed memory, no swap,
    firewall, VPN Server, NUT, exporters, restic and resticprofile, vzdump, Samba LXC), the VMs
-   (ballooning minimums and maximums, zram, guest agent, Doco-CD, variables files). The
+   (fixed memory sizes, zram, guest agent, Doco-CD, variables files). The
    nested Proxmox is a Hyper-V VM rebuilt from the answer file by a script; it gets its own
    inventory, with smaller VMs, no GPU passthrough, dummy secrets, and nothing that reaches a
    real outside service (tunnel, DDNS, B2, healthchecks.io, Discord): restic writes to a
