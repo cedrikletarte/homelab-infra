@@ -27,7 +27,8 @@ gluetun_watchdog_apprise_url: "http://{{ vm_ips.monitoring }}:8000/notify/"
 gluetun_watchdog_activity_urls: "{{ doco_cd_notify_urls | default('') }}"
 gluetun_watchdog_alerts_urls: "{{ apprise_alerts_urls | default('') }}"
 
-# Gluetun unhealthy this long (its own restarts of the tunnel failed), with the host online:
+# Gluetun unhealthy this long (its own restarts of the tunnel failed), or healthy without the
+# forwarded port it must have, with the host online:
 # a new configuration. At most one per instance per cooldown, so a refused account does not
 # register keys in a loop. Under the 15 minutes of Grafana's "Container unhealthy" alert.
 gluetun_watchdog_unhealthy_minutes: 10

@@ -165,7 +165,10 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
   get a new one at the next run. The watchdog (`gluetun-watchdog.timer`, as root, every minute,
   values in `/etc/gluetun-watchdog/env`) restarts the containers on Gluetun's network that started
   before it, and writes a new configuration when Gluetun has been unhealthy for 10 minutes with
-  the host online, at most once an hour, then restarts Gluetun and its neighbours; a repair goes
+  the host online, at most once an hour, then restarts Gluetun and its neighbours. Where port
+  forwarding is on, a healthy Gluetun without a forwarded port for 10 minutes gets the same
+  repair, and a new port; a forwarded port nobody listens on for 2 minutes is given to
+  qBittorrent again (Gluetun's up command). A repair goes
   to the activity channel, a failure to the alerts channel (`apprise_alerts_urls`), through
   Apprise. In the VM:
 

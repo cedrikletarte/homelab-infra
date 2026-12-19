@@ -10,6 +10,13 @@
 #   the server or dropped the key. A new configuration is written in the folder mounted on
 #   /gluetun/wireguard (wg0.conf, server_names), then Gluetun is restarted (it reads them only
 #   when it starts) and its neighbours after it. At most once per COOLDOWN_MINUTES.
+# - The same repair, where port forwarding is on, for a healthy Gluetun without a forwarded port
+#   for as long: its healthcheck does not see it. The port PIA signed (SIGNATURE_FILE) is deleted
+#   too: v3.41.3 alters one signature in ten when it sends it back (a date that ends with a zero;
+#   fixed upstream by #3596, not released), PIA refuses it, and Gluetun never asks for another.
+#   A new server also covers the ones whose certificate Gluetun refuses.
+# - Listening: a forwarded port nobody listens on is useless. Gluetun's own up command, which
+#   gives the port to the application (qBittorrent), is run again.
 #
 # Plain docker restart, never compose nor Doco-CD: the containers keep their ID and their
 # labels, and Doco-CD (its restart of unhealthy containers is off in these stacks) never sees a
@@ -21,7 +28,10 @@ UNHEALTHY_MINUTES=${UNHEALTHY_MINUTES:-10}
 COOLDOWN_MINUTES=${COOLDOWN_MINUTES:-60}
 HEALTHY_TIMEOUT=${HEALTHY_TIMEOUT:-180}
 STATE_DIR=${STATE_DIRECTORY:-/var/lib/gluetun-watchdog}
+PORT_TIMEOUT=${PORT_TIMEOUT:-60}
+LISTEN_MINUTES=${LISTEN_MINUTES:-2}
 CONFIG_MOUNT=/gluetun/wireguard
+SIGNATURE_FILE=/gluetun/piaportforward.json
 APPRISE_URL=${APPRISE_URL:-}
 NOTIFY_ACTIVITY_URLS=${NOTIFY_ACTIVITY_URLS:-}
 NOTIFY_ALERTS_URLS=${NOTIFY_ALERTS_URLS:-}
@@ -76,6 +86,51 @@ wait_healthy() {
     return 1
 }
 
+# minutes_since <marker> <container>: minutes since the first call for this marker, or since the
+# container started if it did later. The caller deletes the marker once the trouble is over.
+minutes_since() {
+    local since started
+    [[ -s "$1" ]] || date +%s >"$1"
+    since=$(cat "$1")
+    started=$(( $(started_ns "$2") / 1000000000 ))
+    (( started <= since )) || since=$started
+    echo $(( ($(date +%s) - since) / 60 ))
+}
+
+# env_of <container> <variable>: one variable of its environment, never the others (secrets).
+env_of() { inspect "$1" '{{range .Config.Env}}{{println .}}{{end}}' | sed -n "s/^$2=//p" | head -n 1; }
+
+forwards_port() { [[ $(env_of "$1" VPN_PORT_FORWARDING) == "on" ]]; }
+
+# The port PIA forwards, empty when there is none. Gluetun empties the file when it loses the
+# port, but a file older than its start was left by a Gluetun that was killed.
+forwarded_port() {
+    local file written port
+    file=$(env_of "$1" VPN_PORT_FORWARDING_STATUS_FILE)
+    file=${file:-/tmp/gluetun/forwarded_port}
+    read -r written port < <(docker exec "$1" sh -c "echo \$(stat -c %Y $file) \$(head -n 1 $file)" 2>/dev/null)
+    [[ "${written:-}" =~ ^[0-9]+$ && "${port:-}" =~ ^[0-9]+$ ]] || return 0
+    (( written < $(started_ns "$1") / 1000000000 )) || echo "$port"
+}
+
+wait_port() {
+    local waited=0 port
+    while (( waited < PORT_TIMEOUT )); do
+        port=$(forwarded_port "$1")
+        [[ -z "$port" ]] || { echo "$port"; return 0; }
+        sleep 5
+        waited=$(( waited + 5 ))
+    done
+    return 1
+}
+
+# Gluetun's last word on port forwarding since it started, without the values it may quote.
+port_error() {
+    docker logs --since "$(inspect "$1" '{{.State.StartedAt}}')" "$1" 2>&1 \
+        | grep -E 'ERROR|WARN' | grep -i 'port forward' | grep -vF '/api/v2/' | tail -n 1 \
+        | sed -E 's/\x1b\[[0-9;]*m//g; s/(payload|signature|token)=[^& "]*/\1=.../g' | cut -c1-400
+}
+
 started_ns() { date -d "$(inspect "$1" '{{.State.StartedAt}}')" +%s%N; }
 
 # The running containers on Gluetun's network: compose turns service:gluetun into container:<id>.
@@ -106,22 +161,84 @@ reattach() {
     echo "${restarted[*]}"
 }
 
+listening() { grep -qE ":$2[[:space:]]" < <(docker exec "$1" netstat -ltn 2>/dev/null); }
+
+# Runs Gluetun's up command again when nobody listens on the forwarded port.
+check_listening() {
+    local container=$1 port=$2 marker="$STATE_DIR/$1.not-listening" stamp="$STATE_DIR/$1.listen-alert"
+    local minutes command interface waited
+    if listening "$container" "$port"; then
+        rm -f "$marker" "$stamp"
+        return 0
+    fi
+    minutes=$(minutes_since "$marker" "$container")
+    (( minutes >= LISTEN_MINUTES )) || return 0
+
+    command=$(env_of "$container" VPN_PORT_FORWARDING_UP_COMMAND)
+    [[ -n "$command" ]] || return 0
+    interface=$(env_of "$container" VPN_INTERFACE)
+    command=${command//'{{PORTS}}'/$port}
+    command=${command//'{{PORT}}'/$port}
+    command=${command//'{{VPN_INTERFACE}}'/${interface:-tun0}}
+    log "$container: nobody listens on the forwarded port $port for ${minutes}min"
+    if [[ -n "${DRY_RUN:-}" ]]; then
+        log "DRY_RUN: would run in $container: $command"
+        return 0
+    fi
+
+    # The command waits for the application without end: not longer than this.
+    docker exec "$container" timeout 60 sh -c "$command" >/dev/null 2>&1
+    for (( waited = 0; waited < 15; waited += 3 )); do
+        if listening "$container" "$port"; then
+            rm -f "$marker" "$stamp"
+            log "$container: port $port is listened on again"
+            notify success "Gluetun watchdog: $HOST" \
+                "Nobody listened on the forwarded port $port of **$container** for ${minutes}min: the port was given to the application again."
+            return 0
+        fi
+        sleep 3
+    done
+    log "$container: still nobody listens on port $port"
+    if [[ ! -s "$stamp" ]] || (( $(date +%s) - $(cat "$stamp") >= COOLDOWN_MINUTES * 60 )); then
+        date +%s >"$stamp"
+        notify failure "Gluetun watchdog: $HOST" \
+            "Nobody listens on the forwarded port $port of **$container** for ${minutes}min, even after its up command was run again. It is run every minute."
+    fi
+}
+
 repair() {
-    local container=$1 region=$2 minutes
+    local container=$1 region=$2 minutes port trouble=unhealthy
+    local marker="$STATE_DIR/$container.no-port"
     minutes=$(unhealthy_minutes "$container")
-    (( minutes > 0 )) || return 0
+    if (( minutes > 0 )); then
+        rm -f "$marker"
+    else
+        # A starting Gluetun gets its time; one without port forwarding has nothing more to show.
+        if [[ $(inspect "$container" '{{.State.Health.Status}}') != "healthy" ]] || ! forwards_port "$container"; then
+            rm -f "$marker"
+            return 0
+        fi
+        port=$(forwarded_port "$container")
+        if [[ -n "$port" ]]; then
+            rm -f "$marker"
+            check_listening "$container" "$port"
+            return 0
+        fi
+        trouble="without a forwarded port"
+        minutes=$(minutes_since "$marker" "$container")
+    fi
     if (( minutes < UNHEALTHY_MINUTES )); then
-        log "$container unhealthy for ${minutes}min (< ${UNHEALTHY_MINUTES}min), waiting"
+        log "$container $trouble for ${minutes}min (< ${UNHEALTHY_MINUTES}min), waiting"
         return 0
     fi
     if ! internet_up; then
-        log "$container unhealthy but the host is offline, skipping"
+        log "$container $trouble but the host is offline, skipping"
         return 0
     fi
 
     local stamp="$STATE_DIR/$container.last"
     if [[ -f "$stamp" ]] && (( $(date +%s) - $(cat "$stamp") < COOLDOWN_MINUTES * 60 )); then
-        log "$container still unhealthy, last new configuration < ${COOLDOWN_MINUTES}min ago, skipping"
+        log "$container still $trouble, last new configuration < ${COOLDOWN_MINUTES}min ago, skipping"
         return 0
     fi
     date +%s >"$stamp"
@@ -130,7 +247,7 @@ repair() {
     dir=$(inspect "$container" "{{range .Mounts}}{{if eq .Destination \"$CONFIG_MOUNT\"}}{{.Source}}{{end}}{{end}}")
     if [[ -z "$dir" || ! -d "$dir" ]]; then
         notify failure "Gluetun watchdog: $HOST" \
-            "**$container** unhealthy for ${minutes}min, but no configuration folder is mounted on \`$CONFIG_MOUNT\`: nothing repaired."
+            "**$container** $trouble for ${minutes}min, but no configuration folder is mounted on \`$CONFIG_MOUNT\`: nothing repaired."
         return 1
     fi
 
@@ -138,14 +255,16 @@ repair() {
     local old_cn old_ip cause
     old_cn=$(cat "$dir/server_names" 2>/dev/null)
     old_ip=$(awk -F' *= *' '/^Endpoint/ { split($2, a, ":"); print a[1] }' "$dir/wg0.conf" 2>/dev/null)
-    if [[ -z "$old_cn" || -z "$old_ip" ]]; then
+    if [[ "$trouble" != unhealthy ]]; then
+        cause="server ${old_cn:-unknown}; Gluetun's last error: $(port_error "$container")"
+    elif [[ -z "$old_cn" || -z "$old_ip" ]]; then
         cause="no previous server in $dir"
     elif [[ $("$PIA_WIREGUARD" probe "$old_ip" "$old_cn" 2>/dev/null) == OK* ]]; then
         cause="server $old_cn ($old_ip) still up, key likely dropped by PIA"
     else
         cause="server $old_cn ($old_ip) unreachable, likely retired by PIA"
     fi
-    log "$container unhealthy for ${minutes}min: $cause"
+    log "$container $trouble for ${minutes}min: $cause"
 
     if [[ -n "${DRY_RUN:-}" ]]; then
         log "DRY_RUN: would write a new configuration in $dir ($region), restart $container and $(neighbours "$container" | xargs)"
@@ -158,7 +277,7 @@ repair() {
     if ! new_cn=$("$PIA_WIREGUARD" generate "$region" -d "$dir" 2>"$gen_log" </dev/null) || [[ -z "$new_cn" ]]; then
         log "new configuration failed: $(cat "$gen_log")"
         notify failure "Gluetun watchdog: $HOST" \
-            "**$container** unhealthy for ${minutes}min ($cause).
+            "**$container** $trouble for ${minutes}min ($cause).
 New configuration in \`$region\` failed, next attempt in ${COOLDOWN_MINUTES}min:
 \`\`\`
 $(tail -n 5 "$gen_log")
@@ -168,6 +287,11 @@ $(tail -n 5 "$gen_log")
     fi
     log "$(cat "$gen_log")"
     rm -f "$gen_log"
+
+    # Only without a port: a dead tunnel's signature is good on the new server, and keeps the port.
+    if [[ "$trouble" != unhealthy ]]; then
+        docker exec "$container" rm -f "$SIGNATURE_FILE" || log "could not delete $SIGNATURE_FILE in $container"
+    fi
 
     if ! docker restart "$container" >/dev/null; then
         notify failure "Gluetun watchdog: $HOST" \
@@ -179,16 +303,29 @@ $(tail -n 5 "$gen_log")
     # Even when it is not healthy: its neighbours are on the network of the Gluetun that stopped.
     reattached=$(reattach "$container")
 
-    if $healthy; then
-        log "$container healthy again on $new_cn"
+    # Repaired means healthy, and with its port where there must be one.
+    local result="" failed=""
+    if ! $healthy; then
+        failed="still not healthy after ${HEALTHY_TIMEOUT}s"
+    elif forwards_port "$container"; then
+        if port=$(wait_port "$container"); then
+            rm -f "$marker"
+            result=", forwarded port $port"
+        else
+            failed="healthy without a forwarded port after ${PORT_TIMEOUT}s: $(port_error "$container")"
+        fi
+    fi
+
+    if [[ -z "$failed" ]]; then
+        log "$container healthy again on $new_cn$result"
         notify success "Gluetun watchdog: $HOST" \
-            "**$container** was unhealthy for ${minutes}min ($cause).
-New configuration: \`$new_cn\` ($region); restarted: $container ${reattached}"
+            "**$container** was $trouble for ${minutes}min ($cause).
+New configuration: \`$new_cn\` ($region)$result; restarted: $container ${reattached}"
     else
-        log "$container not healthy ${HEALTHY_TIMEOUT}s after its new configuration ($new_cn)"
+        log "$container not repaired by its new configuration ($new_cn): $failed"
         notify failure "Gluetun watchdog: $HOST" \
-            "**$container** was unhealthy for ${minutes}min ($cause).
-New configuration \`$new_cn\` ($region), but still not healthy after ${HEALTHY_TIMEOUT}s; restarted: $container ${reattached}. Next attempt in ${COOLDOWN_MINUTES}min."
+            "**$container** was $trouble for ${minutes}min ($cause).
+New configuration \`$new_cn\` ($region), but $failed; restarted: $container ${reattached}. Next attempt in ${COOLDOWN_MINUTES}min."
     fi
 }
 

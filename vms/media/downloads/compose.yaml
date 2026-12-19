@@ -25,8 +25,10 @@ x-arr-healthcheck: &arr-healthcheck
 
 services:
   gluetun:
-    # A release tag, never latest: master breaks PIA's port forwarding in custom mode. Updated
-    # by hand; after each update, check "[port forwarding]" and the server name in its logs.
+    # A release tag, never latest. Updated by hand, and only to a release that holds both #3596
+    # (v3.41.3 alters one PIA port signature in ten; until then the watchdog repairs it) and
+    # #3592 (port forwarding in custom mode, which #3579 broke on master); after each update,
+    # check "[port forwarding]" and the server name in its logs.
     image: qmcgaw/gluetun:v3.41.3
     restart: unless-stopped
     environment:
@@ -54,7 +56,8 @@ services:
     cap_add:
       - NET_ADMIN
     # The image's healthcheck: unhealthy within seconds of a VPN outage, which Gluetun repairs
-    # by itself when it is short; the watchdog steps in after 10 minutes.
+    # by itself when it is short; the watchdog steps in after 10 minutes. It does not see a
+    # lost forwarded port; the watchdog does.
 
   qbittorrent:
     image: lscr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls490

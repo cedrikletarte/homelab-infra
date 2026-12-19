@@ -357,7 +357,10 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
   generator (`pia_wireguard.sh`) and a watchdog, run every minute by a systemd timer. The
   role generates the configuration when it is missing. The watchdog makes a new one when
   Gluetun has been unhealthy for 10 minutes (PIA retired the server or dropped the key), then
-  restarts Gluetun and the containers that share its network, without Doco-CD. It also
+  restarts Gluetun and the containers that share its network, without Doco-CD. It does the
+  same for a healthy Gluetun that has had no forwarded port for 10 minutes, and drops the
+  saved port signature: v3.41.3 alters one PIA signature in ten, and keeps it. It gives the
+  port to qBittorrent again when nobody listens on it. It also
   restarts any of those containers started before Gluetun, which lose their network
   otherwise. Repairs go to the activity channel, failures to the alerts channel, through
   Apprise.
