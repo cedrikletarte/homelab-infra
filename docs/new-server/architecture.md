@@ -24,7 +24,7 @@ placeholders such as `<platform-vm-ip>`. Their real values are in the Secrets Re
 |---|---|
 | CPU | AMD Ryzen 9 3900X (12 cores, 24 threads, no integrated GPU) |
 | Motherboard | ASUS ROG Crosshair VIII Hero WiFi (X570), 8 SATA ports |
-| Memory | 32 GB DDR4-3200 non-ECC, one 2 x 16 GB kit |
+| Memory | 64 GB DDR4-3200 non-ECC: two 2 x 16 GB Corsair kits, of two references (CMW32GX4M2E3200C16, CMW32GX4M2Z3200C16); the server entered service on the first one |
 | GPU | NVIDIA RTX 2080 Ti 11 GB |
 | NVMe | 2 x Samsung 9100 Pro 1 TB, on the onboard M.2 slots (PCIe 4.0) |
 | HDD | 4 x Seagate IronWolf 8 TB CMR (ST8000VN004 or equivalent) |
@@ -45,7 +45,6 @@ placeholders such as `<platform-vm-ip>`. Their real values are in the Secrets Re
 | Purchase | Trigger | Notes |
 |---|---|---|
 | 3 x IronWolf 8 TB CMR | Before the pool phase of the migration; buying time is free | Ideally from two sellers, for different batches. Burned in on arrival (long SMART test and a destructive write test), while the warranty can still be used. |
-| 64 GB in one matched kit (4 x 16 GB or 2 x 32 GB), replacing the current kit | Sustained memory-pressure alert, or a need for a bigger Experiment VM; not scheduled | [ADR 0009](../adr/0009-proxmox-host-starting-on-32-gb.md). The GPU VM then goes to 12 GB and the VM maximums are redone from the monitoring data. |
 
 Nothing else is bought: no disk for the Backup Host (it reuses the SATA SSD), no 2.5 GbE
 switch (the server uses the router's fast port).
@@ -60,7 +59,7 @@ switch (the server uses the router's fast port).
 - **Configuration:** Ansible, run from the owner's personal computer, never from the server
   or from CI ([ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md)).
 - **ZFS ARC:** capped at 10% of the installed memory, set by Ansible so it follows a memory
-  upgrade (about 3.2 GiB on 32 GB).
+  upgrade (about 6.2 GiB on 64 GB).
 - **Swap:** none on the host. KSM stays enabled.
 - **Packages:** Proxmox's no-subscription repository; the enterprise ones are turned off.
 - **SSH:** by key only, root included; the Proxmox UI keeps root's password.
@@ -242,10 +241,10 @@ Guest OS and tooling: [ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md).
 | Services | 1.5 / 3 | 2 | 20 GiB | 20 GiB | none | no | yes |
 | **Total** | **21.5 / 37** | | | | | | |
 
-- **Memory:** ballooning on every VM except the GPU VM, whose memory VFIO pins. The minimums
-  plus the host (about 2.5 GiB), the ARC (3.2 GiB) and the GPU VM fit in the 31.3 GiB the
-  host sees, with about 4 GiB to spare; only the maximums overcommit. Sizes change with a
-  reboot of the VM.
+- **Memory:** ballooning on every VM except the GPU VM, whose memory VFIO pins. On
+  64 GB, even the maximums (37 GiB, the GPU VM included), plus the host (about 2.5 GiB) and the
+  ARC (6.2 GiB), fit in the 62.7 GiB the host sees: the sizes are still those chosen for 32 GB.
+  They change with a reboot of the VM.
 - **vCPUs and disk sizes** are starting values: the CPU overcommit is harmless at the measured
   load, and a disk grows with one setting (it cannot shrink). The Runner's system disk is
   large because it holds the image build cache; the GPU VM's data disk holds the LLM and
@@ -538,7 +537,7 @@ A real restore of one application into an Experiment VM, twice a year.
 
 | Area | Alert |
 |---|---|
-| Memory | Pressure on the host or in a VM: PSI, or less than 10% available for 15 minutes. Sustained pressure triggers the move to 64 GB. |
+| Memory | Pressure on the host or in a VM: PSI, or less than 10% available for 15 minutes. |
 | ZFS | Pool health (a failed or replaced disk shows as DEGRADED until the resilver ends), pool fill, media quota |
 | Disks | SMART failures and failed self-tests (a smartd warning in the last day) |
 | UPS | On battery, low battery, NUT losing contact with the UPS |
