@@ -18,13 +18,8 @@
   ],
   "packageRules": [
     {
-      "description": "Images this repo does not version: Nextcloud AIO updates itself from its own interface, portfolio-app is built locally by CI",
-      "matchPackageNames": ["ghcr.io/nextcloud-releases/all-in-one", "portfolio-app"],
-      "enabled": false
-    },
-    {
-      "description": "Immich's database and Redis images are chosen by Immich's release compose file: change them only when an Immich release says so",
-      "matchPackageNames": ["ghcr.io/immich-app/postgres", "docker.io/redis"],
+      "description": "Immich's database image is chosen by Immich's release compose file: change it only when an Immich release says so",
+      "matchPackageNames": ["ghcr.io/immich-app/postgres"],
       "enabled": false
     },
     {
@@ -50,13 +45,8 @@
       "groupName": "immich"
     },
     {
-      "description": "GitLab Runner should follow the GitLab version; GitLab majors need the documented upgrade path",
-      "matchPackageNames": ["gitlab/gitlab-ee", "gitlab/gitlab-runner"],
-      "groupName": "gitlab"
-    },
-    {
       "description": "A Postgres or Valkey major version needs a data migration (dump/restore or pg_upgrade), never a tag bump",
-      "matchPackageNames": ["postgres", "docker.io/valkey/valkey", "valkey/valkey"],
+      "matchPackageNames": ["postgres", "valkey/valkey"],
       "matchUpdateTypes": ["major"],
       "enabled": false
     },
@@ -73,7 +63,7 @@
     },
     {
       "description": "The media apps have the same release rhythm: their major updates come in one merge request",
-      "matchFileNames": ["stacks/multimedia/**", "vms/media/**"],
+      "matchFileNames": ["vms/media/**"],
       "matchPackageNames": ["!qmcgaw/gluetun", "!plexinc/pms-docker"],
       "groupName": "multimedia"
     },
@@ -82,18 +72,14 @@
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "matchPackageNames": [
         "!postgres",
-        "!docker.io/valkey/valkey",
         "!valkey/valkey",
         "!nextcloud",
         "!/(^|/)forgejo/forgejo$/",
-        "!gitlab/gitlab-ee",
-        "!gitlab/gitlab-runner",
         "!/^ghcr\\.io/immich-app//",
         "!vaultwarden/server",
         "!traefik",
         "!crowdsecurity/crowdsec",
         "!cloudflare/cloudflared",
-        "!/(^|/)linuxserver/wireguard$/",
         "!qmcgaw/gluetun"
       ],
       "groupName": "non-major",
@@ -105,11 +91,10 @@
       "automergeSchedule": ["* 2-3 * * *"]
     },
     {
-      "description": "The same updates of the services where a bad release loses data, access or the network: one weekly merge request, merged by hand (Immich and GitLab keep their own groups). Nextcloud upgrades its data when it starts; Forgejo holds the repo that deploys everything else",
+      "description": "The same updates of the services where a bad release loses data, access or the network: one weekly merge request, merged by hand (Immich keeps its own group). Nextcloud upgrades its data when it starts; Forgejo holds the repo that deploys everything else",
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "matchPackageNames": [
         "postgres",
-        "docker.io/valkey/valkey",
         "valkey/valkey",
         "nextcloud",
         "/(^|/)forgejo/forgejo$/",
@@ -117,7 +102,6 @@
         "traefik",
         "crowdsecurity/crowdsec",
         "cloudflare/cloudflared",
-        "/(^|/)linuxserver/wireguard$/",
         "qmcgaw/gluetun"
       ],
       "groupName": "core services"

@@ -99,8 +99,7 @@ jobs:
 
   # ansible-lint and a syntax check of every playbook, without the Secrets Repo: only the public part
   # of the lab inventory, and a vault password that decrypts nothing (no playbook reads a secret
-  # before it runs). CI never runs Ansible (architecture.md, section 7). ansible-ubuntu/ is not
-  # checked: it is deleted at the clean-up (migration.md, step 3.6).
+  # before it runs). CI never runs Ansible (architecture.md, section 7).
   ansible:
     if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'renovate/')
     runs-on: ci

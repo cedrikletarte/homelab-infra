@@ -6,23 +6,5 @@
 wg0.conf
 wg0.conf.bak-*
 
-# -- Traefik (the old install's configuration; vms/platform/traefik/ holds no private value) --
-/infrastructure/network/traefik/traefik.yml
-/infrastructure/network/traefik/dynamic/middlewares.yml
-
-# -- SearXNG --
-stacks/searxng/core-config/settings.yml
-
-# -- Folder --
-stacks-unused
-cloudflare
-legacy
-
-# -- CrowdSec --
-**/crowdsec/notifications/http.yaml
-
-# -- Ansible --
-ansible-ubuntu/host_vars/homelab.yml
-
 # -- Beads (local ticket tracker) --
 .beads/

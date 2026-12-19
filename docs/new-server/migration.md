@@ -305,8 +305,9 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    applications resume.
 6. **Clean-up:** once every stack of `vms/` runs, the old folders (`stacks/`,
    `stacks-unused/`, `infrastructure/`, `deployments/`, `scripts/`,
-   `ansible-ubuntu/`) are deleted from the repo. The old Cloudflare API token, shared by the
-   old DDNS and Traefik, is revoked.
+   `ansible-ubuntu/`) and `.gitlab-ci.yml` are deleted from the repo. The old Cloudflare API
+   token, shared by the old DDNS and Traefik, and the old Gmail app password of the portfolio
+   are revoked.
 7. **B2:** a Backblaze B2 bucket in Toronto with a key that cannot hard-delete and the 30-day
    lifecycle rule, and its own healthchecks.io check. The nightly backups send to B2 as well;
    the local repository stays beside it until the Backup Host replaces it. Once a night has

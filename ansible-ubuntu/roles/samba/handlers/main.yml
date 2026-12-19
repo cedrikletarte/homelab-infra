@@ -1,4 +1,0 @@
-- name: Reload samba
-  ansible.builtin.service:
-    name: smbd
-    state: reloaded
