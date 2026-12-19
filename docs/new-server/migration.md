@@ -312,9 +312,12 @@ brought up to date by hand before the shutdown, since GitLab no longer mirrors i
    lifecycle rule, and its own healthchecks.io check. The nightly backups send to B2 as well;
    the local repository stays beside it until the Backup Host replaces it. Once a night has
    reached B2, the copy of the outage snapshot on the personal computer can be deleted.
+8. **Samba LXC:** created by `samba.yml`, with `samba` empty. From Windows, the owner's account
+   writes to `files` and reads `media`.
 
 - **Done when:** every stack of architecture.md runs from `vms/`, the alerts reach Discord,
-  Renovate merges on its own, the old folders are gone, a nightly backup to B2 succeeded.
+  Renovate merges on its own, the old folders are gone, a nightly backup to B2 succeeded, the
+  file share answers from Windows.
   architecture.md becomes `Archived`.
 
 ## 4. Pool
