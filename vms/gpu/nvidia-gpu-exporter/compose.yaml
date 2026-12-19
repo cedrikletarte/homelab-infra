@@ -4,7 +4,7 @@
 # "GPU not visible" alert reads them. Not deployed in the lab, which has no GPU.
 services:
   exporter:
-    image: utkuozdemir/nvidia_gpu_exporter:2.0.0
+    image: utkuozdemir/nvidia_gpu_exporter:2.2.0
     restart: unless-stopped
     environment:
       NVIDIA_VISIBLE_DEVICES: all

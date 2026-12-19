@@ -13,7 +13,7 @@
 # starts nvidia-persistenced before Docker. Without a GPU (the lab), Ollama runs on the CPU.
 services:
   ollama:
-    image: ollama/ollama:0.40.21
+    image: ollama/ollama:0.40.24
     restart: unless-stopped
     environment:
       TZ: America/Toronto
@@ -45,7 +45,7 @@ services:
       retries: 3
 
   open-webui:
-    image: ghcr.io/open-webui/open-webui:v0.13.5
+    image: ghcr.io/open-webui/open-webui:v0.14.3
     restart: unless-stopped
     environment:
       TZ: America/Toronto

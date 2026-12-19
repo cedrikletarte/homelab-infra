@@ -91,7 +91,7 @@ services:
   # Traefik cannot rotate its access log: emptied when it passes 50 MB, once CrowdSec has read
   # it (CrowdSec follows a truncated file).
   log-trim:
-    image: busybox:1.37.0
+    image: busybox:1.38.0
     restart: unless-stopped
     command:
       - sh

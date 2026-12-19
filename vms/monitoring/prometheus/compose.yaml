@@ -5,7 +5,7 @@
 # (vms/platform/traefik/routes/prometheus.yml). The old metrics are not kept.
 services:
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     restart: unless-stopped
     command:
       - --config.file=/etc/prometheus/prometheus.yml

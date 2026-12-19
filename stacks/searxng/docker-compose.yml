@@ -43,7 +43,7 @@ services:
 
   core:
     container_name: searxng-core
-    image: docker.io/searxng/searxng:2026.12.11-810901eb5
+    image: docker.io/searxng/searxng:2026.12.18-f1f69fe65
     restart: always
     network_mode: service:gluetun
     depends_on:

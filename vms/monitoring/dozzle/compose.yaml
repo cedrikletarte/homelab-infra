@@ -5,7 +5,7 @@
 # Docker socket here: this VM's containers come through its own agent.
 services:
   dozzle:
-    image: amir20/dozzle:v11.6.1
+    image: amir20/dozzle:v11.6.3
     restart: unless-stopped
     environment:
       DOZZLE_NO_ANALYTICS: "true"

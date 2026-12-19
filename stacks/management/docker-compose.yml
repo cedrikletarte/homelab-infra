@@ -54,7 +54,7 @@ services:
 
   # Portainer: Docker management UI
   portainer:
-    image: portainer/portainer-ce:2.45.5
+    image: portainer/portainer-ce:2.45.6
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -72,7 +72,7 @@ services:
   # n8n: Workflow automation tool
   n8n:
     container_name: n8n
-    image: docker.n8n.io/n8nio/n8n:3.6.2
+    image: docker.n8n.io/n8nio/n8n:3.7.4
     security_opt:
       - no-new-privileges:true
     cap_drop:

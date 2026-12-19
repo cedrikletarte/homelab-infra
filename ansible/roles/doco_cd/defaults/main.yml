@@ -2,7 +2,7 @@
 # Doco-CD in a Role VM (ADR 0005, docs/new-server/architecture.md section 7): started by
 # Ansible, never by itself, at a pinned version. It polls the repo and deploys the stacks of
 # vms/<vm>/ and vms/common/, with the VM's variables file.
-doco_cd_version: 0.140.0
+doco_cd_version: 0.142.0
 # On the data disk, like the container that mounts them: when the VM is recreated, Docker starts
 # the container again as soon as it is installed, before Ansible writes anything on the new
 # system disk.
