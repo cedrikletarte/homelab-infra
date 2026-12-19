@@ -68,6 +68,8 @@
 # --- Registration ----------------------------------------------------------------------------
 
 # Idempotent: the same secret gives the same runner. Its id is printed back.
+# --keep-labels: without it, the command empties the labels of a runner already registered, and no
+# job reaches it until it restarts and declares them again.
 - name: Each runner registered in Forgejo
   ansible.builtin.command:
     argv:
@@ -82,6 +84,7 @@
       - --name
       - "{{ inventory_hostname }}-{{ item.name }}"
       - --secret-stdin
+      - --keep-labels
     stdin: "{{ forgejo_runner_secrets[item.name] }}"
     # Exactly the 40 characters: a newline would make 41.
     stdin_add_newline: false
