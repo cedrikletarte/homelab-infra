@@ -130,8 +130,9 @@ vms:
     # Each *arr's own backup (configuration and a consistent copy of its database, a zip), run as
     # the app's user (abc), who may delete it afterwards; and qBittorrent's configuration and
     # torrents, read as abc too: root has no capability in these containers, so it cannot read a
-    # file of abc's that only its owner may read (qBittorrent's logs, a .bash_history). Not Seerr,
-    # nor the media.
+    # file of abc's that only its owner may read (qBittorrent's logs, a .bash_history). Not the
+    # media. Seerr: a consistent copy of its SQLite database (node's own module, the image has no
+    # sqlite3) and its settings, without the logs.
     backup_dumps:
       - { name: radarr.zip, command: docker exec -u abc downloads-radarr-1 sh /usr/local/bin/arr-backup 7878 v3 }
       - { name: sonarr.zip, command: docker exec -u abc downloads-sonarr-1 sh /usr/local/bin/arr-backup 8989 v3 }
@@ -139,6 +140,14 @@ vms:
       - { name: prowlarr.zip, command: docker exec -u abc downloads-prowlarr-1 sh /usr/local/bin/arr-backup 9696 v1 }
       - name: qbittorrent.tar
         command: docker exec -u abc downloads-qbittorrent-1 tar -C /config -cf - --exclude=./qBittorrent/logs --exclude=./qBittorrent/ipc-socket .
+      - name: seerr.tar
+        command: >-
+          docker exec -e NODE_NO_WARNINGS=1 seerr-seerr-1 sh -euc
+          'd=$(mktemp -d); trap "rm -rf $d" EXIT; mkdir "$d/db";
+          node -e "const s = require(\"node:sqlite\");
+          s.backup(new s.DatabaseSync(\"/app/config/db/db.sqlite3\", { readOnly: true }), process.argv[1])"
+          "$d/db/db.sqlite3";
+          cp /app/config/settings.json "$d"; tar -C "$d" -cf - .'
     gluetun: { downloads: ca_toronto }
   personal-data:
     vmid: 106
@@ -191,8 +200,22 @@ vms:
       - { comment: "Open WebUI, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 3000 }
       - { comment: "nvidia_gpu_exporter, scraped by Prometheus", source: "{{ vm_ips.monitoring }}", proto: tcp, dport: 9835 }
     vzdump: true
-    # Nothing Critical: Plex's metadata is rebuilt from the media, models are downloaded again.
-    backup_dumps: []
+    # Plex's databases (libraries, watch history) and preferences, read as plex, the only one who
+    # may; not its metadata, rebuilt from the media. Consistent copies, made by Plex's own build of
+    # SQLite, with the extensions its database needs; opened read-only, so that a missing database
+    # fails instead of being created empty. Not Open WebUI, nor Ollama's models.
+    backup_dumps:
+      - name: plex.tar
+        command: >-
+          docker exec -u plex plex-plex-1 sh -euc
+          'd=$(mktemp -d); trap "rm -rf $d" EXIT;
+          cd "/config/Library/Application Support/Plex Media Server";
+          s="Plug-in Support/Databases"; mkdir -p "$d/$s";
+          for f in com.plexapp.plugins.library.db com.plexapp.plugins.library.blobs.db; do
+          "/usr/lib/plexmediaserver/Plex SQLite" -readonly -bail "$s/$f" ".timeout 60000" ".backup \"$d/$s/$f\"";
+          done;
+          cp Preferences.xml "$d"; cp -R "Plug-in Support/Preferences" "$d/Plug-in Support";
+          tar -C "$d" -cf - .'
     gluetun: {}
   services:
     vmid: 108
@@ -211,8 +234,18 @@ vms:
       - { comment: "SearXNG, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 8080 }
       - { comment: "SearXNG, for Open WebUI's web search", source: "{{ vm_ips.gpu }}", proto: tcp, dport: 8080 }
     vzdump: true
-    # Nothing Critical (docs/new-server/architecture.md, section 6).
-    backup_dumps: []
+    # Homarr's board, users and integrations: a consistent copy of its SQLite database (node's own
+    # module, the image has no sqlite3) and the certificates it trusts, not its Redis cache. The
+    # key that encrypts the integrations' secrets is in the Secrets Repo.
+    backup_dumps:
+      - name: homarr.tar
+        command: >-
+          docker exec -e NODE_NO_WARNINGS=1 homarr-homarr-1 sh -euc
+          'd=$(mktemp -d); trap "rm -rf $d" EXIT; mkdir "$d/db";
+          node -e "const s = require(\"node:sqlite\");
+          s.backup(new s.DatabaseSync(\"/appdata/db/db.sqlite\", { readOnly: true }), process.argv[1])"
+          "$d/db/db.sqlite";
+          cp -R /appdata/trusted-certificates "$d"; tar -C "$d" -cf - .'
     gluetun: { searxng: ca_toronto }
 
 # Every guest's MAC address, Role VMs and Samba LXC, comes from its vmid: this prefix, then the

@@ -303,15 +303,15 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 | Monitoring | `dozzle` | Dozzle UI, actions disabled | Private, behind its own login | none |
 | Forge | `forgejo` | Forgejo LTS, SQLite, registry | Private (web, SSH git) | Critical |
 | Media | `downloads` | Gluetun, qBittorrent, Sonarr, Radarr, Lidarr, Prowlarr, Recyclarr, FlareSolverr | Private | media; configuration Critical |
-| Media | `seerr` | Seerr | Public (tunnel) | none |
+| Media | `seerr` | Seerr | Public (tunnel) | Critical |
 | Personal Data | `immich` | Immich server, Postgres, Valkey | Public (tunnel), private | Critical |
 | Personal Data | `nextcloud` | Nextcloud (official image) and its cron, Postgres, Valkey | Public (tunnel), private | Critical |
 | Personal Data | `vaultwarden` | Vaultwarden | Public (tunnel), private | Critical |
-| GPU | `plex` | Plex (Plex Pass) | Public (router port) | none (metadata rebuilt from media) |
+| GPU | `plex` | Plex (Plex Pass) | Public (router port) | Critical, without the metadata (rebuilt from media) |
 | GPU | `immich-ml` | Immich machine learning | none (reached by Immich) | none |
 | GPU | `llm` | Ollama, Open WebUI | Private | none |
 | GPU | `nvidia-gpu-exporter` | GPU metrics | none (reached by Prometheus) | none |
-| Services | `homarr` | Homarr | Private | none |
+| Services | `homarr` | Homarr | Private | Critical |
 | Services | `searxng` | SearXNG, its own Gluetun | Private | none |
 | Services | `portfolio` | Portfolio (Custom App) | Public (tunnel) | none |
 | Services | `flaresolverr` | FlareSolverr for Claude Code | Private (one machine) | none |
@@ -374,7 +374,7 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
   by the host's address). No Docker socket, so no container widget: the host, the VMs and the
   Samba LXC show through Homarr's Proxmox integration instead, with the read-only account
   `homarr@pve` (role `PVEAuditor`, made by `pve_base`) and an API token made by hand, which
-  only Homarr keeps (encrypted). The board is not Critical: the weekly vzdump holds it.
+  only Homarr keeps (encrypted).
 - **Dozzle:** the UI in the Monitoring VM reads the agent of every VM. Logs can hold secrets
   and the private names are open to the whole LAN: Dozzle has one read-only account, and
   Prometheus, which has no login, gets one from Traefik. Grafana has its own.
@@ -469,7 +469,12 @@ The Hypervisor Host drives every backup; no VM holds backup credentials.
 | Vaultwarden | Its data, from the Personal Data VM |
 | Forgejo | `forgejo dump` from the Forge VM: repositories, database, configuration, LFS and the registry's packages |
 | *arr, qBittorrent | Each *arr's own backup (configuration and database), qBittorrent's configuration and torrents, from the Media VM |
+| Seerr | A copy of its database, and its settings, from the Media VM |
+| Plex | A copy of its databases (libraries, watch history), and its preferences, from the GPU VM; not its metadata |
+| Homarr | A copy of its database, and the certificates it trusts, from the Services VM; its encryption key is in the Secrets Repo |
 | Proxmox | `/etc/pve` on the host |
+
+SQLite databases are copied by SQLite itself, never as the live file.
 
 Not backed up: `media`, `samba`, the OneDrive copy in Nextcloud, and every stack marked
 **none** in section 6. A disaster loses the file share; RAIDZ2 and the snapshots protect it

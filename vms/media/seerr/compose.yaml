@@ -1,6 +1,7 @@
 # Seerr, the media requests (docs/new-server/architecture.md, section 6): public through the
 # tunnel and Traefik in the Platform VM (vms/platform/traefik/routes/seerr.yml). Its settings,
-# users and requests are copied from the old install at the outage; not backed up (none).
+# users and requests are copied from the old install at the outage, and dumped every night
+# (backup_dumps, ansible/group_vars/all/vms.yml).
 #
 # It reaches Radarr and Sonarr, in the downloads stack, at their published ports on this VM
 # (host.docker.internal), and Plex at the GPU VM's address: both set in its settings.

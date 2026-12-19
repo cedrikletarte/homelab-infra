@@ -147,7 +147,10 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
   its own), over SSH with its own key, which `backups.yml` authorizes in those VMs only. The dumps
   land in `/var/lib/homelab-backup/dumps/<vm>/<name>`, then restic sends one snapshot to each
   repository: the dumps, `/etc/pve` and the `immich` and `nextcloud` folders. A failed dump
-  fails the night (healthchecks.io, metrics), but the rest is still saved. Prod has two
+  fails the night (healthchecks.io, metrics), but the rest is still saved. Restore a tar of
+  Seerr, Plex or Homarr with the container stopped: delete the live database with its
+  `-wal` and `-shm` files, extract the tar over the stack's data folder (for Plex, `Library/Application
+  Support/Plex Media Server`), keeping the owners. Prod has two
   repositories (`inventories/prod/group_vars/pve/backups.yml`): `local`, in
   `/var/lib/homelab-backup/restic-local` (`rpool`, not IronWolf #1), kept until the Backup
   Host, and `b2`. restic encrypts everything on the host before sending it: Backblaze never
