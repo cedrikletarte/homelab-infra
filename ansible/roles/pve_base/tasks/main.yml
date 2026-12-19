@@ -27,6 +27,20 @@
     mode: "0644"
   notify: Reload SSH
 
+# Root's authorized_keys is a link into /etc/pve, which refuses the chmod of the authorized_key
+# module (and the module would replace the link): the key is appended by tee.
+- name: Read root's authorized keys
+  ansible.builtin.slurp:
+    src: /root/.ssh/authorized_keys
+  register: pve_base_authorized_keys
+
+- name: The owner's SSH key
+  ansible.builtin.command:
+    argv: [tee, -a, /root/.ssh/authorized_keys]
+    stdin: "{{ owner_ssh_public_key }}"
+  when: owner_ssh_public_key.split()[1] not in (pve_base_authorized_keys.content | b64decode)
+  changed_when: true
+
 - name: The host has no swap
   ansible.builtin.assert:
     that: ansible_facts.swaptotal_mb == 0

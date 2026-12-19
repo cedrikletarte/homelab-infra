@@ -43,6 +43,12 @@
       PermitRootLogin no
   notify: Reload SSH
 
+# cloud-init only writes Ansible's key.
+- name: The owner's SSH key
+  ansible.posix.authorized_key:
+    user: "{{ vm_admin_user }}"
+    key: "{{ owner_ssh_public_key }}"
+
 # zram swap, half of the VM's maximum memory. Written before the package, whose first start
 # reads it; a change applies at the next boot, like the memory size it follows (the device
 # cannot be resized while it is swap, and resetting it removes it).

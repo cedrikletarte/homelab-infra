@@ -1,0 +1,6 @@
+---
+# The owner's own SSH key, for a person's logins, apart from Ansible's key so that either can be
+# replaced alone. Authorized on the host (root, pve_base) and in every Role VM (vm_admin_user,
+# ubuntu_base). Read from the personal computer, like Ansible's. A replaced key is added beside
+# the old one, which is removed by hand.
+owner_ssh_public_key: "{{ lookup('ansible.builtin.file', '~/.ssh/id_ed25519_server.pub') }}"

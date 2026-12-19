@@ -19,7 +19,8 @@ without the Secrets Repo: `ansible-lint` (`.ansible-lint`, with the findings kep
 - The Secrets Repo cloned next to this repo, as `../homelab-secrets`
   ([ADR 0006](../docs/adr/0006-secrets-in-a-private-repo.md)).
 - The vault password in `~/.config/homelab/vault-password` (`ansible.cfg` reads it) and
-  Ansible's SSH key in `~/.ssh/id_ed25519_ansible`.
+  Ansible's SSH key in `~/.ssh/id_ed25519_ansible`. The owner's own key, for a person's logins,
+  in `~/.ssh/id_ed25519_server` (`group_vars/all/ssh.yml`).
 - `qrencode` (`sudo apt install qrencode`), to show a VPN configuration as a QR code.
 
 ## Use
@@ -93,7 +94,7 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 
 | Role | Configures |
 |---|---|
-| `pve_base` | Package repositories (no-subscription), SSH by key only, no swap, KSM, `/etc/network/interfaces` (vmbr0 on the address of the inventory) |
+| `pve_base` | Package repositories (no-subscription), SSH by key only, the owner's key, no swap, KSM, `/etc/network/interfaces` (vmbr0 on the address of the inventory) |
 | `pve_zfs` | ARC cap at 10% of the memory, autotrim on `rpool` |
 | `pve_gpu` | When a Role VM takes the GPU (production): nothing of the host's on it, nouveau blacklisted and `initcall_blacklist=sysfb_init` on the kernel command line (systemd-boot or GRUB); without one, both removed. A needed reboot is reported, not done |
 | `pve_ironwolf` | IronWolf #1 (ext4) mounted on `/mnt/ironwolf1` until the `hdd` pool, by its UUID; never formatted (the lab formats its blank stand-in) |
@@ -102,7 +103,7 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 | `pve_monitoring` | node-exporter (port 9100) with Debian's textfile collectors (SMART, NVMe, ZFS pools, pending updates), a UPS collector, unit states; smartd's self-tests and warnings |
 | `pve_firewall` | Proxmox firewall: incoming refused by default, the `management` IP set (`lan_subnet` and the VPN), the host's rules, one `<vmid>.fw` per Role VM (with the ports of `vms/common/` for the Monitoring VM, and the outgoing limits of `lan_out`, plus Doco-CD's own flows, `vm_lan_out_doco_cd`) and for the Samba LXC |
 | `pve_vm` | The Role VMs of `vm_table`: Ubuntu's cloud image, creation (system disk imported from it, empty data disk, cloud-init), memory, CPUs, address, the GPU (PCI mapping) and the shared folders (directory mappings, read-only bind mounts) |
-| `ubuntu_base` | In each VM: guest agent, zram swap, data disk on `/var/lib/docker-data`, shared folders on `/srv/<name>`, SSH by key only, nightly updates in the VM's slot |
+| `ubuntu_base` | In each VM: guest agent, zram swap, data disk on `/var/lib/docker-data`, shared folders on `/srv/<name>`, SSH by key only, the owner's key, nightly updates in the VM's slot |
 | `nvidia` | In the GPU VM, before `docker`: Ubuntu's server driver (open modules, no DKMS, NVENC and NVDEC), nouveau kept off, NVIDIA's container toolkit in the nightly updates, `nvidia-persistenced` started before Docker |
 | `docker` | Docker from Docker's repository, its major version held; its and containerd's data on the data disk; in the GPU VM, NVIDIA's runtime as the default |
 | `doco_cd` | Doco-CD at a pinned version, its poll configuration (one of `doco_cd_sources`) and night window, the VM's variables file built from `vms/<vm>/.env.example` and `vm_env`, and registry credentials where a Custom App runs |
