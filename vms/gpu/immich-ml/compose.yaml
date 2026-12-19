@@ -8,7 +8,7 @@
 # image sets NVIDIA_VISIBLE_DEVICES. Without a GPU (the lab), it runs on the CPU.
 services:
   machine-learning:
-    image: ghcr.io/immich-app/immich-machine-learning:v3.4.2-cuda
+    image: ghcr.io/immich-app/immich-machine-learning:v3.4.3-cuda
     restart: unless-stopped
     environment:
       TZ: America/Toronto

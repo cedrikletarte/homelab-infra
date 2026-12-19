@@ -5,7 +5,7 @@
 # Platform VM (vms/platform/traefik/routes/immich.yml).
 services:
   server:
-    image: ghcr.io/immich-app/immich-server:v3.4.2
+    image: ghcr.io/immich-app/immich-server:v3.4.3
     restart: unless-stopped
     environment:
       TZ: America/Toronto
