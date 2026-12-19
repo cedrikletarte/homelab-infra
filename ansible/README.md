@@ -62,8 +62,7 @@ On the host, as root, the backups (`pve_backups`):
 
     systemctl start homelab-backup.service          # the nightly backup, now
     journalctl -u homelab-backup.service            # what the last one did
-    # -n names the repository: local (prod until the Backup Host), b2 (prod from step 3.7),
-    # lab (the lab).
+    # -n names the repository: local (prod until the Backup Host), b2 (prod), lab (the lab).
     resticprofile -c /etc/homelab-backup/profiles.yaml -n local snapshots
 
     # Restore a folder in place, or elsewhere with another --target; a dump is read with `dump`.
@@ -113,7 +112,7 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 | `gluetun_watchdog` | On a VM whose stacks have a Gluetun (`vm_table`'s `gluetun`), before `doco_cd`: PIA's WireGuard generator, each instance's configuration generated when missing, and the watchdog that repairs a dead one, every minute |
 | `pve_samba` | The Samba LXC of `samba_lxc` (`group_vars/all/samba.yml`): Proxmox's Ubuntu 26.04 template, an unprivileged container, its address, memory, and one mount point per share (a read-only one for `media`); the read-write folders owned by its owner's account |
 | `samba` | In the Samba LXC: SSH by key only, Samba (SMB 3 on port 445, no NetBIOS) with the shares `files` and `media` for the owner's account only, its password, nightly updates (`ubuntu_base`'s, at its own slot) |
-| `pve_backups` | restic (Debian) and resticprofile (pinned), one profile per repository (the role: B2; prod: a local repository on `rpool` until step 3.7 adds B2; the lab: a local repository); the nightly backup at 02:00 (the VMs' dumps over SSH, then one snapshot, retention, healthchecks.io) and the weekly check; the weekly vzdump to IronWolf #1; each job's result in the metrics |
+| `pve_backups` | restic (Debian) and resticprofile (pinned), one profile per repository (the role: B2; prod: B2 and a local repository on `rpool`; the lab: a local repository); the nightly backup at 02:00 (the VMs' dumps over SSH, then one snapshot, retention, healthchecks.io) and the weekly check; the weekly vzdump to IronWolf #1; each job's result in the metrics |
 
 ## Notes
 
@@ -148,12 +147,12 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
   its own), over SSH with its own key, which `backups.yml` authorizes in those VMs only. The dumps
   land in `/var/lib/homelab-backup/dumps/<vm>/<name>`, then restic sends one snapshot to each
   repository: the dumps, `/etc/pve` and the `immich` and `nextcloud` folders. A failed dump
-  fails the night (healthchecks.io, metrics), but the rest is still saved. Prod has no B2
-  account until step 3.7 of `migration.md`: `inventories/prod/group_vars/pve/backups.yml`
-  replaces the role's list with `local`, a repository in `/var/lib/homelab-backup/restic-local`
-  (`rpool`, not IronWolf #1), kept until the Backup Host; step 3.7 adds B2 beside it. Each
-  repository has its own healthchecks.io check. The repositories' values are in the Secrets
-  Repo: `restic_local_password`, `healthchecks_backup_local_url`; from step 3.7,
+  fails the night (healthchecks.io, metrics), but the rest is still saved. Prod has two
+  repositories (`inventories/prod/group_vars/pve/backups.yml`): `local`, in
+  `/var/lib/homelab-backup/restic-local` (`rpool`, not IronWolf #1), kept until the Backup
+  Host, and `b2`. restic encrypts everything on the host before sending it: Backblaze never
+  has the password. Each repository has its own healthchecks.io check. The repositories'
+  values are in the Secrets Repo: `restic_local_password`, `healthchecks_backup_local_url`;
   `restic_b2_password`, `restic_b2_repository` (`s3:<endpoint>/<bucket>/<path>`),
   `restic_b2_key_id`, `restic_b2_application_key`, `healthchecks_backup_b2_url`. The metrics
   are `homelab_backup_success`, `homelab_backup_last_run_timestamp_seconds` and

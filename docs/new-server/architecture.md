@@ -486,7 +486,8 @@ against everything else.
   - **Backup Host:** rest-server in append-only mode; pruning runs on the Backup Host with its
     own key.
   - **Backblaze B2, Toronto region,** through the S3 API, with a key that cannot hard-delete and
-    a lifecycle rule that keeps hidden files 30 days.
+    a lifecycle rule that keeps hidden files 30 days. restic encrypts everything on the host
+    before sending it, with a password Backblaze never has.
   - **Until the Backup Host exists:** a local repository on `rpool` stands in for it, on a disk
     other than IronWolf #1, pruned by the host after each backup. It is deleted once the
     Backup Host takes its place.

@@ -1,11 +1,17 @@
 ---
-# No B2 account until step 3.7 of docs/new-server/migration.md: until then the nightly backups go
-# to a local repository on rpool (the NVMe drives, a disk other than IronWolf #1), with its own
-# password and its own healthchecks.io check (Secrets Repo). Step 3.7 adds B2 beside it; the
-# local repository stays until the Backup Host replaces it (architecture.md, section 9).
+# Two repositories, each with its own password and its own healthchecks.io check (Secrets Repo):
+# the local one on rpool (the NVMe drives, a disk other than IronWolf #1), until the Backup Host
+# replaces it, and Backblaze B2 (docs/new-server/architecture.md, section 9).
 pve_backups_repositories:
   - name: local
     repository: "{{ pve_backups_dir }}/restic-local"
     password: "{{ restic_local_password }}"
     env: {}
     healthcheck_url: "{{ healthchecks_backup_local_url }}"
+  - name: b2
+    repository: "{{ restic_b2_repository }}"
+    password: "{{ restic_b2_password }}"
+    env:
+      AWS_ACCESS_KEY_ID: "{{ restic_b2_key_id }}"
+      AWS_SECRET_ACCESS_KEY: "{{ restic_b2_application_key }}"
+    healthcheck_url: "{{ healthchecks_backup_b2_url }}"
