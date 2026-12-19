@@ -131,10 +131,8 @@ bridge, no VLAN and no second network. The homelab's addresses are below the rou
 range, which starts at `<dhcp-range-start>`, so the router never leases them to another
 device: the router does not reserve an address for a device that never took a lease, which
 a guest with a fixed address never does. Ansible refuses to create a guest whose address
-already answers on the LAN. The Platform VM is the exception, on the old server's address
-inside the range: the router's reservation of that address for the Hypervisor Host's MAC,
-left from the old server, is what keeps it out of the pool. The range and that reservation
-are the router's configuration, redone by hand if the router is reset or replaced.
+already answers on the LAN. The range is the router's configuration, redone by hand if the
+router is reset or replaced.
 
 Each guest's MAC is fixed in Ansible from its vmid (`guest_mac_prefix`), so that a guest
 created again is the same device for the router, whose port forwards name a device.
@@ -142,7 +140,7 @@ created again is the same device for the router, whose port forwards name a devi
 | Machine | Address |
 |---|---|
 | Hypervisor Host (Proxmox UI, SSH, WireGuard) | `<host-ip>` |
-| Platform VM | `<platform-vm-ip>`, the old server's address, so what points to it keeps working |
+| Platform VM | `<platform-vm-ip>` |
 | Other Role VMs | `<monitoring-vm-ip>`, `<forge-vm-ip>`, `<runner-vm-ip>`, `<media-vm-ip>`, `<personal-data-vm-ip>`, `<gpu-vm-ip>`, `<services-vm-ip>` |
 | Samba LXC | `<samba-ip>` |
 | Backup Host | `<backup-host-ip>` |
