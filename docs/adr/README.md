@@ -34,4 +34,5 @@ A new decision that only adds to an older one (an exception, a new case) does no
 | [0006](0006-secrets-in-a-private-repo.md) | Secrets live in a private repo that Ansible delivers to the VMs | Accepted |
 | [0007](0007-network-and-access.md) | The VMs share the LAN behind the Proxmox firewall, and the VPN runs on the host | Accepted |
 | [0008](0008-repo-layout-and-stack-conventions.md) | The stacks are grouped by VM, and each one is self-contained | Accepted |
-| [0009](0009-proxmox-host-starting-on-32-gb.md) | The new server runs Proxmox VE with one VM per role, and enters service on 32 GB | Accepted |
+| [0009](0009-proxmox-host-starting-on-32-gb.md) | The new server runs Proxmox VE with one VM per role, and enters service on 32 GB | Superseded by 0010 |
+| [0010](0010-proxmox-host-with-fixed-vm-sizes-on-64-gb.md) | The new server runs Proxmox VE with one VM per role, each with a fixed memory size, on 64 GB | Accepted |

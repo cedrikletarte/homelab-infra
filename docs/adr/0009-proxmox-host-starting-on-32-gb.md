@@ -1,7 +1,7 @@
 # The new server runs Proxmox VE with one VM per role, and enters service on 32 GB
 
 - **Date:** 2026-12-05
-- **Status:** Accepted
+- **Status:** Superseded by 0010
 
 Supersedes 0001.
 
