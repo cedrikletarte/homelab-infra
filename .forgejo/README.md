@@ -55,7 +55,8 @@ copy in the Secrets Repo (ADR 0006).
 6. In the repo's *Settings > Actions > Secrets*:
    - `PRODUCTION_TOKEN`: `ci-bot`'s token.
    - `RENOVATE_TOKEN`: the bot account's token.
-   - `GITHUB_COM_TOKEN`: the GitHub token.
+   - `RENOVATE_GITHUB_COM_TOKEN`: the GitHub token (Forgejo refuses a secret name that starts
+     with `GITHUB_`; the workflow passes it to Renovate as `GITHUB_COM_TOKEN`).
    - `RENOVATE_HOST_RULES`: the bot's access to the registry,
      `[{"matchHost": "<forge host>", "username": "renovate-bot", "password": "<bot token>"}]`.
 7. In *Settings > Actions > Variables*:

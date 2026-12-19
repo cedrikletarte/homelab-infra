@@ -31,9 +31,10 @@ jobs:
       RENOVATE_PLATFORM: forgejo
       RENOVATE_ENDPOINT: ${{ github.server_url }}
       RENOVATE_REPOSITORIES: ${{ github.repository }}
-      # The bot account's token, and a GitHub token that only reads release notes.
+      # The bot account's token, and a GitHub token that only reads release notes. Forgejo refuses a
+      # secret name that starts with GITHUB_, hence the secret's own name.
       RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
-      GITHUB_COM_TOKEN: ${{ secrets.GITHUB_COM_TOKEN }}
+      GITHUB_COM_TOKEN: ${{ secrets.RENOVATE_GITHUB_COM_TOKEN }}
       # The forge's registry is a private name: the portfolio's image is written
       # ${PORTFOLIO_REGISTRY}/portfolio in the repo. A variable maps it to the registry, a secret
       # holds the hostRules that read it.
