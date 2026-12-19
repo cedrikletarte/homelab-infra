@@ -1,8 +1,9 @@
 # Renovate (renovate.json): opens and updates the dependency pull requests, and pushes the automerge
 # branch to main once ci.yml passed on it. Every hour at night: a run creates or updates the
 # automerge branch, ci.yml runs on it, and a later run inside the automerge window (renovate.json)
-# pushes it: 01:30 prepares, 02:30 to 05:30 push. A push at night is deployed from 06:00, when the
-# Doco-CD instances leave their night window.
+# pushes it: 01:30 prepares, 02:30 and 03:30 push. Nothing runs from 04:00, when the VMs' nightly
+# updates start and can reboot the Forge and Runner VMs. A push at night is deployed from 06:00, when
+# the Doco-CD instances leave their night window.
 #
 # Off until the repository variable RENOVATE_ENABLED is "true": Renovate stays off from the freeze to
 # the end of the stabilization (docs/new-server/migration.md, steps 1.7 and 3.5). Setup:
@@ -12,7 +13,7 @@ name: renovate
 
 on:
   schedule:
-    - cron: "30 1-5 * * *"
+    - cron: "30 1-3 * * *"
       timezone: America/Toronto
   workflow_dispatch:
 

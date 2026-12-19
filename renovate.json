@@ -78,7 +78,7 @@
       "groupName": "multimedia"
     },
     {
-      "description": "Minor, patch and digest updates of the services where a bad release is an inconvenience: one branch, pushed to main without a merge request once its pipeline passes, between 02:00 and 06:00, never on Sunday (the weekly backup stops and restarts the stacks from 03:00). A failed pipeline opens a merge request instead. A release waits 3 days when its registry gives a date; lscr.io, ghcr.io and most others give none, and requiring one would hold their updates forever",
+      "description": "Minor, patch and digest updates of the services where a bad release is an inconvenience: one branch, pushed to main without a merge request once its pipeline passes, between 02:00 and 04:00, every day: before the VMs' nightly updates, which can reboot the Forge and Runner VMs from 04:00 (ubuntu_base_update_start). A push at night is deployed from 06:00, after the night window of the Doco-CD instances. A failed pipeline opens a merge request instead. A release waits 3 days when its registry gives a date; lscr.io, ghcr.io and most others give none, and requiring one would hold their updates forever",
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "matchPackageNames": [
         "!postgres",
@@ -102,7 +102,7 @@
       "minimumReleaseAgeBehaviour": "timestamp-optional",
       "automerge": true,
       "automergeType": "branch",
-      "automergeSchedule": ["* 2-5 * * 1-6"]
+      "automergeSchedule": ["* 2-3 * * *"]
     },
     {
       "description": "The same updates of the services where a bad release loses data, access or the network: one weekly merge request, merged by hand (Immich and GitLab keep their own groups). Nextcloud upgrades its data when it starts; Forgejo holds the repo that deploys everything else",

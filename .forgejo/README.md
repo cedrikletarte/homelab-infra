@@ -23,7 +23,7 @@ the protection of `production` lets push: Forgejo refuses the automatic token on
 branch (its pre-receive hook looks for a real user). No workflow runs on a push to `production`. Every Doco-CD instance deploys `production` (ADR 0005).
 
 `workflows/renovate.yml` runs Renovate on a schedule in the workflow file: every hour from 01:30
-to 05:30, America/Toronto. It does nothing until the repository variable `RENOVATE_ENABLED` is
+to 03:30, America/Toronto, before the VMs' nightly updates. It does nothing until the repository variable `RENOVATE_ENABLED` is
 `true`.
 
 The jobs run on the runner whose jobs get no Docker socket (label `ci`), each in a pinned image
