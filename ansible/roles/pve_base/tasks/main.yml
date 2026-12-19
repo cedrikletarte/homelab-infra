@@ -77,6 +77,7 @@
   loop_control:
     label: "{{ item.userid }}"
   when: item.userid not in (pve_base_access.results[0].stdout | from_json | map(attribute='userid'))
+  changed_when: true
 
 - name: Read-only accounts can read everything
   ansible.builtin.command: >-
@@ -91,3 +92,4 @@
     | selectattr('ugid', 'equalto', item.userid)
     | selectattr('roleid', 'equalto', 'PVEAuditor')
     | list | length == 0
+  changed_when: true
