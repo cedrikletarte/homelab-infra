@@ -4,7 +4,7 @@
 # (/mnt/ncdata); the database on the VM's data disk. Major versions are merged by hand, one at a
 # time. Reached by Traefik in the Platform VM (vms/platform/traefik/routes/nextcloud.yml).
 x-nextcloud: &nextcloud
-  image: nextcloud:34.0.4-apache
+  image: nextcloud:35.0.4-apache
   restart: unless-stopped
   environment: &nextcloud-environment
     TZ: America/Toronto
