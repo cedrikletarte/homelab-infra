@@ -10,6 +10,9 @@
    disable netbios = yes
    # Encrypted whenever the client can.
    server smb encrypt = desired
+   # The folders also change outside Samba (the *arr write to media from their VM, the owner on the
+   # host): a client allowed to cache a folder's listing would go on showing the old one.
+   smb3 directory leases = no
    # The owner's account only: no guest, no anonymous listing.
    map to guest = never
    restrict anonymous = 2
