@@ -26,7 +26,7 @@ jobs:
     if: vars.RENOVATE_ENABLED == 'true'
     runs-on: ci
     container:
-      image: ghcr.io/renovatebot/renovate:45.44.0
+      image: ghcr.io/renovatebot/renovate:45.44.5
     env:
       RENOVATE_PLATFORM: forgejo
       RENOVATE_ENDPOINT: ${{ github.server_url }}

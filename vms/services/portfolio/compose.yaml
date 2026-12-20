@@ -4,7 +4,7 @@
 # (vms/platform/traefik/routes/portfolio.yml). Its contact form sends mail with a Gmail account.
 services:
   portfolio:
-    image: ${PORTFOLIO_REGISTRY}/portfolio:0.1.0
+    image: ${PORTFOLIO_REGISTRY}/portfolio:0.2.2
     # A version is never pushed twice: pulled only when the VM does not have it yet. (In the
     # lab, which has no registry before the Forge's, the image is loaded by hand.)
     pull_policy: missing
