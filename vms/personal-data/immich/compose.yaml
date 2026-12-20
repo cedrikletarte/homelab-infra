@@ -63,7 +63,7 @@ services:
       start_period: 5m
 
   redis:
-    image: valkey/valkey:9.0.8-alpine
+    image: valkey/valkey:9.2.2-alpine
     restart: unless-stopped
     cap_drop:
       - ALL
