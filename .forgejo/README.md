@@ -5,8 +5,8 @@ The Forgejo Actions workflows of this repo, run since the repo moved to the forg
 
 ## Workflows
 
-`workflows/ci.yml` runs on every push to `main`, every push to a `renovate/` branch (the
-automerge branch and the branches of Renovate's pull requests) and every other pull request:
+`workflows/ci.yml` runs on every push to a branch, `production` aside. A pull request shows the
+result of its branch:
 
 | Job | Checks |
 |---|---|

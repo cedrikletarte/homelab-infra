@@ -1,7 +1,8 @@
-# Checks every push to main, every push to a renovate/ branch (the automerge branch and the
-# branches of Renovate's pull requests) and every other pull request, then moves production to
-# the commit of main that passed. Only this workflow moves production; the Doco-CD instances
-# deploy it (docs/new-server/architecture.md, section 7). Setup: .forgejo/README.md.
+# Checks every push to a branch, then moves production to the commit of main that passed. A pull
+# request shows the result of its branch's push: a pull_request trigger would run the checks twice,
+# and Forgejo reports a run whose jobs are all skipped as a failure (Discord). Only this workflow
+# moves production; the Doco-CD instances deploy it (docs/new-server/architecture.md, section 7).
+# Setup: .forgejo/README.md.
 #
 # The tool images have no Node.js, which actions such as actions/checkout need: each job fetches
 # the commit itself with git and the automatic token.
@@ -10,8 +11,7 @@ name: ci
 
 on:
   push:
-    branches: [main, "renovate/**"]
-  pull_request:
+    branches-ignore: [production]
   workflow_dispatch:
 
 # A newer run on the same branch replaces the older one: production then moves to the newer commit,
@@ -38,8 +38,6 @@ jobs:
   # value gets a placeholder, a documentation address (RFC 5737) for a *_IP key. A variable missing
   # from the template fails the job: Ansible would refuse the file anyway (vms/README.md).
   compose-config:
-    # A pull request from a renovate/ branch is already checked by the push of that branch.
-    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'renovate/')
     runs-on: ci
     container:
       image: docker:29.10.2-cli
@@ -71,7 +69,6 @@ jobs:
           exit $status
 
   shellcheck:
-    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'renovate/')
     runs-on: ci
     container:
       image: koalaman/shellcheck-alpine:v0.12.0
@@ -85,7 +82,6 @@ jobs:
 
   # The whole history, not just the new commits: a secret stays exposed as long as it is in history.
   gitleaks:
-    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'renovate/')
     runs-on: ci
     container:
       image: zricethezav/gitleaks:v8.30.1
@@ -101,7 +97,6 @@ jobs:
   # of the lab inventory, and a vault password that decrypts nothing (no playbook reads a secret
   # before it runs). CI never runs Ansible (architecture.md, section 7).
   ansible:
-    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'renovate/')
     runs-on: ci
     container:
       image: python:3.15.3-slim
@@ -128,7 +123,6 @@ jobs:
           done
 
   renovate-config:
-    if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'renovate/')
     runs-on: ci
     container:
       image: ghcr.io/renovatebot/renovate:45.44.0
