@@ -131,7 +131,7 @@ jobs:
     if: github.event_name != 'pull_request' || !startsWith(github.head_ref, 'renovate/')
     runs-on: ci
     container:
-      image: ghcr.io/renovatebot/renovate:45.43.4
+      image: ghcr.io/renovatebot/renovate:45.44.0
     # The image runs as an unprivileged user, who may not write the workspace: one step, in a
     # folder of its own.
     steps:
