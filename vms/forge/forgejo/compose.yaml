@@ -14,7 +14,7 @@
 # (internal token, JWT secrets) and everything the dump takes.
 services:
   forgejo:
-    image: codeberg.org/forgejo/forgejo:15.0.13-rootless
+    image: codeberg.org/forgejo/forgejo:15.0.14-rootless
     restart: unless-stopped
     environment:
       TZ: America/Toronto

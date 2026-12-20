@@ -3,7 +3,7 @@
 # Traefik's public entrypoint, published on the VM's loopback. Not deployed in the lab.
 services:
   cloudflared:
-    image: cloudflare/cloudflared:2026.11.2
+    image: cloudflare/cloudflared:2026.12.2
     restart: unless-stopped
     command: tunnel --no-autoupdate run
     environment:
