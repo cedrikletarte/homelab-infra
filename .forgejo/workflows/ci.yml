@@ -125,7 +125,7 @@ jobs:
   renovate-config:
     runs-on: ci
     container:
-      image: ghcr.io/renovatebot/renovate:45.44.5
+      image: ghcr.io/renovatebot/renovate:45.48.0
     # The image runs as an unprivileged user, who may not write the workspace: one step, in a
     # folder of its own.
     steps:
