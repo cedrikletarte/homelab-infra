@@ -1,0 +1,9 @@
+---
+# Delivers Homarr's API key to the Services VM (role homarr_api_key), part of site.yml. Alone, after
+# the key changed:
+#   ansible-playbook homarr-api-key.yml -i inventories/prod -i ../../homelab-secrets/inventories/prod
+- name: Homarr's API key
+  hosts: services
+  gather_facts: false
+  roles:
+    - homarr_api_key

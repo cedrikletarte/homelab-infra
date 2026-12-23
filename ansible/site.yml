@@ -7,6 +7,9 @@
 - name: Role VMs
   ansible.builtin.import_playbook: vms.yml
 
+- name: Homarr's API key
+  ansible.builtin.import_playbook: homarr-api-key.yml
+
 - name: Samba LXC
   ansible.builtin.import_playbook: samba.yml
 

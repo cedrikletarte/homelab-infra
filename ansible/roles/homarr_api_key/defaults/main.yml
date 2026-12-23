@@ -1,0 +1,5 @@
+---
+# An admin's writable API key (Homarr: Manage, Tools, API), in the Secrets Repo
+# (group_vars/all/homarr.yml). Empty, as in the lab: nothing is delivered.
+homarr_api_key_value: "{{ homarr_api_key | default('') }}"
+homarr_api_key_dir: "/home/{{ vm_admin_user }}/.config/dusk"

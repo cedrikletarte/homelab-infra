@@ -96,3 +96,8 @@
 # configures it.
 - name: Configure it as site.yml does
   ansible.builtin.import_playbook: vms.yml
+
+# Homarr's API key is on the system disk.
+- name: Homarr's API key, on the Services VM
+  ansible.builtin.import_playbook: homarr-api-key.yml
+  when: vm == 'services'

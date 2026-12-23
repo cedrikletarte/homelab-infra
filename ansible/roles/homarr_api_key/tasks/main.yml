@@ -1,0 +1,22 @@
+---
+# Homarr's API key, for the owner's command that sets its appearance (`dusk server`). The command
+# connects over SSH and calls Homarr from the VM, so the key never leaves it.
+- name: The key is delivered
+  when: homarr_api_key_value | length > 0
+  block:
+    - name: Folder of the key
+      ansible.builtin.file:
+        path: "{{ homarr_api_key_dir }}"
+        state: directory
+        owner: "{{ vm_admin_user }}"
+        group: "{{ vm_admin_user }}"
+        mode: "0700"
+
+    - name: Homarr's API key
+      ansible.builtin.copy:
+        dest: "{{ homarr_api_key_dir }}/homarr-api-key"
+        content: "{{ homarr_api_key_value }}\n"
+        owner: "{{ vm_admin_user }}"
+        group: "{{ vm_admin_user }}"
+        mode: "0600"
+      no_log: true
