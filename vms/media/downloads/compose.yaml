@@ -150,7 +150,7 @@ services:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8989/ping"]
 
   lidarr:
-    image: lscr.io/linuxserver/lidarr:3.1.6.5079-ls53
+    image: lscr.io/linuxserver/lidarr:3.1.6.5079-ls54
     restart: unless-stopped
     environment:
       TZ: America/Toronto
@@ -176,7 +176,7 @@ services:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8686/ping"]
 
   prowlarr:
-    image: lscr.io/linuxserver/prowlarr:3.1.0.5799-ls173
+    image: lscr.io/linuxserver/prowlarr:3.2.1.5871-ls174
     restart: unless-stopped
     environment:
       TZ: America/Toronto

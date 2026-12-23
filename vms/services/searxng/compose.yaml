@@ -34,7 +34,7 @@ services:
     # by itself when it is short; the watchdog steps in after 10 minutes.
 
   searxng:
-    image: docker.io/searxng/searxng:2026.12.18-f1f69fe65
+    image: docker.io/searxng/searxng:2026.12.19-d32e8c0b9
     restart: unless-stopped
     # All its traffic goes through the VPN. Started with Gluetun, not once it is healthy: a
     # deployment during a VPN outage must not fail, and Gluetun's firewall lets nothing out
