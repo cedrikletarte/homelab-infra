@@ -94,7 +94,7 @@ services:
       retries: 3
 
   radarr:
-    image: lscr.io/linuxserver/radarr:7.0.3.10918-ls331
+    image: lscr.io/linuxserver/radarr:7.1.2.11103-ls332
     restart: unless-stopped
     environment:
       TZ: America/Toronto
