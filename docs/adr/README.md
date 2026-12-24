@@ -36,4 +36,5 @@ A new decision that only adds to an older one (an exception, a new case) does no
 | [0008](0008-repo-layout-and-stack-conventions.md) | The stacks are grouped by VM, and each one is self-contained | Accepted |
 | [0009](0009-proxmox-host-starting-on-32-gb.md) | The new server runs Proxmox VE with one VM per role, and enters service on 32 GB | Superseded by 0010 |
 | [0010](0010-proxmox-host-with-fixed-vm-sizes-on-64-gb.md) | The new server runs Proxmox VE with one VM per role, each with a fixed memory size, on 64 GB | Accepted |
+| [0011](0011-jarvis-server-as-a-custom-app.md) | Jarvis Server is a Custom App in the Services VM, and reaches Ollama through a proxy | Accepted |
 | [0012](0012-the-gpu-vm-takes-8-gib-more-for-the-llm.md) | The GPU VM takes 8 GiB of the host's spare memory to run a larger LLM | Accepted |

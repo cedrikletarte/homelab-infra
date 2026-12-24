@@ -1,0 +1,58 @@
+# Jarvis Server is a Custom App in the Services VM, and reaches Ollama through a proxy
+
+- **Date:** 2026-12-24
+- **Status:** Accepted
+
+## Context
+
+Jarvis gets automations that use the local LLM: sorting the owner's email first, then filing
+invoices and writing a digest of what happened while the owner was away. Emails are hostile
+input, and Gmail offers no permission that allows labelling a message without also allowing to
+send one. "Never sends, never deletes" therefore rests on our own side.
+
+Only Ollama needs the GPU. Its API has no password, so it is not published (the `llm` stack, in
+the GPU VM), and the Proxmox firewall filters by VM, not by container.
+
+## Decision
+
+- **Engine:** a Custom App in Python, Jarvis Server, with one module per automation. Its code has
+  its own repo on the Forge, apart from Jarvis Voice, which runs on the owner's personal computer.
+- **Place:** the Services VM, as the stack `vms/services/jarvis/`. This adds a case to the
+  topology of ADR 0010, it does not change it.
+- **Mailbox secret:** held by a separate container of the stack, from the same image. It offers
+  the rest of Jarvis Server only these actions: read, create a label, add or remove a label of
+  Jarvis, archive. The containers that handle the content of messages never get the secret, and
+  the model gets neither the secret nor any tool.
+- **Ollama:** still not published. A proxy in the `llm` stack asks for a token and lets only
+  `/api/chat` through; the firewall opens its port to the Services VM only.
+- **Data kept:** a SQLite database with message and conversation identifiers, senders, labels,
+  dates and rules. No body and no subject, neither there nor in the logs, which Dozzle shows.
+
+## Consequences
+
+- The owner is the only maintainer of the engine.
+- Root on the Services VM can still read the mailbox secret, then read and send email. The
+  separate container protects against a flaw in the rest of Jarvis Server, not against that.
+- The email text crosses the network between the two VMs without encryption, on the host's
+  bridge.
+- Finding out why a message was sorted wrongly means opening it in the mailbox.
+- Chat and automations share one Ollama, which keeps one model in memory: using two different
+  models makes them unload each other.
+
+## Alternatives rejected
+
+- **n8n:** covers every planned automation with ready-made nodes, but its workflows live in its
+  database, it publishes security advisories often, it keeps the content of past runs by default,
+  and nothing would limit what it does with the mailbox secret.
+- **MailRules, inbox-zero:** the first uses IMAP and moves messages instead of labelling them;
+  the second needs a public webhook, Postgres and Redis.
+- **The GPU VM:** nothing to open between VMs, but Plex is exposed to the Internet there, next to
+  the mailbox secret.
+- **The Personal Data VM:** puts a program that reads hostile content next to the data that
+  cannot be downloaded again.
+- **A Role VM of its own:** the best isolation, for a fixed share of memory and one more guest to
+  maintain.
+- **Publishing Ollama's port to the Services VM:** every container of that VM could then delete
+  or replace a model.
+- **Open WebUI's authenticated relay to Ollama:** makes the automations depend on the chat
+  interface, with a key made by hand and kept in its database.

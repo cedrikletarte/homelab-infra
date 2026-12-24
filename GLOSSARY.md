@@ -94,6 +94,20 @@ _Avoid_: Deploy branch, release branch
 The private repo that holds every secret and private value of the homelab, encrypted. Unlike this repo, it is never pushed to GitHub.
 _Avoid_: Vault (confused with Vaultwarden), private repo
 
+### Assistant
+
+**Jarvis**:
+The owner's personal assistant as a whole: the chat, the automations and the voice, all running on the owner's own machines.
+_Avoid_: Bot, AI (alone)
+
+**Jarvis Server**:
+The Custom App that runs Jarvis's automations, such as sorting email.
+_Avoid_: Jarvis (alone, when the distinction from Jarvis Voice matters), engine
+
+**Jarvis Voice**:
+The part of Jarvis that listens and speaks on the owner's personal computer. It is not part of the homelab.
+_Avoid_: Chatterbox (the term names the role, not the tool)
+
 ### Tracking
 
 **Issue Tracker**:
