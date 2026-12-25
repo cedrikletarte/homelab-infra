@@ -115,7 +115,7 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 | `common_stacks` | On a VM without Doco-CD (the Runner): the stacks of `vms/common/`, copied from the working clone and started |
 | `gluetun_watchdog` | On a VM whose stacks have a Gluetun (`vm_table`'s `gluetun`), before `doco_cd`: PIA's WireGuard generator, each instance's configuration generated when missing, and the watchdog that repairs a dead one, every minute |
 | `homarr_api_key` | On the Services VM: Homarr's API key (`homarr_api_key` in the Secrets Repo), readable by `vm_admin_user` only, for the owner's command that sets Homarr's appearance. Nothing when the value is missing, as in the lab |
-| `pve_samba` | The Samba LXC of `samba_lxc` (`group_vars/all/samba.yml`): Proxmox's Ubuntu 26.04 template, an unprivileged container, its address, memory, and one mount point per share (a read-only one for `media`); the read-write folders owned by its owner's account |
+| `pve_samba` | The Samba LXC of `samba_lxc` (`group_vars/all/samba.yml`): Proxmox's Ubuntu 26.04 template, an unprivileged container, its address, memory, and one mount point per share (`media`'s maps the owner's account to the \*arr's uid and gid, `disk_owner`); the `samba` folder owned by its owner's account |
 | `samba` | In the Samba LXC: SSH by key only, Samba (SMB 3 on port 445, no NetBIOS) with the shares `files` and `media` for the owner's account only, its password, nightly updates (`ubuntu_base`'s, at its own slot) |
 | `pve_backups` | restic (Debian) and resticprofile (pinned), one profile per repository (the role: B2; prod: B2 and a local repository on `rpool`; the lab: a local repository); the nightly backup at 02:00 (the VMs' dumps over SSH, then one snapshot, retention, healthchecks.io) and the weekly check; the weekly vzdump to IronWolf #1; each job's result in the metrics |
 
@@ -145,7 +145,9 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
   `media`), and its Samba password comes from the Secrets Repo (`samba_user`, `samba_password`,
   and `samba_ip`). It is rebuilt with `pct stop 109 && pct destroy 109` on the host, then `samba.yml`; it is not
   in the vzdump. Ansible reaches it over SSH as root, by its key. Unprivileged, its uid N is
-  100000 + N on the host: the files of `samba` belong to 101000 there. The share is mapped by
+  100000 + N on the host: the files of `samba` belong to 101000 there. Those of `media`
+  keep the \*arr's 1006:1004: its mount point maps the owner's account to them (Proxmox's `idmap`),
+  so what the owner writes there is theirs to manage too. The shares are mapped by
   address (`\\<samba-ip>\files`, `\\<samba-ip>\media`): no NetBIOS, no network discovery.
 - **Backups:** every night the host asks each VM for the dumps of `vm_table`'s `backup_dumps`
   (a command run as root in the VM that writes the dump on its output; each stack ticket adds

@@ -1,13 +1,15 @@
 ---
 # The Samba LXC (docs/new-server/architecture.md, section 5): a container on the host, no Docker,
-# sharing the `samba` folder read-write and `media` read-only to the owner only. Created by
+# sharing the `samba` and `media` folders read-write to the owner only. Created by
 # pve_samba, configured by samba (samba.yml). Its address is samba_ip, its account samba_user and
 # samba_password: Secrets Repo.
 #
 #   vmid         Proxmox id, after the Role VMs; also its start order and update slot
 #   memory, swap MiB
 #   rootfs       GiB on rpool, disposable: the container holds no data (see ansible/README.md)
-#   shares       Samba share name: host folder (by name in vm_dataset_paths), read-only or not
+#   shares       Samba share name: host folder (by name in vm_dataset_paths), read-only or not;
+#                disk_owner, for a read-write folder that others write too: the uid and gid its files
+#                have on the host. The share writes as them, and the folder's owner is left alone
 #   firewall_rules  incoming flows beyond SSH and ping from the management set
 samba_lxc:
   vmid: 109
@@ -17,7 +19,8 @@ samba_lxc:
   rootfs: 4
   shares:
     - { name: files, dataset: samba, readonly: false }
-    - { name: media, dataset: media, readonly: true }
+    # The *arr's PUID and PGID (vms/media/downloads): both sides can change each other's files.
+    - { name: media, dataset: media, readonly: false, disk_owner: { uid: 1006, gid: 1004 } }
   firewall_rules:
     - comment: SMB, from the LAN and the VPN
       source: +dc/management
@@ -25,7 +28,8 @@ samba_lxc:
       dport: 445
 
 # The owner's account inside the container: every file of the share belongs to it (Samba's force
-# user). Unprivileged, so it is samba_lxc_uid + 100000 on the host's side of the folder.
+# user). Unprivileged, so it is samba_lxc_uid + 100000 on the host's side of the folder, or the
+# share's disk_owner.
 samba_lxc_uid: 1000
 
 # Where each share's host folder is mounted in the container: /srv/<share name>.

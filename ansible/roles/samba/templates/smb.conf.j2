@@ -40,7 +40,15 @@
    # Every file belongs to the owner's account, whoever's client wrote it.
    force user = {{ samba_user }}
    force group = {{ samba_user }}
+{% if share.disk_owner is defined %}
+   # Others read this folder too (Plex, under its own uid).
+   create mask = 0664
+   force create mode = 0664
+   directory mask = 0775
+   force directory mode = 0775
+{% else %}
    create mask = 0660
    directory mask = 0770
+{% endif %}
 {% endif %}
 {% endfor %}

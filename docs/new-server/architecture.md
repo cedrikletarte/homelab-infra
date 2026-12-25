@@ -108,7 +108,7 @@ before any data is written.
 
 | Dataset | Holds | `recordsize` | Snapshots (sanoid) | Mounted in |
 |---|---|---|---|---|
-| `media` | Libraries and finished downloads | 1M | No | Media VM (read-write), GPU VM (read-only), Samba LXC (read-only) |
+| `media` | Libraries and finished downloads | 1M | No | Media VM (read-write), GPU VM (read-only), Samba LXC (read-write) |
 | `media/incomplete` | Torrents in progress | 16K | No | Media VM (read-write) |
 | `immich` | Photo originals | 1M | Daily, kept 30 days | Personal Data VM |
 | `nextcloud` | Nextcloud user files | default | Daily, kept 30 days | Personal Data VM |
@@ -257,8 +257,8 @@ Guest OS and tooling: [ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md).
 - **Samba LXC:** not a VM: an unprivileged container on the host with no Docker, Ubuntu 26.04
   from Proxmox's template, 512 MiB and 1 vCPU
   ([ADR 0010](../adr/0010-proxmox-host-with-fixed-vm-sizes-on-64-gb.md) allows LXC for this case). It
-  shares `samba` as `files` (read-write) and `media` as `media` (read-only, since the *arr own
-  the library), to the owner's account only, over SMB 3 on port 445. The shares are mapped by
+  shares `samba` as `files` and `media` as `media`, both read-write (in `media` it writes as the
+  *arr's uid and gid, since they own the library), to the owner's account only, over SMB 3 on port 445. The shares are mapped by
   address: no NetBIOS and no network discovery. It holds no data and is rebuilt by Ansible,
   so it is not in the vzdump. It updates itself at night, in the slot after the VMs'.
 - **Experiment VM:** at most one at a time, of 8 GiB at most, stopped when not in use,

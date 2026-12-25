@@ -11,14 +11,14 @@
 
 # --- Host folders ----------------------------------------------------------------------------
 
-# Owned as the task below wants it; a read-only one as pve_vm creates it (media is shared with VMs).
+# Owned as the task below wants it, or by the share's disk_owner (media is shared with VMs).
 - name: Create the host folders (lab)
   ansible.builtin.file:
     path: "{{ vm_dataset_paths[item.dataset] }}"
     state: directory
-    owner: "{{ 0 if item.readonly else 100000 + samba_lxc_uid }}"
-    group: "{{ 0 if item.readonly else 100000 + samba_lxc_uid }}"
-    mode: "{{ '0755' if item.readonly else '0770' }}"
+    owner: "{{ item.disk_owner.uid | default(0 if item.readonly else 100000 + samba_lxc_uid) }}"
+    group: "{{ item.disk_owner.gid | default(0 if item.readonly else 100000 + samba_lxc_uid) }}"
+    mode: "{{ '0775' if item.disk_owner is defined else '0755' if item.readonly else '0770' }}"
   loop: "{{ samba_lxc.shares }}"
   loop_control:
     label: "{{ item.name }}"
@@ -43,7 +43,8 @@
 
 # The container is unprivileged: its uid N is 100000 + N on the host. The top of a read-write
 # share belongs to the owner's account inside it, so Samba can write there; what lies below is
-# Samba's (force user). A read-only share only needs to be readable by others.
+# Samba's (force user). A read-only share only needs to be readable by others. A share with a
+# disk_owner keeps its owner: its mount point maps the account to it (idmap, below).
 - name: Read-write folders belong to the owner's account in the container
   ansible.builtin.file:
     path: "{{ vm_dataset_paths[item.dataset] }}"
@@ -51,7 +52,7 @@
     owner: "{{ 100000 + samba_lxc_uid }}"
     group: "{{ 100000 + samba_lxc_uid }}"
     mode: "0770"
-  loop: "{{ samba_lxc.shares | rejectattr('readonly') }}"
+  loop: "{{ samba_lxc.shares | rejectattr('readonly') | rejectattr('disk_owner', 'defined') }}"
   loop_control:
     label: "{{ item.name }}"
 
@@ -158,7 +159,11 @@
       nameserver: "{{ vm_dns }}"
       net0: "name=eth0,bridge={{ pve_samba_bridge }},firewall=1,gw={{ vm_gateway }},hwaddr={{ pve_samba_mac }},ip={{ samba_ip }}/{{ vm_prefix }},type=veth"
       {% for share in samba_lxc.shares %}
-      mp{{ loop.index0 }}: "{{ vm_dataset_paths[share.dataset] }},mp={{ samba_lxc_shares_dir }}/{{ share.name }}{{ ',ro=1' if share.readonly else '' }}"
+      {% set owner = share.disk_owner | default({}) %}
+      {% set idmap = ',idmap=u:%s:%s:1;g:%s:%s:1'
+            | format(samba_lxc_uid, owner.uid, samba_lxc_uid, owner.gid) if owner else '' %}
+      {% set ro = ',ro=1' if share.readonly else '' %}
+      mp{{ loop.index0 }}: "{{ vm_dataset_paths[share.dataset] }},mp={{ samba_lxc_shares_dir }}/{{ share.name }}{{ ro }}{{ idmap }}"
       {% endfor %}
     pve_samba_changed: "{{ pve_samba_changed_yaml | from_yaml or {} }}"
     pve_samba_changed_yaml: |
