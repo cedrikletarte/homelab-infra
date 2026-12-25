@@ -162,8 +162,9 @@
       {% set owner = share.disk_owner | default({}) %}
       {% set idmap = ',idmap=u:%s:%s:1;g:%s:%s:1'
             | format(samba_lxc_uid, owner.uid, samba_lxc_uid, owner.gid) if owner else '' %}
+      {% set other_gids = owner.other_gids | default([]) | map('regex_replace', '^(.*)$', ';g:\\1:\\1:1') | join %}
       {% set ro = ',ro=1' if share.readonly else '' %}
-      mp{{ loop.index0 }}: "{{ vm_dataset_paths[share.dataset] }},mp={{ samba_lxc_shares_dir }}/{{ share.name }}{{ ro }}{{ idmap }}"
+      mp{{ loop.index0 }}: "{{ vm_dataset_paths[share.dataset] }},mp={{ samba_lxc_shares_dir }}/{{ share.name }}{{ ro }}{{ idmap }}{{ other_gids }}"
       {% endfor %}
     pve_samba_changed: "{{ pve_samba_changed_yaml | from_yaml or {} }}"
     pve_samba_changed_yaml: |

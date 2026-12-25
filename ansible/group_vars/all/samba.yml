@@ -9,7 +9,9 @@
 #   rootfs       GiB on rpool, disposable: the container holds no data (see ansible/README.md)
 #   shares       Samba share name: host folder (by name in vm_dataset_paths), read-only or not;
 #                disk_owner, for a read-write folder that others write too: the uid and gid its files
-#                have on the host. The share writes as them, and the folder's owner is left alone
+#                have on the host. The share writes as them, and the folder's owner is left alone.
+#                other_gids: the other groups found in it; the kernel refuses any write to a folder
+#                whose group the container does not know
 #   firewall_rules  incoming flows beyond SSH and ping from the management set
 samba_lxc:
   vmid: 109
@@ -20,7 +22,11 @@ samba_lxc:
   shares:
     - { name: files, dataset: samba, readonly: false }
     # The *arr's PUID and PGID (vms/media/downloads): both sides can change each other's files.
-    - { name: media, dataset: media, readonly: false, disk_owner: { uid: 1006, gid: 1004 } }
+    # 1008 is the group of the library's folders.
+    - name: media
+      dataset: media
+      readonly: false
+      disk_owner: { uid: 1006, gid: 1004, other_gids: [1008] }
   firewall_rules:
     - comment: SMB, from the LAN and the VPN
       source: +dc/management
