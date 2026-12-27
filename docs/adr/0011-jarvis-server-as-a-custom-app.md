@@ -30,6 +30,10 @@ the GPU VM), and the Proxmox firewall filters by VM, not by container.
   it to the Services VM (ADR 0006).
 - **Data kept:** a SQLite database with message and conversation identifiers, senders, labels and
   dates. No body and no subject, neither there nor in the logs, which Dozzle shows.
+- **One exception, the Absence Summary:** a single file holds the few sentences written from the
+  important messages. Each new version replaces it, it is deleted once read or after 7 days, and
+  it stays out of the logs and the backups. The owner's computer gets it through Private Access,
+  with a token that only allows reading it and marking it as read.
 
 ## Consequences
 

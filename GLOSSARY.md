@@ -108,6 +108,10 @@ _Avoid_: Jarvis (alone, when the distinction from Jarvis Voice matters), engine
 The part of Jarvis that listens and speaks on the owner's personal computer. It is not part of the homelab.
 _Avoid_: Chatterbox (the term names the role, not the tool)
 
+**Absence Summary**:
+The short paragraph that tells the owner, back at the computer, which important emails arrived since the last one they read. Jarvis Server writes it, Jarvis Voice reads it aloud.
+_Avoid_: Digest, morning summary
+
 ### Tracking
 
 **Issue Tracker**:
