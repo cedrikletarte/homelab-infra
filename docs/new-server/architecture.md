@@ -345,7 +345,7 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 - **Ollama:** default model `qwen4:35b-a3b`, split between the GPU and RAM, with `qwen3.5:9b` as
   the fallback ([ADR 0012](../adr/0012-the-gpu-vm-takes-8-gib-more-for-the-llm.md)); one model in
   memory, unloaded after 5 minutes, 4 GiB of VRAM asked to be left free for Plex and Immich
-  (`OLLAMA_GPU_OVERHEAD`). Its API is not published: only Open WebUI, in the same
+  (`LLAMA_ARG_FIT_TARGET`). Its API is not published: only Open WebUI, in the same
   stack, reaches it. Models are downloaded again, not backed up. `nvidia-persistenced` runs
   before the containers start. The GPU keeps its stock power limit (260 W).
 - **Open WebUI:** SQLite, started empty; web search through SearXNG. Private name
