@@ -140,7 +140,10 @@ groups:
             model:
               refId: A
               instant: true
-              expr: '100 * node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 10'
+              # The host goes down to 7% in normal use, since the GPU VM grew (ADR 0012).
+              expr: >-
+                100 * node_memory_MemAvailable_bytes{instance!="hypervisor"} / node_memory_MemTotal_bytes < 10
+                or 100 * node_memory_MemAvailable_bytes{instance="hypervisor"} / node_memory_MemTotal_bytes < 5
           - *threshold
         for: 15m
         labels: { severity: normal }
