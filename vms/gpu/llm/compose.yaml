@@ -27,6 +27,9 @@ services:
       # The default, 4096 tokens, is too short for web search results or a pasted log. 32k costs
       # about 1 GB of VRAM on qwen3.5:9b.
       OLLAMA_CONTEXT_LENGTH: "32768"
+      # llama.cpp, inside Ollama, keeps past prompts in RAM, up to 8 GiB by default: a series of
+      # different prompts then runs the VM out of memory. In MiB.
+      LLAMA_ARG_CACHE_RAM: "1024"
       # Ollama compiles its CUDA kernels for the GPU on first use (about 10 times slower until
       # then): the cache is kept with the models, so it survives an update of the image.
       CUDA_CACHE_PATH: /root/.ollama/cuda-cache
