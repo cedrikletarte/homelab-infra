@@ -14,7 +14,7 @@ without the Secrets Repo: `ansible-lint` (`.ansible-lint`, with the findings kep
   `uv tool install ansible-core --with proxmoxer --with requests`. Then the collections below,
   into `~/.ansible/collections`:
 
-      ansible-galaxy collection install -r requirements.yml
+      ansible-galaxy collection install --no-deps -r requirements.yml
 
 - The Secrets Repo cloned next to this repo, as `../homelab-secrets`
   ([ADR 0006](../docs/adr/0006-secrets-in-a-private-repo.md)).

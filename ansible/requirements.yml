@@ -1,12 +1,22 @@
 ---
 # Collections used by the playbooks, pinned; Renovate updates them.
-#   ansible-galaxy collection install -r requirements.yml
+#   ansible-galaxy collection install --no-deps -r requirements.yml
+# From GitHub, at the release tags: an outage of Ansible Galaxy would stop CI, and with it every
+# deployment. --no-deps, as Ansible looks dependencies up on Galaxy: they are listed here.
 collections:
-  - name: ansible.posix
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
     version: 2.2.2
-  - name: community.docker
+  - name: https://github.com/ansible-collections/community.docker.git
+    type: git
     version: 5.4.2
-  - name: community.general
+  # Needed by community.docker.
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: 1.1.5
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
     version: 14.1.0
-  - name: community.proxmox
+  - name: https://github.com/ansible-collections/community.proxmox.git
+    type: git
     version: 2.1.0
