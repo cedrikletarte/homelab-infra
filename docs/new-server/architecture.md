@@ -224,7 +224,8 @@ Nothing else reaches the Backup Host.
 
 ## 5. VMs
 
-Topology and sizing rules: [ADR 0010](../adr/0010-proxmox-host-with-fixed-vm-sizes-on-64-gb.md).
+Topology and sizing rules: [ADR 0010](../adr/0010-proxmox-host-with-fixed-vm-sizes-on-64-gb.md),
+and [ADR 0012](../adr/0012-the-gpu-vm-takes-8-gib-more-for-the-llm.md) for the GPU VM's memory.
 Guest OS and tooling: [ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md).
 
 | VM | RAM (GiB) | vCPUs | System disk | Data disk | Host datasets (virtiofs) | GPU | Doco-CD |
@@ -235,13 +236,13 @@ Guest OS and tooling: [ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md).
 | Runner | 4 | 6 | 60 GiB | none | none | no | no |
 | Media | 8 | 4 | 20 GiB | 40 GiB | `media`, `media/incomplete` (read-write) | no | yes |
 | Personal Data | 6 | 6 | 20 GiB | 50 GiB | `immich`, `nextcloud` | no | yes |
-| GPU | 12 | 6 | 20 GiB | 80 GiB | `media` (read-only) | RTX 2080 Ti | yes |
+| GPU | 20 | 6 | 20 GiB | 120 GiB | `media` (read-only) | RTX 2080 Ti | yes |
 | Services | 3 | 2 | 20 GiB | 20 GiB | none | no | yes |
-| **Total** | **41** | | | | | | |
+| **Total** | **49** | | | | | | |
 
-- **Memory:** every VM has a fixed size, with no automatic ballooning. The VMs (41 GiB), the
-  host (about 2.5 GiB) and the ARC (6.2 GiB) leave about 12 of the 62.7 GiB the host sees, for
-  its page cache and an Experiment VM. Every VM but the GPU VM, whose memory VFIO pins, keeps
+- **Memory:** every VM has a fixed size, with no automatic ballooning. The VMs (49 GiB), the
+  host (about 2.5 GiB) and the ARC (6.2 GiB) leave about 5 of the 62.7 GiB the host sees, for
+  its page cache. Every VM but the GPU VM, whose memory VFIO pins, keeps
   the balloon device, at its full size. A new size applies once the VM is stopped and started
   from Proxmox; a reboot from inside the VM does not apply it.
 - **vCPUs and disk sizes** are starting values: the CPU overcommit is harmless at the measured
@@ -262,7 +263,7 @@ Guest OS and tooling: [ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md).
   address: no NetBIOS and no network discovery. It holds no data and is rebuilt by Ansible,
   so it is not in the vzdump. It updates itself at night, in the slot after the VMs'.
 - **Experiment VM:** at most one at a time, of 8 GiB at most, stopped when not in use,
-  never the GPU, no Doco-CD.
+  never the GPU, no Doco-CD. The GPU VM goes back to 12 GiB while it runs (ADR 0012).
 
 ### Settings common to every VM
 
@@ -341,9 +342,10 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 - **Plex:** transcodes on the GPU (NVENC) and reads `media` read-only. It runs on the VM's own
   network rather than its stack's, as on the old install, to tell local clients from remote
   ones; the firewall only lets 32400 in.
-- **Ollama:** default model `qwen3.5:9b`, one model in memory, unloaded after 5 minutes,
-  2 GB of VRAM always left free for Plex and Immich (`OLLAMA_GPU_OVERHEAD`); when VRAM is
-  short, the model spills to the CPU. Its API is not published: only Open WebUI, in the same
+- **Ollama:** default model `qwen4:35b-a3b`, split between the GPU and RAM, with `qwen3.5:9b` as
+  the fallback ([ADR 0012](../adr/0012-the-gpu-vm-takes-8-gib-more-for-the-llm.md)); one model in
+  memory, unloaded after 5 minutes, 4 GiB of VRAM asked to be left free for Plex and Immich
+  (`OLLAMA_GPU_OVERHEAD`). Its API is not published: only Open WebUI, in the same
   stack, reaches it. Models are downloaded again, not backed up. `nvidia-persistenced` runs
   before the containers start. The GPU keeps its stock power limit (260 W).
 - **Open WebUI:** SQLite, started empty; web search through SearXNG. Private name
@@ -542,7 +544,7 @@ A real restore of one application into an Experiment VM, twice a year.
 
 | Area | Alert |
 |---|---|
-| Memory | Pressure on the host or in a VM: PSI, or less than 10% available for 15 minutes. |
+| Memory | Pressure on the host or in a VM: PSI, or less than 10% available (5% on the host) for 15 minutes. |
 | ZFS | Pool health (a failed or replaced disk shows as DEGRADED until the resilver ends), pool fill, media quota |
 | Disks | SMART failures and failed self-tests (a smartd warning in the last day) |
 | UPS | On battery, low battery, NUT losing contact with the UPS |

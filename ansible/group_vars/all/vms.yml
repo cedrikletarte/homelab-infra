@@ -179,10 +179,11 @@ vms:
     gluetun: {}
   gpu:
     vmid: 107
-    memory: 12288
+    # 8 GiB beyond its other stacks' needs: the part of the LLM kept in RAM (ADR 0012).
+    memory: 20480
     cores: 6
     system_disk: 20
-    data_disk: 80
+    data_disk: 120
     # virtiofs has no read-only option: the host shares a read-only bind mount of media.
     datasets:
       - { name: media, readonly: true }
