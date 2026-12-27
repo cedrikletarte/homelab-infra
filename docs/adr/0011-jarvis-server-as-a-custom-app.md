@@ -21,12 +21,15 @@ the GPU VM), and the Proxmox firewall filters by VM, not by container.
   topology of ADR 0010, it does not change it.
 - **Mailbox secret:** held by a separate container of the stack, from the same image. It offers
   the rest of Jarvis Server only these actions: read, create a label, add or remove a label of
-  Jarvis, archive. The containers that handle the content of messages never get the secret, and
-  the model gets neither the secret nor any tool.
+  Jarvis. The containers that handle the content of messages never get the secret, and the model
+  gets neither the secret nor any tool.
 - **Ollama:** still not published. A proxy in the `llm` stack asks for a token and lets only
   `/api/chat` through; the firewall opens its port to the Services VM only.
-- **Data kept:** a SQLite database with message and conversation identifiers, senders, labels,
-  dates and rules. No body and no subject, neither there nor in the logs, which Dozzle shows.
+- **Sorting rules:** a Markdown file in plain language, written by the owner and read by the model
+  before each pass. It names private senders, so it lives in the Secrets Repo and Ansible delivers
+  it to the Services VM (ADR 0006).
+- **Data kept:** a SQLite database with message and conversation identifiers, senders, labels and
+  dates. No body and no subject, neither there nor in the logs, which Dozzle shows.
 
 ## Consequences
 
@@ -35,6 +38,9 @@ the GPU VM), and the Proxmox firewall filters by VM, not by container.
   separate container protects against a flaw in the rest of Jarvis Server, not against that.
 - The email text crosses the network between the two VMs without encryption, on the host's
   bridge.
+- Jarvis only labels: the owner fixes a wrong label by hand, and Jarvis learns nothing from it. A
+  new rule takes an edit in the Secrets Repo and an Ansible run, and the model may still misapply
+  it.
 - Finding out why a message was sorted wrongly means opening it in the mailbox.
 - Chat and automations share one Ollama, which keeps one model in memory: using two different
   models makes them unload each other.
