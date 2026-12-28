@@ -51,7 +51,7 @@ first, with Ansible run from the branch before its merge.
 5. **Absence Summary:** run `host.yml`, then merge the branch of the route.
    `curl https://jarvis.<private-zone>/summary` answers 401, and the summary with
    `-H "Authorization: Bearer <JARVIS_API_TOKEN>"`; `/metrics` answers 404 with the token. On the
-   personal computer, put the address and the token in the `.env` of `jarvis-chatterbox`, and run
+   personal computer, put the address and the token in the `.env` of `jarvis-voice`, and run
    its `setup-summary.sh`.
 
 At the first start, only the messages that arrive afterwards are sorted.
@@ -65,7 +65,7 @@ All in the Secrets Repo, `inventories/prod/group_vars/all/vm-env.yml`; the sorti
 |---|---|
 | `LLM_PROXY_TOKEN` (`gpu`) and `JARVIS_MODEL_TOKEN` (`services`) | `openssl rand -hex 32`, the same value in both |
 | `JARVIS_MODEL_URL` | `http://{{ vm_ips.gpu }}:11435` |
-| `JARVIS_API_TOKEN` | `openssl rand -hex 32`; the same value is `JARVIS_SERVER_TOKEN` in the `.env` of `jarvis-chatterbox` |
+| `JARVIS_API_TOKEN` | `openssl rand -hex 32`; the same value is `JARVIS_SERVER_TOKEN` in the `.env` of `jarvis-voice` |
 | `JARVIS_REGISTRY` | The same value as `PORTFOLIO_REGISTRY` |
 | `JARVIS_GMAIL_CLIENT_ID`, `JARVIS_GMAIL_CLIENT_SECRET` | The JSON file of the OAuth client, below |
 | `JARVIS_GMAIL_REFRESH_TOKEN` | Printed by `python3 -m jarvis authorize`, below |
