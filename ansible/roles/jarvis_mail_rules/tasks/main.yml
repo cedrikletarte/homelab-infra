@@ -1,5 +1,5 @@
 ---
-# Jarvis Server reads the file before each pass, so nothing restarts. It keeps the last valid
+# Jarvis Server reads the rules before each pass, so nothing restarts. It keeps the last valid
 # version when this one is empty or unreadable, and an alert tells it.
 - name: The rules are delivered
   when: jarvis_mail_rules_source | length > 0
@@ -17,6 +17,17 @@
       ansible.builtin.copy:
         src: "{{ jarvis_mail_rules_source }}"
         dest: "{{ jarvis_mail_rules_dir }}/mail-rules.md"
+        owner: root
+        group: "{{ jarvis_mail_rules_gid }}"
+        mode: "0640"
+      no_log: true
+      diff: false
+
+    # Read once, when the server starts: restart it after a change.
+    - name: Labels
+      ansible.builtin.copy:
+        src: "{{ jarvis_mail_labels_source }}"
+        dest: "{{ jarvis_mail_rules_dir }}/mail-labels.json"
         owner: root
         group: "{{ jarvis_mail_rules_gid }}"
         mode: "0640"

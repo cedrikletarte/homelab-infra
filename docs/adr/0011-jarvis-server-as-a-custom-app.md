@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-24
 - **Status:** Accepted
+- **Amended:** 2026-12-28 (several labels per message, private labels file, mailbox reorganized once)
 
 ## Context
 
@@ -28,6 +29,13 @@ the GPU VM), and the Proxmox firewall filters by VM, not by container.
 - **Sorting rules:** a Markdown file in plain language, written by the owner and read by the model
   before each pass. It names private senders, so it lives in the Secrets Repo and Ansible delivers
   it to the Services VM (ADR 0006).
+- **Labels:** a message gets one nature (what it is), the groups it is about (a school, an employer)
+  and "À traiter" when it expects an action. The groups name private organizations, so they are in
+  a file of the Secrets Repo too, delivered with the rules.
+- **Older messages:** the server only sorts what arrives. The rest of the mailbox is labelled once,
+  by hand, with a command of the gatekeeper's container that renames, colours, adds and removes
+  labels under `Jarvis/` only, after a backup of every label. The owner's own labels are never
+  changed by Jarvis: the owner removes those that are no longer useful.
 - **Data kept:** a SQLite database with message and conversation identifiers, senders, labels and
   dates. No body and no subject, neither there nor in the logs, which Dozzle shows.
 - **One exception, the Absence Summary:** a single file holds the few sentences written from the

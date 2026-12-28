@@ -18,6 +18,17 @@ The rules are sentences in a Markdown list, 12 KiB at most, read before each pas
 
 A wrong label is corrected by hand in Gmail; Jarvis never comes back to a message.
 
+## Change the labels
+
+`files/mail-labels.json` of the Secrets Repo, encrypted like the rules, holds the names, definitions
+and colours, and the private groups (a school, an employer). Its format is in the README of the
+project `jarvis`. Deliver it with `mail-rules.yml`, then restart `jarvis-server-1`: an invalid file
+stops it, and its log says why.
+
+A label renamed there only is created anew. To rename the one that messages already have, or to
+reorganize the whole mailbox, use `relabel` in the gatekeeper (same README), after keeping what
+`relabel state` prints: it is the backup.
+
 ## Put it into service
 
 Each step is checked before the next one. A push to `main` deploys, so the variables always go
@@ -37,7 +48,7 @@ first, with Ansible run from the branch before its merge.
    From another VM, the port does not answer.
 3. **Server, without the mailbox:** the seven `JARVIS_*` keys of `vms/services/.env.example` in
    `vm_env.services`, with invented Gmail values, dummy values in the lab's, and
-   `files/mail-rules.md` in the Secrets Repo. Run `host.yml`, `vms.yml -e vm=services` and
+   `files/mail-rules.md` and `files/mail-labels.json` in the Secrets Repo. Run `host.yml`, `vms.yml -e vm=services` and
    `mail-rules.yml`, then merge the branch of the stack. After an hour, the alert "Email sorting
    stopped" says `gmail_denied`. A rules file emptied, then delivered, raises "Email rules
    unreadable" after 15 minutes.
@@ -58,8 +69,8 @@ At the first start, only the messages that arrive afterwards are sorted.
 
 ## Where the values come from
 
-All in the Secrets Repo, `inventories/prod/group_vars/all/vm-env.yml`; the sorting rules are in
-`files/mail-rules.md`.
+All in the Secrets Repo, `inventories/prod/group_vars/all/vm-env.yml`; the sorting rules and
+the labels are in `files/mail-rules.md` and `files/mail-labels.json`.
 
 | Key | How to get it |
 |---|---|
