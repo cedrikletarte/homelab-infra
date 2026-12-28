@@ -76,3 +76,9 @@ scrape_configs:
     static_configs:
       - targets: ["platform:6060"]
     relabel_configs: *instance_from_host
+
+  # vms/services/jarvis: Jarvis Server's passes. Not deployed in the lab: the target is down there.
+  - job_name: jarvis
+    static_configs:
+      - targets: ["services:9091"]
+    relabel_configs: *instance_from_host

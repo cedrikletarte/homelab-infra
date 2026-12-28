@@ -10,6 +10,9 @@
 - name: Homarr's API key
   ansible.builtin.import_playbook: homarr-api-key.yml
 
+- name: Jarvis's sorting rules
+  ansible.builtin.import_playbook: mail-rules.yml
+
 - name: Samba LXC
   ansible.builtin.import_playbook: samba.yml
 

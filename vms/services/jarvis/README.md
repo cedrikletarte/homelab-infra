@@ -1,0 +1,94 @@
+# jarvis: Jarvis Server
+
+Labels the owner's email under `Jarvis/`, with the LLM of the GPU VM
+([ADR 0011](../../../docs/adr/0011-jarvis-server-as-a-custom-app.md)). It never sends, deletes,
+archives or moves a message. The code, its settings and its tests are in the project `jarvis` on
+the Forge.
+
+## Change the sorting rules
+
+    cd homelab-secrets && ansible-vault edit files/mail-rules.md      # then commit
+    cd ../homelab-infra/ansible
+    ansible-playbook mail-rules.yml -i inventories/prod -i ../../homelab-secrets/inventories/prod
+
+The rules are sentences in a Markdown list, 12 KiB at most, read before each pass, every
+5 minutes. They name the categories by their identifier in the project's `jarvis/labels.py`:
+
+    - Messages from example.com and its subdomains are `personal`, except security and invoices.
+
+A wrong label is corrected by hand in Gmail; Jarvis never comes back to a message.
+
+## Put it into service
+
+Each step is checked before the next one. A push to `main` deploys, so the variables always go
+first, with Ansible run from the branch before its merge.
+
+1. **Image:** in the project `jarvis`, the secret `REGISTRY_TOKEN`, then the tag of the version in
+   `compose.yaml`. Add `JARVIS_REGISTRY` to Renovate's aliases (`.forgejo/README.md`, step 7).
+2. **Proxy:** `LLM_PROXY_TOKEN` (`openssl rand -hex 32`) in `vm_env.gpu` of the Secrets Repo, and a
+   dummy value in the lab's. Run `host.yml` (firewall) and `vms.yml -e vm=gpu`, then merge the
+   branch of the proxy. From the Services VM:
+
+       curl -i http://<gpu-vm-ip>:11435/api/chat -H "Authorization: Bearer <token>" \
+         -d '{"model": "qwen4:35b-a3b", "messages": []}'                       # 200
+       curl -i http://<gpu-vm-ip>:11435/api/chat -d '{}'                       # 404: no token
+       curl -i http://<gpu-vm-ip>:11435/api/tags -H "Authorization: Bearer <token>"   # 404
+
+   From another VM, the port does not answer.
+3. **Server, without the mailbox:** the seven `JARVIS_*` keys of `vms/services/.env.example` in
+   `vm_env.services`, with invented Gmail values, dummy values in the lab's, and
+   `files/mail-rules.md` in the Secrets Repo. Run `host.yml`, `vms.yml -e vm=services` and
+   `mail-rules.yml`, then merge the branch of the stack. After an hour, the alert "Email sorting
+   stopped" says `gmail_denied`. A rules file emptied, then delivered, raises "Email rules
+   unreadable" after 15 minutes.
+4. **The mailbox:** authorize it (below) and turn off the Gmail filters that do the same work. Send
+   yourself a few messages, one of them with orders to the model. Then stop the proxy
+   (`docker stop llm-proxy-1` in the GPU VM): a new message waits, and is sorted once it is started
+   again.
+
+At the first start, only the messages that arrive afterwards are sorted.
+
+## Authorize the mailbox
+
+Once, on <https://console.cloud.google.com>, signed in with the mailbox's account:
+
+1. Create a project for Jarvis only, and enable the Gmail API in it.
+2. Configure the consent screen with the user type **Personal**. The choice is final; with
+   another type, the access may end after 7 days.
+3. Create an OAuth client of type **Desktop app**, and download its JSON file.
+
+Then, and each time the access must be given again, on the personal computer, in the project
+`jarvis`:
+
+    python3 -m jarvis authorize <the JSON file>
+
+It opens the browser and prints the refresh token. Put it in `JARVIS_GMAIL_REFRESH_TOKEN` of the
+Secrets Repo, with the file's `client_id` and `client_secret` in the two other keys, delete the
+file, and run `vms.yml -e vm=services`. Doco-CD starts the containers again with the new values.
+
+## When the sorting stops
+
+New messages wait and are sorted afterwards. The alert gives the cause:
+
+| Cause | What to do |
+|---|---|
+| `gmail_denied` | Changing the Google password revokes the access: authorize the mailbox again, as above. The JSON file can be downloaded again |
+| `gmail_unreachable` | Gmail, the Internet, or the container `jarvis-gatekeeper-1` |
+| `model_unreachable` | The stack `llm` of the GPU VM: Ollama, its proxy, the token. Or the model answers nonsense: `JARVIS_MODEL` in `compose.yaml` sets the fallback, `qwen3.5:9b` |
+| `no_rules` | No valid rules file was ever delivered: `mail-rules.yml` |
+| `internal_error` | The logs of `jarvis-server-1`, in Dozzle |
+| `pass_stuck` | A pass never ended: restart `jarvis-server-1` |
+
+The logs never hold a sender, a subject or a text. To see why a message got its label, open it in
+Gmail.
+
+## If the Gmail secret leaks
+
+Whoever has it can read and send email. First, revoke the access: Google account, *Security*, *Your
+connections to third-party apps and services*, Jarvis, *Delete all connections*. Then delete the
+OAuth client in Google Cloud, create another one, and authorize the mailbox again.
+
+## Go back
+
+Delete `vms/services/jarvis/` (Doco-CD stops the stack), then delete the `Jarvis/` labels in Gmail:
+the messages stay as they are. Revoke the access as above.

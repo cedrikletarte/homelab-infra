@@ -1,0 +1,3 @@
+---
+# Jarvis Server's sorting rules (role jarvis_mail_rules), beside the inventories of the Secrets Repo.
+jarvis_mail_rules_source: "{{ playbook_dir }}/../../homelab-secrets/files/mail-rules.md"

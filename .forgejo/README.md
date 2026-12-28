@@ -49,7 +49,7 @@ copy in the Secrets Repo (ADR 0006).
 4. Create the bot account `renovate-bot` with a full name and an email address, give it write
    access to the repo, and create its access token with the scopes `repository` read and write,
    `user` read, `issue` read and write, `organization` read, and `package` read for the
-   portfolio's image.
+   images of the Custom Apps.
 5. Create a GitHub fine-grained token, public repositories read-only, no permission: Renovate
    reads release notes with it.
 6. In the repo's *Settings > Actions > Secrets*:
@@ -60,9 +60,9 @@ copy in the Secrets Repo (ADR 0006).
    - `RENOVATE_HOST_RULES`: the bot's access to the registry,
      `[{"matchHost": "<forge host>", "username": "renovate-bot", "password": "<bot token>"}]`.
 7. In *Settings > Actions > Variables*:
-   - `RENOVATE_REGISTRY_ALIASES`: `{"${PORTFOLIO_REGISTRY}": "<forge host>/<owner>"}`, the
-     value of `PORTFOLIO_REGISTRY` in the Services VM's variables, so that Renovate reads the
-     portfolio's image.
+   - `RENOVATE_REGISTRY_ALIASES`: `{"${PORTFOLIO_REGISTRY}": "<forge host>/<owner>",
+     "${JARVIS_REGISTRY}": "<forge host>/<owner>"}`, the values of these keys in the Services
+     VM's variables, so that Renovate reads the images of the Custom Apps.
    - `RENOVATE_ENABLED`: left unset until step 3.5, then `true`.
 8. Push mirror of the repo to the public GitHub repo (*Settings > Repository > Mirror*), branches
    `main` and `production`, synced on each push.
@@ -71,4 +71,5 @@ copy in the Secrets Repo (ADR 0006).
    private name as key, the owner and the token), then `vms.yml -e vm=services`.
 10. In the portfolio project's *Settings > Actions > Secrets*: `REGISTRY_TOKEN`, an access token
     of the owner with the scope `package` read and write. A tag `vX.Y.Z` there releases the
-    image `portfolio:X.Y.Z` (the project's `.forgejo/workflows/ci.yml`).
+    image `portfolio:X.Y.Z` (the project's `.forgejo/workflows/ci.yml`). The same in the project
+    `jarvis`, for the image `jarvis:X.Y.Z`.

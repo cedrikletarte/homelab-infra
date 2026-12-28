@@ -1,0 +1,73 @@
+# Jarvis Server, a Custom App (GLOSSARY.md, ADR 0011): sorts the owner's email with the LLM of the
+# GPU VM. Its project's CI builds the image into the Forge's registry, and Renovate updates the
+# version here, on both services at once. Setup, Gmail's authorization and repairs: README.md.
+#
+# Nothing to back up: a lost database is rebuilt from the last 7 days of the inbox.
+services:
+  # The only container with the Gmail secret. It publishes no port: only the server reaches it, on
+  # this stack's network, for a few actions that never send, delete nor move a message.
+  gatekeeper:
+    image: ${JARVIS_REGISTRY}/jarvis:0.1.0
+    # A version is never pushed twice: pulled only when the VM does not have it yet.
+    pull_policy: missing
+    restart: unless-stopped
+    command: gatekeeper
+    environment:
+      TZ: America/Toronto
+      JARVIS_GMAIL_CLIENT_ID: ${JARVIS_GMAIL_CLIENT_ID}
+      JARVIS_GMAIL_CLIENT_SECRET: ${JARVIS_GMAIL_CLIENT_SECRET}
+      JARVIS_GMAIL_REFRESH_TOKEN: ${JARVIS_GMAIL_REFRESH_TOKEN}
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Healthy without Gmail: a refused access is an alert, not a reason to restart.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8080/healthz', timeout=4)"]
+      start_period: 30s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  server:
+    image: ${JARVIS_REGISTRY}/jarvis:0.1.0
+    pull_policy: missing
+    restart: unless-stopped
+    command: server
+    environment:
+      TZ: America/Toronto
+      JARVIS_GATEKEEPER_URL: http://gatekeeper:8080
+      # The proxy in front of Ollama (vms/gpu/llm), and the model: qwen3.5:9b is the fallback, set
+      # here by hand.
+      JARVIS_MODEL_URL: ${JARVIS_MODEL_URL}
+      JARVIS_MODEL_TOKEN: ${JARVIS_MODEL_TOKEN}
+      JARVIS_MODEL: qwen4:35b-a3b
+      JARVIS_API_TOKEN: ${JARVIS_API_TOKEN}
+    ports:
+      - "9091:9090"   # metrics, scraped by Prometheus (firewall)
+    volumes:
+      # The sorting rules, delivered by Ansible (role jarvis_mail_rules). The folder rather than the
+      # file: a new version is another file, which a mounted file would hide.
+      - /var/lib/docker-data/jarvis/rules:/rules:ro
+      - data:/data
+    # The Absence Summary: in memory only, so that no backup holds it.
+    tmpfs:
+      - /run/jarvis:mode=1777,size=1m
+    depends_on:
+      gatekeeper:
+        condition: service_healthy
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:9090/healthz', timeout=4)"]
+      start_period: 30s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  data:

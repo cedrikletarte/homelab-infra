@@ -43,6 +43,9 @@ its environment:
     # Homarr's API key only, after it changed.
     ansible-playbook homarr-api-key.yml -i inventories/prod -i ../../homelab-secrets/inventories/prod
 
+    # Jarvis's sorting rules only, after a change to mail-rules.md in the Secrets Repo.
+    ansible-playbook mail-rules.yml -i inventories/prod -i ../../homelab-secrets/inventories/prod
+
     # The Samba LXC only, created or brought back to its desired state.
     ansible-playbook samba.yml -i inventories/prod -i ../../homelab-secrets/inventories/prod
 
@@ -79,8 +82,8 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 
 - `site.yml`: the desired state of the whole server, idempotent. It imports one playbook per
   part: `host.yml`, then `vms.yml` (creates the Role VMs on the host, then configures them),
-  then `homarr-api-key.yml` (Homarr's API key, on the Services VM), then `samba.yml` (the Samba
-  LXC, created and configured like the VMs), then `backups.yml` (the host's backups, and their
+  then `homarr-api-key.yml` (Homarr's API key, on the Services VM), then `mail-rules.yml` (Jarvis's
+  sorting rules, there too), then `samba.yml` (the Samba LXC, created and configured like the VMs), then `backups.yml` (the host's backups, and their
   access to the VMs' dumps).
 - Operations, outside `site.yml`: `update.yml` (upgrades the host, reboots it onto a new
   kernel, then each VM in turn, and Doco-CD), `recreate-vm.yml` (a VM on a fresh system disk),
@@ -115,6 +118,7 @@ installed, before Ansible", to replay `site.yml` from nothing (`lab/README.md`).
 | `common_stacks` | On a VM without Doco-CD (the Runner): the stacks of `vms/common/`, copied from the working clone and started |
 | `gluetun_watchdog` | On a VM whose stacks have a Gluetun (`vm_table`'s `gluetun`), before `doco_cd`: PIA's WireGuard generator, each instance's configuration generated when missing, and the watchdog that repairs a dead one, every minute |
 | `homarr_api_key` | On the Services VM: Homarr's API key (`homarr_api_key` in the Secrets Repo), readable by `vm_admin_user` only, for the owner's command that sets Homarr's appearance. Nothing when the value is missing, as in the lab |
+| `jarvis_mail_rules` | On the Services VM: Jarvis Server's sorting rules, `files/mail-rules.md` of the Secrets Repo, in a folder of the data disk that its stack mounts. Nothing in the lab |
 | `pve_samba` | The Samba LXC of `samba_lxc` (`group_vars/all/samba.yml`): Proxmox's Ubuntu 26.04 template, an unprivileged container, its address, memory, and one mount point per share (`media`'s maps the owner's account to the \*arr's uid and gid, `disk_owner`); the `samba` folder owned by its owner's account |
 | `samba` | In the Samba LXC: SSH by key only, Samba (SMB 3 on port 445, no NetBIOS) with the shares `files` and `media` for the owner's account only, its password, nightly updates (`ubuntu_base`'s, at its own slot) |
 | `pve_backups` | restic (Debian) and resticprofile (pinned), one profile per repository (the role: B2; prod: B2 and a local repository on `rpool`; the lab: a local repository); the nightly backup at 02:00 (the VMs' dumps over SSH, then one snapshot, retention, healthchecks.io) and the weekly check; the weekly vzdump to IronWolf #1; each job's result in the metrics |
