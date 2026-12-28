@@ -58,10 +58,13 @@ At the first start, only the messages that arrive afterwards are sorted.
 
 Once, on <https://console.cloud.google.com>, signed in with the mailbox's account:
 
-1. Create a project for Jarvis only, and enable the Gmail API in it.
-2. Configure the consent screen with the user type **Personal**. The choice is final; with
-   another type, the access may end after 7 days.
-3. Create an OAuth client of type **Desktop app**, and download its JSON file.
+1. Open <https://console.cloud.google.com/auth/overview/personal>. This page creates the project and
+   its OAuth client, in **Personal** mode; the usual consent screen does not offer it. The choice is
+   final; an *External* app in testing loses its access after 7 days.
+2. Choose a new project and the type **Desktop app**, and leave "Use this client for an AI-powered
+   agent" unticked: the program calls Gmail itself, the model has no tool. Download the JSON file
+   at once: Google shows the secret only once.
+3. Enable the Gmail API in that project.
 
 Then, and each time the access must be given again, on the personal computer, in the project
 `jarvis`:
@@ -78,7 +81,7 @@ New messages wait and are sorted afterwards. The alert gives the cause:
 
 | Cause | What to do |
 |---|---|
-| `gmail_denied` | Changing the Google password revokes the access: authorize the mailbox again, as above. The JSON file can be downloaded again |
+| `gmail_denied` | Changing the Google password revokes the access: authorize the mailbox again, as above. The JSON file was deleted: add a new secret to the client in Google Cloud, and download it |
 | `gmail_unreachable` | Gmail, the Internet, or the container `jarvis-gatekeeper-1` |
 | `model_unreachable` | The stack `llm` of the GPU VM: Ollama, its proxy, the token. Or the model answers nonsense: `JARVIS_MODEL` in `compose.yaml` sets the fallback, `qwen3.5:9b` |
 | `no_rules` | No valid rules file was ever delivered: `mail-rules.yml` |
