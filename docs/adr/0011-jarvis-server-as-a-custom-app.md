@@ -32,8 +32,16 @@ the GPU VM), and the Proxmox firewall filters by VM, not by container.
   dates. No body and no subject, neither there nor in the logs, which Dozzle shows.
 - **One exception, the Absence Summary:** a single file holds the few sentences written from the
   important messages. Each new version replaces it, it is deleted once read or after 7 days, and
-  it stays out of the logs and the backups. The owner's computer gets it through Private Access,
-  with a token that only allows reading it and marking it as read.
+  it stays out of the logs and the backups: it is kept in memory only, because the weekly vzdump
+  copies the VM's disks, and written again after a restart if it had not been read. The owner's
+  computer gets it through Private Access, with a token that only allows reading it and marking it
+  as read.
+- **Monitoring:** Jarvis Server publishes metrics, without senders, subjects or labels, and Grafana
+  raises the alerts: no complete pass for an hour, with its cause, or an unreadable rules file. It
+  does not write to Discord itself: a stopped program cannot report that it stopped.
+- **Backups:** the database is not in the nightly copies. If it is lost, Jarvis Server starts from
+  an empty one and reads the last 7 days of the inbox again, except the messages that already have
+  one of its labels.
 
 ## Consequences
 
