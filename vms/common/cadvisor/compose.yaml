@@ -4,7 +4,7 @@
 # events: reading it needs CAP_SYSLOG, and Docker records an OOM kill on the container anyway.
 services:
   cadvisor:
-    image: ghcr.io/google/cadvisor:v0.61.1
+    image: ghcr.io/google/cadvisor:v0.62.0
     restart: unless-stopped
     command:
       - --docker_only=true
