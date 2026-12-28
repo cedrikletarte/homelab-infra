@@ -1,0 +1,25 @@
+# Traefik's static configuration, as the proxy in front of Ollama (../compose.yaml).
+entryPoints:
+  ollama:
+    address: ":11435"
+    # No timeout on the answer (Traefik's default, and none towards Ollama either): a call lasts up
+    # to 3 minutes, and Ollama sends nothing before its end.
+    transport:
+      respondingTimeouts:
+        writeTimeout: 0s
+
+  # The healthcheck's ping, inside the container only.
+  ping:
+    address: "127.0.0.1:8082"
+
+ping:
+  entryPoint: ping
+
+providers:
+  file:
+    filename: /etc/traefik/routes.yml
+    watch: false
+
+log:
+  level: INFO
+  format: json

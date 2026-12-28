@@ -1,6 +1,7 @@
 # The local LLM (docs/new-server/architecture.md, section 6): Ollama, and Open WebUI to chat
-# with it. Ollama's API has no password, so it is not published: only Open WebUI reaches it, on
-# this stack's network. Open WebUI is private, through Traefik in the Platform VM
+# with it. Ollama's API has no password, so it is not published: on this stack's network, Open WebUI
+# reaches it, and so does a proxy, which lets Jarvis Server chat and nothing else (ADR 0011). Open
+# WebUI is private, through Traefik in the Platform VM
 # (vms/platform/traefik/routes/open-webui.yml). Sign-ups are closed: only the first account, which
 # becomes the admin, signs up; the admin adds the others (Admin Panel, Users). Sign-ups opened
 # again there make a new account wait for the admin's approval.
@@ -86,6 +87,34 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/health"]
       start_period: 2m
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # What Jarvis Server, in the Services VM, reaches instead of Ollama: POST /api/chat with its token,
+  # nothing else (proxy/routes.yml). The emails cross the host's bridge in clear (ADR 0011).
+  proxy:
+    image: traefik:v3.8.3
+    restart: unless-stopped
+    environment:
+      TZ: America/Toronto
+      # Without the TRAEFIK_ prefix, which Traefik would read as static configuration.
+      PROXY_TOKEN: ${LLM_PROXY_TOKEN}
+    ports:
+      - "11435:11435"   # Jarvis Server, from the Services VM only (firewall)
+    volumes:
+      - ./proxy/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./proxy/routes.yml:/etc/traefik/routes.yml:ro
+    depends_on:
+      ollama:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      start_period: 30s
       interval: 30s
       timeout: 5s
       retries: 3

@@ -1,0 +1,23 @@
+# The only request that reaches Ollama from outside the stack: a chat, with the right token. Any
+# other one gets a 404: listing, downloading, replacing or deleting a model.
+http:
+  routers:
+    chat:
+      rule: Method(`POST`) && Path(`/api/chat`) && Header(`Authorization`, `Bearer {{ env "PROXY_TOKEN" }}`)
+      entryPoints:
+        - ollama
+      service: ollama
+      middlewares:
+        - without-token
+
+  middlewares:
+    without-token:
+      headers:
+        customRequestHeaders:
+          Authorization: ""
+
+  services:
+    ollama:
+      loadBalancer:
+        servers:
+          - url: http://ollama:11434

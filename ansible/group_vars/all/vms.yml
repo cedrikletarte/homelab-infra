@@ -193,6 +193,7 @@ vms:
       - { comment: "Plex, from everywhere (port forwarded by the router)", proto: tcp, dport: 32400 }
       - { comment: "Immich machine learning, called by Immich", source: "{{ vm_ips['personal-data'] }}", proto: tcp, dport: 3003 }
       - { comment: "Open WebUI, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 3000 }
+      - { comment: "Proxy in front of Ollama, for Jarvis Server", source: "{{ vm_ips.services }}", proto: tcp, dport: 11435 }
       - { comment: "nvidia_gpu_exporter, scraped by Prometheus", source: "{{ vm_ips.monitoring }}", proto: tcp, dport: 9835 }
     vzdump: true
     # Plex's databases (libraries, watch history) and preferences, read as plex, the only one who

@@ -213,6 +213,7 @@ it through Traefik.
 | Runner VM | Platform VM (Traefik `private`), then Forge VM | Fetching jobs, checkouts, pushing `production` |
 | Personal Data VM (Immich) | GPU VM | Immich machine learning |
 | GPU VM (Open WebUI) | Services VM | SearXNG |
+| Services VM (Jarvis Server) | GPU VM | The proxy in front of Ollama |
 | Services VM (Homarr) | GPU VM, Media VM | Plex, qBittorrent, Prowlarr, Radarr, Sonarr |
 | Services VM (Homarr) | Hypervisor Host | Proxmox API, read-only |
 | Media VM (Seerr, the *arr) | GPU VM | Plex |
@@ -311,7 +312,7 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 | Personal Data | `vaultwarden` | Vaultwarden | Public (tunnel), private | Critical |
 | GPU | `plex` | Plex (Plex Pass) | Public (router port) | Critical, without the metadata (rebuilt from media) |
 | GPU | `immich-ml` | Immich machine learning | none (reached by Immich) | none |
-| GPU | `llm` | Ollama, Open WebUI | Private | none |
+| GPU | `llm` | Ollama, Open WebUI, a proxy in front of Ollama | Private | none |
 | GPU | `nvidia-gpu-exporter` | GPU metrics | none (reached by Prometheus) | none |
 | Services | `homarr` | Homarr | Private | Critical |
 | Services | `searxng` | SearXNG, its own Gluetun | Private | none |
@@ -346,7 +347,8 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
   the fallback ([ADR 0012](../adr/0012-the-gpu-vm-takes-8-gib-more-for-the-llm.md)); one model in
   memory, unloaded after 5 minutes, 4 GiB of VRAM asked to be left free for Plex and Immich
   (`LLAMA_ARG_FIT_TARGET`). Its API is not published: only Open WebUI, in the same
-  stack, reaches it. Models are downloaded again, not backed up. `nvidia-persistenced` runs
+  stack, reaches it, and Jarvis Server through a proxy that asks for a token and lets only
+  `/api/chat` through (ADR 0011). Models are downloaded again, not backed up. `nvidia-persistenced` runs
   before the containers start. The GPU keeps its stock power limit (260 W).
 - **Open WebUI:** SQLite, started empty; web search through SearXNG. Private name
   `open-webui.<private-zone>`.

@@ -33,7 +33,7 @@ Private values (addresses, domain, user names) and secrets are never in this rep
 | Runner | None: the Forgejo Actions runners, installed by Ansible |
 | Media | `downloads` (Gluetun, qBittorrent, Sonarr, Radarr, Lidarr, Prowlarr, Recyclarr, FlareSolverr), `seerr` |
 | Personal Data | `immich`, `nextcloud`, `vaultwarden` |
-| GPU | `plex`, `immich-ml`, `llm` (Ollama, Open WebUI), `nvidia-gpu-exporter` |
+| GPU | `plex`, `immich-ml`, `llm` (Ollama, Open WebUI, a proxy for Jarvis Server), `nvidia-gpu-exporter` |
 | Services | `homarr`, `searxng` (with its own Gluetun), `portfolio`, `flaresolverr` |
 | Every VM | `node-exporter`, `cadvisor`, `dozzle-agent` (`vms/common/`) |
 
