@@ -45,6 +45,7 @@ services:
       JARVIS_MODEL: qwen4:35b-a3b
       JARVIS_API_TOKEN: ${JARVIS_API_TOKEN}
     ports:
+      - "8081:8080"   # API of the Absence Summary: Traefik, from the Platform VM only (firewall)
       - "9091:9090"   # metrics, scraped by Prometheus (firewall)
     volumes:
       # The sorting rules, delivered by Ansible (role jarvis_mail_rules). The folder rather than the

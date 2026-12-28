@@ -1,0 +1,15 @@
+# The Absence Summary of Jarvis Server, in the Services VM (vms/services/jarvis): private only, for
+# the owner's personal computer, which presents a token. Its metrics are on another port.
+http:
+  routers:
+    jarvis:
+      rule: Host(`jarvis.{{ env "PRIVATE_ZONE" }}`)
+      entryPoints:
+        - private
+      service: jarvis
+
+  services:
+    jarvis:
+      loadBalancer:
+        servers:
+          - url: http://{{ env "SERVICES_VM_IP" }}:8081

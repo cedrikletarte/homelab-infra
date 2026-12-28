@@ -46,6 +46,12 @@ first, with Ansible run from the branch before its merge.
    (`docker stop llm-proxy-1` in the GPU VM): a new message waits, and is sorted once it is started
    again.
 
+5. **Absence Summary:** run `host.yml`, then merge the branch of the route.
+   `curl https://jarvis.<private-zone>/summary` answers 401, and the summary with
+   `-H "Authorization: Bearer <JARVIS_API_TOKEN>"`; `/metrics` answers 404 with the token. On the
+   personal computer, put the address and the token in the `.env` of `jarvis-chatterbox`, and run
+   its `setup-summary.sh`.
+
 At the first start, only the messages that arrive afterwards are sorted.
 
 ## Authorize the mailbox

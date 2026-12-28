@@ -317,7 +317,7 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 | Services | `homarr` | Homarr | Private | Critical |
 | Services | `searxng` | SearXNG, its own Gluetun | Private | none |
 | Services | `portfolio` | Portfolio (Custom App) | Public (tunnel) | none |
-| Services | `jarvis` | Jarvis Server (Custom App): the gatekeeper of the mailbox, and the server | none (metrics) | none (rebuilt from the mailbox) |
+| Services | `jarvis` | Jarvis Server (Custom App): the gatekeeper of the mailbox, and the server | Private (the Absence Summary only) | none (rebuilt from the mailbox) |
 | Services | `flaresolverr` | FlareSolverr for Claude Code | Private (one machine) | none |
 | Host | Samba LXC | Shares `samba` and `media` | Private | none (`samba` is not Critical, section 9) |
 
@@ -384,6 +384,8 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 - **Jarvis Server:** labels the owner's email, and does nothing else in the mailbox
   ([ADR 0011](../adr/0011-jarvis-server-as-a-custom-app.md)). Only its gatekeeper has the Gmail
   secret. Its sorting rules are a file of the Secrets Repo, delivered by `ansible/mail-rules.yml`.
+  It writes the Absence Summary, which the owner's personal computer reads at
+  `jarvis.<private-zone>` with a token.
 - **Dozzle:** the UI in the Monitoring VM reads the agent of every VM. Logs can hold secrets
   and the private names are open to the whole LAN: Dozzle has one read-only account, and
   Prometheus, which has no login, gets one from Traefik. Grafana has its own.
