@@ -43,8 +43,10 @@ first, with Ansible run from the branch before its merge.
    unreadable" after 15 minutes.
 4. **The mailbox:** authorize it (below) and turn off the Gmail filters that do the same work. Send
    yourself a few messages, one of them with orders to the model. Then stop the proxy
-   (`docker stop llm-proxy-1` in the GPU VM): a new message waits, and is sorted once it is started
-   again.
+   (`docker stop llm-proxy-1` in the GPU VM): a new message waits, and is sorted once it is back.
+   Doco-CD starts it again within 5 minutes; for a longer outage, stop `doco-cd-app-1` there first,
+   and start both again afterwards. Both alerts are of normal severity: from 23:00 to 06:00, Discord
+   gets nothing.
 
 5. **Absence Summary:** run `host.yml`, then merge the branch of the route.
    `curl https://jarvis.<private-zone>/summary` answers 401, and the summary with
