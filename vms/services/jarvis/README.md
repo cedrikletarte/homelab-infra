@@ -54,6 +54,24 @@ first, with Ansible run from the branch before its merge.
 
 At the first start, only the messages that arrive afterwards are sorted.
 
+## Where the values come from
+
+All in the Secrets Repo, `inventories/prod/group_vars/all/vm-env.yml`; the sorting rules are in
+`files/mail-rules.md`.
+
+| Key | How to get it |
+|---|---|
+| `LLM_PROXY_TOKEN` (`gpu`) and `JARVIS_MODEL_TOKEN` (`services`) | `openssl rand -hex 32`, the same value in both |
+| `JARVIS_MODEL_URL` | `http://{{ vm_ips.gpu }}:11435` |
+| `JARVIS_API_TOKEN` | `openssl rand -hex 32`; the same value is `JARVIS_SERVER_TOKEN` in the `.env` of `jarvis-chatterbox` |
+| `JARVIS_REGISTRY` | The same value as `PORTFOLIO_REGISTRY` |
+| `JARVIS_GMAIL_CLIENT_ID`, `JARVIS_GMAIL_CLIENT_SECRET` | The JSON file of the OAuth client, below |
+| `JARVIS_GMAIL_REFRESH_TOKEN` | Printed by `python3 -m jarvis authorize`, below |
+
+To replace one, change it everywhere it is written, then run `vms.yml -e vm=services`, and
+`vms.yml -e vm=gpu` for the proxy's token. The secrets and variables of the CI (`REGISTRY_TOKEN`,
+`RENOVATE_*`) are in `.forgejo/README.md`.
+
 ## Authorize the mailbox
 
 Once, on <https://console.cloud.google.com>, signed in with the mailbox's account:

@@ -59,6 +59,8 @@ copy in the Secrets Repo (ADR 0006).
      with `GITHUB_`; the workflow passes it to Renovate as `GITHUB_COM_TOKEN`).
    - `RENOVATE_HOST_RULES`: the bot's access to the registry,
      `[{"matchHost": "<forge host>", "username": "renovate-bot", "password": "<bot token>"}]`.
+     The token is created signed in as the bot, in its *Settings > Applications*, with the scope
+     `package` read only.
 7. In *Settings > Actions > Variables*:
    - `RENOVATE_REGISTRY_ALIASES`: `{"${PORTFOLIO_REGISTRY}": "<forge host>/<owner>",
      "${JARVIS_REGISTRY}": "<forge host>/<owner>"}`, the values of these keys in the Services
