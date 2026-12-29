@@ -2,7 +2,9 @@
 # nut-driver-enumerator turns each section of ups.conf into a nut-driver@<name> unit.
 - name: Regenerate the driver units
   ansible.builtin.command: /usr/libexec/nut-driver-enumerator.sh
+  register: pve_ups_enumerator
   changed_when: true
+  failed_when: pve_ups_enumerator.rc not in [0, 42]   # 42: a section changed, and was applied
   listen: Restart the UPS driver
 
 - name: Restart the driver
