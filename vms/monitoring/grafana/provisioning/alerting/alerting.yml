@@ -262,12 +262,17 @@ groups:
           - refId: A
             relativeTimeRange: { from: 600, to: 0 }
             datasourceUid: prometheus
-            model: { refId: A, instant: true, expr: 'ups_status{flag="LB"} == 1' }
+            # Only on battery: on mains, a heavy load on the UPS (the personal computer shares it)
+            # brings the estimated runtime under NUT's 5 minutes, which raises LB too.
+            model:
+              refId: A
+              instant: true
+              expr: 'ups_status{flag="LB"} == 1 and on(instance) ups_status{flag="OB"} == 1'
           - *threshold
         for: 0s
         labels: { severity: urgent }
         annotations:
-          summary: The UPS reports a low battery.
+          summary: The UPS is on battery and it is low. The server is shutting down.
 
       - uid: ups-replace-battery
         title: UPS battery to replace

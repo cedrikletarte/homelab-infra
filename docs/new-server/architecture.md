@@ -555,7 +555,7 @@ A real restore of one application into an Experiment VM, twice a year.
 | Memory | Pressure on the host or in a VM: PSI, or less than 10% available (5% on the host) for 15 minutes. |
 | ZFS | Pool health (a failed or replaced disk shows as DEGRADED until the resilver ends), pool fill, media quota |
 | Disks | SMART failures and failed self-tests (a smartd warning in the last day) |
-| UPS | On battery, low battery, NUT losing contact with the UPS |
+| UPS | On battery, low battery while on battery, NUT losing contact with the UPS |
 | GPU | GPU not visible in the GPU VM after a reboot |
 | Updates | Failed nightly update, reboot pending, VM not back, host updates pending |
 | Containers | Unhealthy for more than 15 minutes |
