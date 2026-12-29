@@ -13,6 +13,12 @@ pve_ups_port: auto
 # A starting value, adjusted once the runtime is measured.
 pve_ups_shutdown_charge: 50
 
+# Seconds between the host's power-off order and the UPS cutting its output, then restoring it.
+# Many CyberPower models round these down to the minute: NUT's defaults (20 and 30) become 0,
+# a cut while the host is still halting.
+pve_ups_off_delay: 60
+pve_ups_on_delay: 120
+
 # The lab has no UPS: dummy-ups reads its state from this file (/etc/nut/<name>), written only
 # when the driver is dummy-ups. Edit ups.status there (OL, OB, OB LB) to play an outage.
 pve_ups_dummy_file: ups.dev

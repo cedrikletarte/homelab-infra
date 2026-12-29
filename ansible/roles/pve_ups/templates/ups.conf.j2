@@ -11,4 +11,6 @@ maxretry = 3
 	# and upsmon shuts the host down on it.
 	ignorelb
 	override.battery.charge.low = {{ pve_ups_shutdown_charge }}
+	offdelay = {{ pve_ups_off_delay }}
+	ondelay = {{ pve_ups_on_delay }}
 {% endif %}
