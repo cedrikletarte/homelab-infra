@@ -23,12 +23,12 @@ services:
       TZ: America/Toronto
       NVIDIA_VISIBLE_DEVICES: all
       # The GPU is shared with Plex and Immich, which come first: one model in memory at a time,
-      # unloaded after 5 minutes without a request, and 4 GiB of VRAM asked to be left free when
-      # one is loaded (in MiB; about 3 GiB are). The rest of the model goes to RAM. The setting is
+      # unloaded after 5 minutes without a request, and 2 GiB of VRAM asked to be left free when
+      # one is loaded (in MiB; about 1.3 GiB are). The rest of the model goes to RAM. The setting is
       # llama.cpp's, inside Ollama: it ignores OLLAMA_GPU_OVERHEAD.
       OLLAMA_MAX_LOADED_MODELS: "1"
       OLLAMA_KEEP_ALIVE: 5m
-      LLAMA_ARG_FIT_TARGET: "4096"
+      LLAMA_ARG_FIT_TARGET: "2048"
       # The default, 4096 tokens, is too short for web search results or a pasted log. 32k costs
       # about 1 GB of VRAM on qwen3.5:9b.
       OLLAMA_CONTEXT_LENGTH: "32768"
