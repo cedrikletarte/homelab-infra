@@ -34,8 +34,11 @@ the GPU VM), and the Proxmox firewall filters by VM, not by container.
   a file of the Secrets Repo too, delivered with the rules.
 - **Older messages:** the server only sorts what arrives. The rest of the mailbox is labelled once,
   by hand, with a command of the gatekeeper's container that renames, colours, adds and removes
-  labels under `Jarvis/` only, after a backup of every label. The owner's own labels are never
-  changed by Jarvis: the owner removes those that are no longer useful.
+  labels, after a backup of every label.
+- **Limit of the labels:** Jarvis only creates, adds and changes the labels of its list, checked by
+  the gatekeeper against the labels file. They have no prefix, as the owner prefers (amended
+  2026-12-30; they were under `Jarvis/`), so a label the owner already had with the same name is
+  shared. The owner's others are never changed: the owner removes those that are no longer useful.
 - **Data kept:** a SQLite database with message and conversation identifiers, senders, labels and
   dates. No body and no subject, neither there nor in the logs, which Dozzle shows.
 - **One exception, the Absence Summary:** a single file holds the few sentences written from the

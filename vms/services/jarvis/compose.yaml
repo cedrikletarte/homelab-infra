@@ -7,7 +7,7 @@ services:
   # The only container with the Gmail secret. It publishes no port: only the server reaches it, on
   # this stack's network, for a few actions that never send, delete nor move a message.
   gatekeeper:
-    image: ${JARVIS_REGISTRY}/jarvis:0.1.0
+    image: ${JARVIS_REGISTRY}/jarvis:0.3.0
     # A version is never pushed twice: pulled only when the VM does not have it yet.
     pull_policy: missing
     restart: unless-stopped
@@ -17,6 +17,9 @@ services:
       JARVIS_GMAIL_CLIENT_ID: ${JARVIS_GMAIL_CLIENT_ID}
       JARVIS_GMAIL_CLIENT_SECRET: ${JARVIS_GMAIL_CLIENT_SECRET}
       JARVIS_GMAIL_REFRESH_TOKEN: ${JARVIS_GMAIL_REFRESH_TOKEN}
+    volumes:
+      # The labels file, next to the rules: the only labels the gatekeeper creates or adds.
+      - /var/lib/docker-data/jarvis/rules:/rules:ro
     read_only: true
     cap_drop:
       - ALL
@@ -31,7 +34,7 @@ services:
       retries: 3
 
   server:
-    image: ${JARVIS_REGISTRY}/jarvis:0.1.0
+    image: ${JARVIS_REGISTRY}/jarvis:0.3.0
     pull_policy: missing
     restart: unless-stopped
     command: server

@@ -1,6 +1,6 @@
 # jarvis: Jarvis Server
 
-Labels the owner's email under `Jarvis/`, with the LLM of the GPU VM
+Labels the owner's email, with the LLM of the GPU VM
 ([ADR 0011](../../../docs/adr/0011-jarvis-server-as-a-custom-app.md)). It never sends, deletes,
 archives or moves a message. The code, its settings and its tests are in the project `jarvis` on
 the Forge.
@@ -22,8 +22,8 @@ A wrong label is corrected by hand in Gmail; Jarvis never comes back to a messag
 
 `files/mail-labels.json` of the Secrets Repo, encrypted like the rules, holds the names, definitions
 and colours, and the private groups (a school, an employer). Its format is in the README of the
-project `jarvis`. Deliver it with `mail-rules.yml`, then restart `jarvis-server-1`: an invalid file
-stops it, and its log says why.
+project `jarvis`. Deliver it with `mail-rules.yml`, then restart both containers: an invalid file
+stops them, and their logs say why.
 
 A label renamed there only is created anew. To rename the one that messages already have, or to
 reorganize the whole mailbox, use `relabel` in the gatekeeper (same README), after keeping what
@@ -130,5 +130,6 @@ OAuth client in Google Cloud, create another one, and authorize the mailbox agai
 
 ## Go back
 
-Delete `vms/services/jarvis/` (Doco-CD stops the stack), then delete the `Jarvis/` labels in Gmail:
+Delete `vms/services/jarvis/` (Doco-CD stops the stack), then delete its labels in Gmail
+(those of the labels file; the owner already had some of them):
 the messages stay as they are. Revoke the access as above.

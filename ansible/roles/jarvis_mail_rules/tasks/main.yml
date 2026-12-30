@@ -23,7 +23,7 @@
       no_log: true
       diff: false
 
-    # Read once, when the server starts: restart it after a change.
+    # Read once, when the two containers start: restart them after a change.
     - name: Labels
       ansible.builtin.copy:
         src: "{{ jarvis_mail_labels_source }}"
