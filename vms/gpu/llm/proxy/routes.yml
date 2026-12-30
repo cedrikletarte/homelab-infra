@@ -1,9 +1,19 @@
-# The only request that reaches Ollama from outside the stack: a chat, with the right token. Any
+# The only requests that reach Ollama from outside the stack: a chat, on the route of the token. Any
 # other one gets a 404: listing, downloading, replacing or deleting a model.
 http:
   routers:
+    # Jarvis Server, with Ollama's own API.
     chat:
       rule: Method(`POST`) && Path(`/api/chat`) && Header(`Authorization`, `Bearer {{ env "PROXY_TOKEN" }}`)
+      entryPoints:
+        - ollama
+      service: ollama
+      middlewares:
+        - without-token
+
+    # Hermes, with the OpenAI-compatible API.
+    hermes:
+      rule: Method(`POST`) && Path(`/v1/chat/completions`) && Header(`Authorization`, `Bearer {{ env "HERMES_PROXY_TOKEN" }}`)
       entryPoints:
         - ollama
       service: ollama

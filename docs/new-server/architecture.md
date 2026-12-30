@@ -349,8 +349,10 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
   memory, unloaded after 5 minutes, 4 GiB of VRAM asked to be left free for Plex and Immich
   (`LLAMA_ARG_FIT_TARGET`). Its API is not published: only Open WebUI, in the same
   stack, reaches it, and Jarvis Server through a proxy that asks for a token and lets only
-  `/api/chat` through (ADR 0011). Models are downloaded again, not backed up. `nvidia-persistenced` runs
-  before the containers start. The GPU keeps its stock power limit (260 W).
+  `/api/chat` through (ADR 0011). For its trials, Hermes has its own token there, for
+  `/v1/chat/completions` only, through an SSH tunnel. Two requests at once, of 65,536 tokens each.
+  Models are downloaded again, not backed up. `nvidia-persistenced` runs before the containers
+  start. The GPU keeps its stock power limit (260 W).
 - **Open WebUI:** SQLite, started empty; web search through SearXNG. Private name
   `open-webui.<private-zone>`.
 - **Gluetun** (in `downloads` and `searxng`): PIA over WireGuard, much faster than OpenVPN;
