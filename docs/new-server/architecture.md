@@ -346,7 +346,7 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
   ones; the firewall only lets 32400 in.
 - **Ollama:** default model `qwen4:35b-a3b`, split between the GPU and RAM, with `qwen3.5:9b` as
   the fallback ([ADR 0012](../adr/0012-the-gpu-vm-takes-8-gib-more-for-the-llm.md)); one model in
-  memory, unloaded after 5 minutes, 2 GiB of VRAM asked to be left free for Plex and Immich
+  memory, unloaded after 5 minutes, 4 GiB of VRAM asked to be left free for Plex and Immich
   (`LLAMA_ARG_FIT_TARGET`). Its API is not published: only Open WebUI, in the same
   stack, reaches it, and Jarvis Server through a proxy that asks for a token and lets only
   `/api/chat` through (ADR 0011). Models are downloaded again, not backed up. `nvidia-persistenced` runs

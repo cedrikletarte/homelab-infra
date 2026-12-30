@@ -36,8 +36,8 @@ still to be measured.
 - **Experiment VM:** it no longer fits beside the GPU VM at 20 GiB. To run one, the GPU VM first
   goes back to 12 GiB, and uses `qwen3.5:9b` meanwhile.
 - **Data disk:** the GPU VM's goes from 80 to 120 GiB. It was 90% full with both models.
-- **VRAM:** Ollama is asked to leave 2 GiB to Plex and Immich. (Amended 2026-12-29: it was 4 GiB.
-  Both use the GPU only now and then, and the owner prefers more of the model on it.)
+- **VRAM:** Ollama is asked to leave 4 GiB to Plex and Immich, instead of 2. (2 GiB was tried again
+  on 2026-12-30, and dropped: see the consequences.)
 - **Prompt cache:** capped at 1 GiB. Its default, 8 GiB, filled the VM's memory and got the model
   killed.
 - **Alert:** the host's low memory alert fires under 5% available instead of 10%. The VMs keep 10%.
@@ -47,9 +47,10 @@ still to be measured.
 - The host had 7 to 8% of its memory available during the trials and 17% at rest, against about
   23% before. The alert on memory pressure
   (PSI) is unchanged, and still tells a real shortage.
-- With 2 GiB asked for, about 1.3 GiB of VRAM was left with Qwen4 loaded. That should be enough for
-  one Plex transcode, but maybe not while Immich's models are loaded too: Plex or Immich can then
-  run out of VRAM. Going back is `LLAMA_ARG_FIT_TARGET: "4096"`, which left about 3 GiB.
+- With 4 GiB asked for, about 2.8 GiB of VRAM is left with Qwen4 loaded; with 2 GiB, 0.9 GiB. A 4K
+  Plex transcode takes about 750 MiB and an Immich search about 800 MiB: with 2 GiB asked for, each
+  worked alone, but a transcode while Immich also ran its image models ran out of VRAM, and both
+  failed. The model gained only about 2 tokens per second (from about 22 to 24).
 - The first answer after 5 idle minutes takes most of a minute. Jarvis Server needs a timeout that
   allows it.
 - Going back means the old sizes in `vm_table`, except the disk, which cannot shrink.
