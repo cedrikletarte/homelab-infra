@@ -350,7 +350,7 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
   (`LLAMA_ARG_FIT_TARGET`). Its API is not published: only Open WebUI, in the same
   stack, reaches it, and Jarvis Server through a proxy that asks for a token and lets only
   `/api/chat` through (ADR 0011). For its trials, Hermes has its own token there, for
-  `/v1/chat/completions` only, through an SSH tunnel. Two requests at once, of 65,536 tokens each.
+  `/v1/chat/completions` only, through an SSH tunnel. One request at a time, of 65,536 tokens.
   Models are downloaded again, not backed up. `nvidia-persistenced` runs before the containers
   start. The GPU keeps its stock power limit (260 W).
 - **Open WebUI:** SQLite, started empty; web search through SearXNG. Private name

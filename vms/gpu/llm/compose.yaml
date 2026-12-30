@@ -32,9 +32,9 @@ services:
       # Per request. Hermes refuses to start below 64,000 tokens. Every client keeps this size:
       # another one in a request reloads the model.
       OLLAMA_CONTEXT_LENGTH: "65536"
-      # Two requests at once, so that a question does not wait for the email being sorted. Ollama
-      # allocates the context twice.
-      OLLAMA_NUM_PARALLEL: "2"
+      # One request at a time: with two, a question asked while an email is sorted is written at 3 to
+      # 4 tokens per second, and at 15 instead of 20 the rest of the time.
+      OLLAMA_NUM_PARALLEL: "1"
       # llama.cpp, inside Ollama, keeps past prompts in RAM, up to 8 GiB by default: a series of
       # different prompts then runs the VM out of memory. In MiB.
       LLAMA_ARG_CACHE_RAM: "1024"
