@@ -3,7 +3,7 @@
 # Repo (its path is in inventories/prod). Empty, as in the lab: nothing is delivered.
 jarvis_mail_rules_source: ""
 # The labels, JSON: private too, delivered with the rules.
-jarvis_mail_labels_source: ""
+jarvis_mail_rules_labels_source: ""
 # On the data disk; mounted by vms/services/jarvis.
 jarvis_mail_rules_dir: "{{ vm_data_dir }}/jarvis/rules"
 # The user of the image, set in its Dockerfile.

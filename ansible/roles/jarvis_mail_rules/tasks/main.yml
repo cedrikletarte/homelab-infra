@@ -26,7 +26,7 @@
     # Read once, when the two containers start: restart them after a change.
     - name: Labels
       ansible.builtin.copy:
-        src: "{{ jarvis_mail_labels_source }}"
+        src: "{{ jarvis_mail_rules_labels_source }}"
         dest: "{{ jarvis_mail_rules_dir }}/mail-labels.json"
         owner: root
         group: "{{ jarvis_mail_rules_gid }}"
