@@ -29,9 +29,12 @@ services:
       OLLAMA_MAX_LOADED_MODELS: "1"
       OLLAMA_KEEP_ALIVE: 5m
       LLAMA_ARG_FIT_TARGET: "4096"
-      # The default, 4096 tokens, is too short for web search results or a pasted log. 32k costs
-      # about 1 GB of VRAM on qwen3.5:9b.
-      OLLAMA_CONTEXT_LENGTH: "32768"
+      # Per request. Hermes refuses to start below 64,000 tokens. Every client keeps this size:
+      # another one in a request reloads the model.
+      OLLAMA_CONTEXT_LENGTH: "65536"
+      # Two requests at once, so that a question does not wait for the email being sorted. Ollama
+      # allocates the context twice.
+      OLLAMA_NUM_PARALLEL: "2"
       # llama.cpp, inside Ollama, keeps past prompts in RAM, up to 8 GiB by default: a series of
       # different prompts then runs the VM out of memory. In MiB.
       LLAMA_ARG_CACHE_RAM: "1024"

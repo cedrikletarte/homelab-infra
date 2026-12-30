@@ -46,6 +46,10 @@ services:
       JARVIS_MODEL_URL: ${JARVIS_MODEL_URL}
       JARVIS_MODEL_TOKEN: ${JARVIS_MODEL_TOKEN}
       JARVIS_MODEL: qwen4:35b-a3b
+      # The size set on Ollama (OLLAMA_CONTEXT_LENGTH): another one would reload the model. In
+      # seconds: a call may share the GPU with a second request.
+      JARVIS_MODEL_CONTEXT: "65536"
+      JARVIS_MODEL_TIMEOUT: "600"
       JARVIS_API_TOKEN: ${JARVIS_API_TOKEN}
     ports:
       - "8081:8080"   # API of the Absence Summary: Traefik, from the Platform VM only (firewall)
