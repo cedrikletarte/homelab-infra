@@ -3,7 +3,7 @@
 # opens a merge request for each version. Setup, updates and restore: README.md.
 services:
   hermes:
-    image: ${HERMES_REGISTRY}/hermes:0.3.0
+    image: ${HERMES_REGISTRY}/hermes:0.3.1
     # A version is never pushed twice: pulled only when the VM does not have it yet.
     pull_policy: missing
     restart: unless-stopped
