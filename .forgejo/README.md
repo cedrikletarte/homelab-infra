@@ -75,4 +75,4 @@ copy in the Secrets Repo (ADR 0006).
 10. In the portfolio project's *Settings > Actions > Secrets*: `REGISTRY_TOKEN`, an access token
     of the owner with the scope `package` read and write. A tag `vX.Y.Z` there releases the
     image `portfolio:X.Y.Z` (the project's `.forgejo/workflows/ci.yml`). The same in the project
-    `jarvis`, for the image `jarvis:X.Y.Z`, and in the project `hermes`.
+    `jarvis`, for the image `mail-gatekeeper:X.Y.Z`, and in the project `hermes`.

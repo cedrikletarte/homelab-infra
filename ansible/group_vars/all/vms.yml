@@ -234,6 +234,8 @@ vms:
       - { comment: "SearXNG, for the web search of Open WebUI and Hermes", source: "{{ vm_ips.gpu }},{{ vm_ips.assistant }}", proto: tcp, dport: 8080 }
       - { comment: "Jarvis Server's Absence Summary, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 8081 }
       - { comment: "Jarvis Server's metrics, scraped by Prometheus", source: "{{ vm_ips.monitoring }}", proto: tcp, dport: 9091 }
+      - { comment: "Mail Gatekeeper, for Hermes", source: "{{ vm_ips.assistant }}", proto: tcp, dport: 8090 }
+      - { comment: "Mail Gatekeeper's metrics, scraped by Prometheus", source: "{{ vm_ips.monitoring }}", proto: tcp, dport: 9092 }
     vzdump: true
     # Homarr's board, users and integrations: a consistent copy of its SQLite database (node's own
     # module, the image has no sqlite3) and the certificates it trusts, not its Redis cache. The
@@ -265,6 +267,7 @@ vms:
     lan_out:
       - { comment: Proxy in front of Ollama, dest: "{{ vm_ips.gpu }}", proto: tcp, dport: 11435 }
       - { comment: SearXNG, dest: "{{ vm_ips.services }}", proto: tcp, dport: 8080 }
+      - { comment: Mail Gatekeeper, dest: "{{ vm_ips.services }}", proto: tcp, dport: 8090 }
       - { comment: FlareSolverr, dest: "{{ vm_ips.media }}", proto: tcp, dport: 8191 }
       - { comment: Prometheus, dest: "{{ vm_ips.monitoring }}", proto: tcp, dport: 9090 }
       - { comment: "Forgejo's registry through Traefik, for the image", dest: "{{ vm_ips.platform }}", proto: tcp, dport: 443 }

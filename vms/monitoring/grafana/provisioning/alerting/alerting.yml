@@ -507,6 +507,84 @@ groups:
         annotations:
           summary: "Jarvis Server's rules file is missing, empty or unreadable: it uses the last valid version. Correct mail-rules.md in the Secrets Repo, then run ansible/mail-rules.yml."
 
+      # --- Mail Gatekeeper and Hermes: a stopped gatekeeper is "Metrics source down" ------------
+      - uid: hermes-silent
+        title: Hermes silent
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                time() - mail_gatekeeper_last_call_timestamp_seconds > 1800
+          - *threshold
+        for: 5m
+        labels: { severity: normal }
+        annotations:
+          summary: 'Hermes has not asked for emails to sort for 30 minutes: it is stopped, or its jobs are. vms/services/mail-gatekeeper/README.md.'
+
+      - uid: gatekeeper-sorting-stopped
+        title: Email sorting by Hermes stopped
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # Quiet while Hermes is silent, which has its own alert.
+              expr: >-
+                ((time() - mail_gatekeeper_last_progress_timestamp_seconds > 3600)
+                * on(instance) group_left(cause) (mail_gatekeeper_sorting_stopped == 1)
+                or (time() - mail_gatekeeper_last_progress_timestamp_seconds > 3600)
+                unless on(instance) (mail_gatekeeper_sorting_stopped == 1))
+                unless on(instance) (time() - mail_gatekeeper_last_call_timestamp_seconds > 1800)
+          - *threshold
+        for: 5m
+        labels: { severity: normal }
+        annotations:
+          summary: 'Hermes has sorted no email for an hour, cause: {{ or (index .Labels "cause") "unknown" }}. New messages wait. vms/services/mail-gatekeeper/README.md says what to do for each cause.'
+
+      - uid: gatekeeper-answers-unusable
+        title: Model answers unusable
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                mail_gatekeeper_unusable_answers >= 3
+          - *threshold
+        for: 0s
+        labels: { severity: normal }
+        annotations:
+          summary: 'The last {{ printf "%.0f" (index .Values "A").Value }} emails went to the owner to sort: the answers of Hermes were invalid.'
+
+      - uid: gatekeeper-rules-unreadable
+        title: Email rules unreadable (gatekeeper)
+        <<: *rule
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                1 - mail_gatekeeper_rules_readable > 0
+          - *threshold
+        for: 15m
+        labels: { severity: normal }
+        annotations:
+          summary: "The Mail Gatekeeper cannot read its rules file: it uses the last valid version. Correct mail-rules.md in the Secrets Repo, then run ansible/mail-rules.yml."
+
       # --- Backups: the nights are healthchecks.io's ------------------------------------------
       - uid: backup-weekly-failed
         title: Weekly backup job failed

@@ -18,5 +18,5 @@ doco_cd_sync_windows: []
 doco_cd_excluded_stacks:
   platform: [cloudflared, cloudflare-ddns]
   gpu: [nvidia-gpu-exporter]
-  services: [jarvis]
+  services: [jarvis, mail-gatekeeper]
   assistant: [hermes]
