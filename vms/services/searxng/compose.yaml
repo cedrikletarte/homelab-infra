@@ -13,7 +13,7 @@
 services:
   gluetun:
     # A release tag, never latest. Updated by hand, with the one of the downloads stack (Media VM).
-    image: qmcgaw/gluetun:v3.41.3
+    image: qmcgaw/gluetun:v3.41.4
     restart: unless-stopped
     environment:
       TZ: America/Toronto

@@ -3,7 +3,7 @@
 # (vms/platform/traefik/routes/vaultwarden.yml).
 services:
   vaultwarden:
-    image: vaultwarden/server:1.37.5
+    image: vaultwarden/server:1.38.0
     restart: unless-stopped
     environment:
       TZ: America/Toronto
