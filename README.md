@@ -34,7 +34,7 @@ Private values (addresses, domain, user names) and secrets are never in this rep
 | Media | `downloads` (Gluetun, qBittorrent, Sonarr, Radarr, Lidarr, Prowlarr, Recyclarr, FlareSolverr), `seerr` |
 | Personal Data | `immich`, `nextcloud`, `vaultwarden` |
 | GPU | `plex`, `immich-ml`, `llm` (Ollama, a proxy for Hermes), `nvidia-gpu-exporter` |
-| Services | `homarr`, `searxng` (with its own Gluetun), `portfolio`, `mail-gatekeeper`, `flaresolverr` |
+| Services | `homarr`, `searxng` (with its own Gluetun), `portfolio`, `mail-gatekeeper`, `connections`, `flaresolverr` |
 | Assistant | `hermes` |
 | Every VM | `node-exporter`, `cadvisor`, `dozzle-agent` (`vms/common/`) |
 

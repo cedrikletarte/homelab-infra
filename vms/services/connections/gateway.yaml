@@ -1,0 +1,38 @@
+# The gateway (agentgateway): what each client may reach, and with which access. The names in
+# braces come from the container's environment, in the comments too; a missing one stops its start.
+# Check a change with check.sh.
+#
+# A new connection is one target and one rule here, and nothing in Hermes (README.md).
+mcp:
+  port: 3000
+  # Tools are named <target>_<tool>, so that two connections never clash.
+  prefixMode: always
+  # A service that is down must not cut the others.
+  failureMode: failOpen
+  policies:
+    apiKey:
+      mode: strict
+      keys:
+        - key: ${HERMES_KEY}
+          metadata: {client: hermes}
+        # Our own tools, which read some services through this gateway.
+        - key: ${TOOLS_KEY}
+          metadata: {client: tools}
+    # What no rule names is hidden and refused, a tool that a service adds later included.
+    mcpAuthorization:
+      rules:
+        - 'apiKey.client == "hermes" && mcp.tool.target == "home"'
+        # Too slow for Hermes, which has to ask for each calendar: home_agenda reads them all.
+        - 'apiKey.client == "tools" && mcp.tool.target == "google-calendar" && mcp.tool.name in ["list_calendars", "list_events"]'
+  targets:
+    # Our own tools: one file each in tools/.
+    - name: home
+      mcp: {host: "http://tools:8000/mcp"}
+    # Google's own server. The access is read only (README.md), so Google refuses writing too.
+    - name: google-calendar
+      mcp: {host: "https://calendarmcp.googleapis.com/mcp/v1"}
+      policies:
+        backendAuth:
+          gcp:
+            type: accessToken
+            credential: '{"type": "authorized_user", "client_id": "${GOOGLE_CLIENT_ID}", "client_secret": "${GOOGLE_CLIENT_SECRET}", "refresh_token": "${GOOGLE_REFRESH_TOKEN}"}'

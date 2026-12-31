@@ -213,10 +213,11 @@ it through Traefik.
 | Runner VM | Platform VM (Traefik `private`), then Forge VM | Fetching jobs, checkouts, pushing `production` |
 | Personal Data VM (Immich) | GPU VM | Immich machine learning |
 | Services VM (Homarr) | GPU VM, Media VM | Plex, qBittorrent, Prowlarr, Radarr, Sonarr |
+| Services VM (`connections`) | Media VM | Seerr, Radarr, Sonarr |
 | Services VM (Homarr) | Hypervisor Host | Proxmox API, read-only |
 | Media VM (Seerr, the *arr) | GPU VM | Plex |
 | Assistant VM (Hermes) | GPU VM | The proxy in front of Ollama |
-| Assistant VM (Hermes) | Services VM, Media VM, Monitoring VM | SearXNG and the Mail Gatekeeper, FlareSolverr, Prometheus |
+| Assistant VM (Hermes) | Services VM, Media VM, Monitoring VM | SearXNG, the Mail Gatekeeper and the gateway of the connections, FlareSolverr, Prometheus |
 | Assistant VM (Hermes) | Owner's personal computer | The voice: transcription and speech |
 | Owner's personal computer | Services VM | FlareSolverr |
 | Hypervisor Host | Every VM | SSH for backup dumps |
@@ -321,6 +322,7 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 | Services | `searxng` | SearXNG, its own Gluetun | Private | none |
 | Services | `portfolio` | Portfolio (Custom App) | Public (tunnel) | none |
 | Services | `mail-gatekeeper` | Mail Gatekeeper (Custom App) | Private (the Absence Summary only) | none (rebuilt from the mailbox) |
+| Services | `connections` | The gateway of Hermes's connections (agentgateway), our own tools | none (reached by Hermes) | none |
 | Services | `flaresolverr` | FlareSolverr for Claude Code | Private (one machine) | none |
 | Assistant | `hermes` | Hermes (Custom App), the owner's assistant | Private | Memory and scheduled tasks Critical |
 | Host | Samba LXC | Shares `samba` and `media` | Private | none (`samba` is not Critical, section 9) |
@@ -388,6 +390,9 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
   ([ADR 0011](../adr/0011-jarvis-server-as-a-custom-app.md)). Only it has the Gmail secret. It serves
   the Absence Summary, which the owner's personal computer reads at `jarvis.<private-zone>` with a
   token. Its sorting rules are a file of the Secrets Repo, delivered by `ansible/mail-rules.yml`.
+- **Connections:** what Hermes reaches the owner's applications through
+  ([ADR 0014](../adr/0014-one-gateway-for-the-connections-of-hermes.md)). The gateway holds every access and lets through
+  the tools it names, nothing else. Adding one: `vms/services/connections/README.md`.
 - **Dozzle:** the UI in the Monitoring VM reads the agent of every VM. Logs can hold secrets
   and the private names are open to the whole LAN: Dozzle has one read-only account, and
   Prometheus, which has no login, gets one from Traefik. Grafana has its own.

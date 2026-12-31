@@ -1,0 +1,61 @@
+# The connections of Hermes to applications (ADR 0014): one gateway, which holds every access, and our
+# own small tools. Hermes only knows the gateway's address. Setup, and how to add a connection: README.md.
+#
+# Nothing to back up: no data, and the accesses are in the Secrets Repo.
+services:
+  gateway:
+    image: ghcr.io/agentgateway/agentgateway:v1.9.0
+    restart: unless-stopped
+    command: ["-f", "/etc/connections/gateway.yaml"]
+    environment:
+      HERMES_KEY: ${CONNECTIONS_HERMES_KEY}
+      TOOLS_KEY: ${CONNECTIONS_TOOLS_KEY}
+      SESSION_KEY: ${CONNECTIONS_SESSION_KEY}
+      GOOGLE_CLIENT_ID: ${CONNECTIONS_GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${CONNECTIONS_GOOGLE_CLIENT_SECRET}
+      GOOGLE_REFRESH_TOKEN: ${CONNECTIONS_GOOGLE_REFRESH_TOKEN}
+    ports:
+      - "8091:3000"   # Hermes, from the Assistant VM only (firewall)
+    volumes:
+      - ./gateway.yaml:/etc/connections/gateway.yaml:ro
+    depends_on:
+      tools:
+        condition: service_healthy
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # No healthcheck: the image holds the program and nothing else, not even a shell.
+
+  tools:
+    image: python:3.15.3-alpine
+    restart: unless-stopped
+    command: ["python", "/tools/server.py"]
+    init: true  # Python as the first process would ignore the order to stop.
+    user: "65534:65534"
+    environment:
+      TZ: America/Toronto
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+      GATEWAY_URL: http://gateway:3000/mcp
+      GATEWAY_KEY: ${CONNECTIONS_TOOLS_KEY}
+      SEERR_URL: http://${CONNECTIONS_MEDIA_VM_IP}:5055
+      SEERR_KEY: ${CONNECTIONS_SEERR_API_KEY}
+      SONARR_URL: http://${CONNECTIONS_MEDIA_VM_IP}:8989
+      SONARR_KEY: ${CONNECTIONS_SONARR_API_KEY}
+      RADARR_URL: http://${CONNECTIONS_MEDIA_VM_IP}:7878
+      RADARR_KEY: ${CONNECTIONS_RADARR_API_KEY}
+    volumes:
+      - ./tools:/tools:ro
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/healthz', timeout=4)"]
+      start_period: 10s
+      interval: 30s
+      timeout: 5s
+      retries: 3

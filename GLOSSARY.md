@@ -112,6 +112,10 @@ _Avoid_: Jarvis (the whole assistant), Jarvis Server (the program it replaces)
 The Custom App without AI that is the only one with access to the owner's mailbox. It offers Hermes a few actions, and decides the labels itself.
 _Avoid_: Jarvis Server, gatekeeper (alone, when it may be unclear)
 
+**Connection**:
+An application that Hermes may use for the owner, such as their agenda, with the few actions allowed on it. All of them go through one gateway in the homelab, never through a service of Hermes's makers.
+_Avoid_: Connector (the hosted ones of Nous Research), plugin, integration
+
 **Jarvis Server**:
 The Custom App that sorted email and wrote the Absence Summary before Hermes and the Mail Gatekeeper. It goes away with the switch to them.
 _Avoid_: Hermes, engine

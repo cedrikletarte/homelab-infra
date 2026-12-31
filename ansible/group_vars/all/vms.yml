@@ -116,11 +116,11 @@ vms:
     doco_cd: true
     firewall_rules:
       - { comment: "qBittorrent, routed by Traefik and read by Homarr", source: "{{ vm_ips.platform }},{{ vm_ips.services }}", proto: tcp, dport: 8080 }
-      - { comment: "Radarr, routed by Traefik and read by Homarr", source: "{{ vm_ips.platform }},{{ vm_ips.services }}", proto: tcp, dport: 7878 }
-      - { comment: "Sonarr, routed by Traefik and read by Homarr", source: "{{ vm_ips.platform }},{{ vm_ips.services }}", proto: tcp, dport: 8989 }
+      - { comment: "Radarr, for Traefik, Homarr and the connections", source: "{{ vm_ips.platform }},{{ vm_ips.services }}", proto: tcp, dport: 7878 }
+      - { comment: "Sonarr, for Traefik, Homarr and the connections", source: "{{ vm_ips.platform }},{{ vm_ips.services }}", proto: tcp, dport: 8989 }
       - { comment: "Lidarr, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 8686 }
       - { comment: "Prowlarr, routed by Traefik and read by Homarr", source: "{{ vm_ips.platform }},{{ vm_ips.services }}", proto: tcp, dport: 9696 }
-      - { comment: "Seerr, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 5055 }
+      - { comment: "Seerr, for Traefik and the connections", source: "{{ vm_ips.platform }},{{ vm_ips.services }}", proto: tcp, dport: 5055 }
       - { comment: "FlareSolverr, for the pages Hermes reads", source: "{{ vm_ips.assistant }}", proto: tcp, dport: 8191 }
     # Torrents and indexers run whatever comes from the Internet: on the LAN, the VM reaches Plex
     # and Doco-CD's flows (vm_lan_out_doco_cd), nothing else.
@@ -234,6 +234,7 @@ vms:
       - { comment: "Jarvis Server's Absence Summary, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 8081 }
       - { comment: "Jarvis Server's metrics, scraped by Prometheus", source: "{{ vm_ips.monitoring }}", proto: tcp, dport: 9091 }
       - { comment: "Mail Gatekeeper, for Hermes", source: "{{ vm_ips.assistant }}", proto: tcp, dport: 8090 }
+      - { comment: "Gateway of the connections, for Hermes", source: "{{ vm_ips.assistant }}", proto: tcp, dport: 8091 }
       - { comment: "Mail Gatekeeper's metrics, scraped by Prometheus", source: "{{ vm_ips.monitoring }}", proto: tcp, dport: 9092 }
     vzdump: true
     # Homarr's board, users and integrations: a consistent copy of its SQLite database (node's own
@@ -267,6 +268,7 @@ vms:
       - { comment: Proxy in front of Ollama, dest: "{{ vm_ips.gpu }}", proto: tcp, dport: 11435 }
       - { comment: SearXNG, dest: "{{ vm_ips.services }}", proto: tcp, dport: 8080 }
       - { comment: Mail Gatekeeper, dest: "{{ vm_ips.services }}", proto: tcp, dport: 8090 }
+      - { comment: Gateway of the connections, dest: "{{ vm_ips.services }}", proto: tcp, dport: 8091 }
       - { comment: FlareSolverr, dest: "{{ vm_ips.media }}", proto: tcp, dport: 8191 }
       - { comment: Prometheus, dest: "{{ vm_ips.monitoring }}", proto: tcp, dport: 9090 }
       - { comment: "The voice, on the owner's personal computer", dest: "{{ personal_computer_address }}", proto: tcp, dport: 8770 }

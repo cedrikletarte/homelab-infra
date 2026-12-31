@@ -39,3 +39,4 @@ A new decision that only adds to an older one (an exception, a new case) does no
 | [0011](0011-jarvis-server-as-a-custom-app.md) | Jarvis Server is a Custom App in the Services VM, and reaches Ollama through a proxy | Superseded by 0013 |
 | [0012](0012-the-gpu-vm-takes-8-gib-more-for-the-llm.md) | The GPU VM takes 8 GiB of the host's spare memory to run a larger LLM | Accepted |
 | [0013](0013-one-local-hermes-with-a-mail-gatekeeper.md) | One local Hermes is the whole assistant, and only the Mail Gatekeeper reaches the mailbox | Accepted |
+| [0014](0014-one-gateway-for-the-connections-of-hermes.md) | Hermes reaches applications through one gateway of our own | Accepted |
