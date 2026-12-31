@@ -2,8 +2,6 @@
 # owner's mailbox, without AI. Hermes (vms/assistant/hermes) sorts the email through it. The CI of
 # the project `jarvis` builds the image into the Forge's registry. Setup and alerts: README.md.
 #
-# Dry run: the Gmail secret below is invented, so Google refuses it and nothing reaches the mailbox.
-#
 # Nothing to back up: a lost database is rebuilt from the last 7 days of the inbox.
 services:
   gatekeeper:
@@ -14,9 +12,9 @@ services:
     command: gatekeeper
     environment:
       TZ: America/Toronto
-      JARVIS_GMAIL_CLIENT_ID: dry-run
-      JARVIS_GMAIL_CLIENT_SECRET: dry-run
-      JARVIS_GMAIL_REFRESH_TOKEN: dry-run
+      JARVIS_GMAIL_CLIENT_ID: ${JARVIS_GMAIL_CLIENT_ID}
+      JARVIS_GMAIL_CLIENT_SECRET: ${JARVIS_GMAIL_CLIENT_SECRET}
+      JARVIS_GMAIL_REFRESH_TOKEN: ${JARVIS_GMAIL_REFRESH_TOKEN}
       # What Hermes presents, one per use.
       JARVIS_SORTING_TOKEN: ${MAIL_GATEKEEPER_SORTING_TOKEN}
       JARVIS_SUMMARY_TOKEN: ${MAIL_GATEKEEPER_SUMMARY_TOKEN}
@@ -26,7 +24,7 @@ services:
     ports:
       - "8090:8090"   # MCP: Hermes, from the Assistant VM only (firewall)
       - "9092:9090"   # metrics, scraped by Prometheus (firewall)
-      # The API of the Absence Summary (8080) is published at the switch.
+      - "8081:8080"   # API of the Absence Summary: Traefik, from the Platform VM only (firewall)
     volumes:
       # The sorting rules and labels, delivered by Ansible (role jarvis_mail_rules). The folder rather
       # than the file: a new version is another file, which a mounted file would hide.

@@ -320,7 +320,7 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 | Services | `homarr` | Homarr | Private | Critical |
 | Services | `searxng` | SearXNG, its own Gluetun | Private | none |
 | Services | `portfolio` | Portfolio (Custom App) | Public (tunnel) | none |
-| Services | `mail-gatekeeper` | Mail Gatekeeper (Custom App), in a dry run | none (reached by Hermes) | none (rebuilt from the mailbox) |
+| Services | `mail-gatekeeper` | Mail Gatekeeper (Custom App) | Private (the Absence Summary only) | none (rebuilt from the mailbox) |
 | Services | `flaresolverr` | FlareSolverr for Claude Code | Private (one machine) | none |
 | Assistant | `hermes` | Hermes (Custom App), the owner's assistant | Private | Memory and scheduled tasks Critical |
 | Host | Samba LXC | Shares `samba` and `media` | Private | none (`samba` is not Critical, section 9) |
@@ -387,10 +387,11 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
   Samba LXC show through Homarr's Proxmox integration instead, with the read-only account
   `homarr@pve` (role `PVEAuditor`, made by `pve_base`) and an API token made by hand, which
   only Homarr keeps (encrypted).
-- **Mail Gatekeeper:** what Hermes will sort the email through
+- **Mail Gatekeeper:** what Hermes sorts the email through
   ([ADR 0013](../adr/0013-one-local-hermes-with-a-mail-gatekeeper.md)), in place of Jarvis Server
-  ([ADR 0011](../adr/0011-jarvis-server-as-a-custom-app.md)). In a dry run for now, with an invented Gmail
-  secret. Its sorting rules are a file of the Secrets Repo, delivered by `ansible/mail-rules.yml`.
+  ([ADR 0011](../adr/0011-jarvis-server-as-a-custom-app.md)). Only it has the Gmail secret. It serves
+  the Absence Summary, which the owner's personal computer reads at `jarvis.<private-zone>` with a
+  token. Its sorting rules are a file of the Secrets Repo, delivered by `ansible/mail-rules.yml`.
 - **Dozzle:** the UI in the Monitoring VM reads the agent of every VM. Logs can hold secrets
   and the private names are open to the whole LAN: Dozzle has one read-only account, and
   Prometheus, which has no login, gets one from Traefik. Grafana has its own.

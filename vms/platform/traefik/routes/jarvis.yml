@@ -1,5 +1,6 @@
-# The Absence Summary of Jarvis Server, in the Services VM (vms/services/jarvis): private only, for
-# the owner's personal computer, which presents a token. Its metrics are on another port.
+# The Absence Summary, from the Mail Gatekeeper in the Services VM (vms/services/mail-gatekeeper):
+# private only, for the owner's personal computer, which presents a token. Its metrics are on another
+# port.
 http:
   routers:
     jarvis:

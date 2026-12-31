@@ -2,7 +2,7 @@
 
 One Hermes for everything ([ADR 0013](../../../docs/adr/0013-one-local-hermes-with-a-mail-gatekeeper.md)).
 The image, its settings and its tests are in the project `hermes` on the Forge. For now: the chats, in
-writing, and the two email jobs in a dry run (`../../services/mail-gatekeeper`). The voice comes with its own
+writing, and the two email jobs (`../../services/mail-gatekeeper`). The voice comes with its own
 variables.
 
 ## Put it into service

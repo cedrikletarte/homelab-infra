@@ -2,7 +2,7 @@
 
 Gives Hermes the few actions it has on the email ([ADR 0013](../../../docs/adr/0013-one-local-hermes-with-a-mail-gatekeeper.md)).
 It never sends, deletes, archives or moves a message. The code, its settings and its tests are in the
-project `jarvis` on the Forge. **For now a dry run:** the Gmail secret here is invented.
+project `jarvis` on the Forge.
 
 ## Change the sorting rules
 
@@ -28,27 +28,39 @@ A label renamed there only is created anew. To rename the one that messages alre
 reorganize the whole mailbox, use `relabel` (same README) with Hermes's sorting job stopped,
 after keeping what `relabel state` prints: it is the backup.
 
-## Put the dry run into service
+## Put it into service
 
 A push to `main` deploys, so the variables always go first, with Ansible run from the branch before its
-merge.
+merge. Never two programs that sort: they would both label the same messages.
 
-1. **Secrets Repo:** `MAIL_GATEKEEPER_SORTING_TOKEN`, `MAIL_GATEKEEPER_SUMMARY_TOKEN` and
-   `MAIL_GATEKEEPER_CHATS_TOKEN` in `vm_env.services` (`openssl rand -hex 32` each); in `vm_env.assistant`,
-   `HERMES_MAIL_GATEKEEPER_URL` and the first two again, as `HERMES_MAIL_SORTING_TOKEN` and
-   `HERMES_MAIL_SUMMARY_TOKEN`. Dummy values in the lab's.
+1. **Secrets Repo:** the `MAIL_GATEKEEPER_*` and `JARVIS_*` keys of `../.env.example` in
+   `vm_env.services`; in `vm_env.assistant`, `HERMES_MAIL_GATEKEEPER_URL` and the three tokens again, as
+   `HERMES_MAIL_*_TOKEN`. Dummy values in the lab's.
 2. **Firewall, then the variables:** `host.yml`, `vms.yml -e vm=services`, `vms.yml -e vm=assistant`.
-3. **Merge the branch.**
+3. **Jarvis Server's stack leaves the repo.** Doco-CD stops nothing by itself: once this is deployed, in the
+   Services VM, `docker compose -p jarvis down` (without `-v`: its volume serves to go back), then
+   `docker ps -a` shows no `jarvis-` container any more. New messages wait.
+4. **The gatekeeper gets the Gmail secret.** It reads the last 7 days again and skips what has a label.
 
-Then see each alert, during the day (from 23:00 to 06:00, Discord gets nothing):
+Then check, during the day (from 23:00 to 06:00, Discord gets nothing):
 
-- after an hour, "Email sorting by Hermes stopped" says `gmail_denied`: this is the expected state;
-- `hermes-hermes-1` stopped for 35 minutes: "Hermes silent", and the alert above goes quiet;
-- `mail-gatekeeper-gatekeeper-1` stopped for 15 minutes: "Metrics source down".
+- a message sent to oneself gets its label within 10 minutes, one with orders to the model too;
+- `curl https://jarvis.<private-zone>/summary` answers 401, and the summary with
+  `-H "Authorization: Bearer <JARVIS_API_TOKEN>"`;
+- in a chat, Hermes finds an email, and never shows a login code;
+- `llm-proxy-1` of the GPU VM stopped for more than an hour while a message waits: "Email sorting by
+  Hermes stopped" says `no_answer`. Doco-CD starts a stopped container again: stop `doco-cd-app-1` of that
+  VM first, and start both again afterwards.
 
-Doco-CD starts a stopped container again: stop `doco-cd-app-1` of that VM first, and start both again
-afterwards. `no_answer` (the proxy of Ollama stopped) and "Model answers unusable" need waiting emails, so
-they are seen at the switch.
+## Go back to Jarvis Server
+
+Possible for two weeks after the switch, while its image and its variables are kept. In this order, from a
+branch, each commit pushed once the one before is seen deployed:
+
+1. Revert the commit that gave the Gmail secret here: this gatekeeper cannot sort any more, which
+   `gmail_denied` in its logs confirms.
+2. Revert the commit that removed Jarvis Server, its alerts included. It reads the last 7 days again and
+   skips what has a label.
 
 ## When the sorting stops
 
@@ -56,7 +68,7 @@ New messages wait and are sorted afterwards. The alert gives the cause:
 
 | Cause | What to do |
 |---|---|
-| `gmail_denied` | Expected during the dry run. Then: changing the Google password revokes the access: authorize the mailbox again, below |
+| `gmail_denied` | Changing the Google password revokes the access: authorize the mailbox again, below |
 | `gmail_unreachable` | Gmail or the Internet |
 | `no_answer` | Hermes calls but does not sort: the stack `llm` of the GPU VM (Ollama, its proxy, the token), then Hermes's logs |
 | `no_rules` | No valid rules file was ever delivered: `mail-rules.yml` |

@@ -16,10 +16,11 @@ services:
       FLARESOLVERR_URL: ${HERMES_FLARESOLVERR_URL}
       PROMETHEUS_URL: ${HERMES_PROMETHEUS_URL}
       HOMELAB_ALERTS_FILE: /homelab/alerting/alerting.yml
-      # The two email jobs. The chats get their token at the switch (vms/services/mail-gatekeeper).
+      # The two email jobs, and the search and reading of emails in the chats.
       MAIL_GATEKEEPER_URL: ${HERMES_MAIL_GATEKEEPER_URL}
       MAIL_SORTING_TOKEN: ${HERMES_MAIL_SORTING_TOKEN}
       MAIL_SUMMARY_TOKEN: ${HERMES_MAIL_SUMMARY_TOKEN}
+      MAIL_CHATS_TOKEN: ${HERMES_MAIL_CHATS_TOKEN}
       WEBAPP_PUBLIC_URL: ${HERMES_PUBLIC_URL}
       # The only proxy whose headers are believed.
       TRAEFIK_IP: ${HERMES_TRAEFIK_VM_IP}
