@@ -218,6 +218,7 @@ it through Traefik.
 | Media VM (Seerr, the *arr) | GPU VM | Plex |
 | Assistant VM (Hermes) | GPU VM | The proxy in front of Ollama |
 | Assistant VM (Hermes) | Services VM, Media VM, Monitoring VM | SearXNG and the Mail Gatekeeper, FlareSolverr, Prometheus |
+| Assistant VM (Hermes) | Owner's personal computer | The voice: transcription and speech |
 | Owner's personal computer | Services VM | FlareSolverr |
 | Hypervisor Host | Every VM | SSH for backup dumps |
 | Hypervisor Host | Backup Host | rest-server |

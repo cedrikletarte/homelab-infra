@@ -270,6 +270,7 @@ vms:
       - { comment: Mail Gatekeeper, dest: "{{ vm_ips.services }}", proto: tcp, dport: 8090 }
       - { comment: FlareSolverr, dest: "{{ vm_ips.media }}", proto: tcp, dport: 8191 }
       - { comment: Prometheus, dest: "{{ vm_ips.monitoring }}", proto: tcp, dport: 9090 }
+      - { comment: "The voice, on the owner's personal computer", dest: "{{ personal_computer_address }}", proto: tcp, dport: 8770 }
       - { comment: "Forgejo's registry through Traefik, for the image", dest: "{{ vm_ips.platform }}", proto: tcp, dport: 443 }
     # Traefik leads to every private name: for Docker, which pulls the image, not for Hermes.
     containers_refused:

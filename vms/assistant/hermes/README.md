@@ -1,9 +1,8 @@
 # hermes: the owner's assistant
 
 One Hermes for everything ([ADR 0013](../../../docs/adr/0013-one-local-hermes-with-a-mail-gatekeeper.md)).
-The image, its settings and its tests are in the project `hermes` on the Forge. For now: the chats, in
-writing, and the two email jobs (`../../services/mail-gatekeeper`). The voice comes with its own
-variables.
+The image, its settings and its tests are in the project `hermes` on the Forge. It runs the
+chats, written and spoken, and the two email jobs (`../../services/mail-gatekeeper`).
 
 ## Put it into service
 
@@ -34,6 +33,18 @@ Then check:
       docker exec hermes-hermes-1 curl -m 5 -so /dev/null -w '%{http_code}\n' http://<services-vm-ip>:8080   # 200
 
 - The next night, `hermes.tar` is in the dumps.
+
+## The voice
+
+The ears, the voice and the actions are on the owner's personal computer, in the project `jarvis-voice`; its
+README installs them. Its address must not change: reserve the cable's in the router. Then:
+
+1. **Secrets Repo:** in `vm_env.assistant`, `HERMES_VOICE_URL`, `HERMES_VOICE_KEY` and `HERMES_PC_COMMAND`.
+2. **Firewall, then the variables:** `host.yml`, `vms.yml -e vm=assistant`.
+3. **On the personal computer:** this VM's address in `VOICE_ALLOWED`, and in the firewall (`jarvis-voice`).
+4. **Merge the branch.** With the voice on, from the container: `curl -s http://<its address>:8770/health`.
+
+With the computer off, Hermes answers in writing as usual.
 
 ## Update
 

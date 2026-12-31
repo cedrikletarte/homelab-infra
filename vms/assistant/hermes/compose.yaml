@@ -21,6 +21,11 @@ services:
       MAIL_SORTING_TOKEN: ${HERMES_MAIL_SORTING_TOKEN}
       MAIL_SUMMARY_TOKEN: ${HERMES_MAIL_SUMMARY_TOKEN}
       MAIL_CHATS_TOKEN: ${HERMES_MAIL_CHATS_TOKEN}
+      # The owner's personal computer (project jarvis-voice): its ears and voice, and the command that
+      # acts on it, which only Hermes Light runs, there.
+      VOICE_URL: ${HERMES_VOICE_URL}
+      VOICE_KEY: ${HERMES_VOICE_KEY}
+      PC_COMMAND: ${HERMES_PC_COMMAND}
       WEBAPP_PUBLIC_URL: ${HERMES_PUBLIC_URL}
       # The only proxy whose headers are believed.
       TRAEFIK_IP: ${HERMES_TRAEFIK_VM_IP}
