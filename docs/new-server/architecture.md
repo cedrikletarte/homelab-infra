@@ -206,14 +206,13 @@ it through Traefik.
 | LAN, VPN | Forge VM (port 2222) | SSH git |
 | LAN, VPN | Samba LXC | File share |
 | Platform VM (Traefik) | Each routed service | Routes |
-| Monitoring VM | Every VM, the host | Exporters, Doco-CD metrics, Dozzle agents, Traefik, CrowdSec, Jarvis Server and Mail Gatekeeper metrics |
+| Monitoring VM | Every VM, the host | Exporters, Doco-CD metrics, Dozzle agents, Traefik, CrowdSec, Mail Gatekeeper metrics |
 | Every VM with Doco-CD | Monitoring VM (Apprise) | Deployment notifications |
 | Every VM with Doco-CD | Forge VM | Reading the repo, without an account and without Traefik |
 | Runner VM, Services VM, Assistant VM | Platform VM (Traefik `private`), then Forge VM | Registry (push from Runner, pull from the others). In the Assistant VM, Docker only: refused to the containers |
 | Runner VM | Platform VM (Traefik `private`), then Forge VM | Fetching jobs, checkouts, pushing `production` |
 | Personal Data VM (Immich) | GPU VM | Immich machine learning |
 | GPU VM (Open WebUI) | Services VM | SearXNG |
-| Services VM (Jarvis Server) | GPU VM | The proxy in front of Ollama |
 | Services VM (Homarr) | GPU VM, Media VM | Plex, qBittorrent, Prowlarr, Radarr, Sonarr |
 | Services VM (Homarr) | Hypervisor Host | Proxmox API, read-only |
 | Media VM (Seerr, the *arr) | GPU VM | Plex |
@@ -321,8 +320,7 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 | Services | `homarr` | Homarr | Private | Critical |
 | Services | `searxng` | SearXNG, its own Gluetun | Private | none |
 | Services | `portfolio` | Portfolio (Custom App) | Public (tunnel) | none |
-| Services | `jarvis` | Jarvis Server (Custom App): the gatekeeper of the mailbox, and the server | Private (the Absence Summary only) | none (rebuilt from the mailbox) |
-| Services | `mail-gatekeeper` | Mail Gatekeeper (Custom App), in a dry run beside `jarvis` | none (reached by Hermes) | none (rebuilt from the mailbox) |
+| Services | `mail-gatekeeper` | Mail Gatekeeper (Custom App), in a dry run | none (reached by Hermes) | none (rebuilt from the mailbox) |
 | Services | `flaresolverr` | FlareSolverr for Claude Code | Private (one machine) | none |
 | Assistant | `hermes` | Hermes (Custom App), the owner's assistant | Private | Memory and scheduled tasks Critical |
 | Host | Samba LXC | Shares `samba` and `media` | Private | none (`samba` is not Critical, section 9) |
@@ -389,14 +387,10 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
   Samba LXC show through Homarr's Proxmox integration instead, with the read-only account
   `homarr@pve` (role `PVEAuditor`, made by `pve_base`) and an API token made by hand, which
   only Homarr keeps (encrypted).
-- **Jarvis Server:** labels the owner's email, and does nothing else in the mailbox
-  ([ADR 0011](../adr/0011-jarvis-server-as-a-custom-app.md)). Only its gatekeeper has the Gmail
-  secret. Its sorting rules are a file of the Secrets Repo, delivered by `ansible/mail-rules.yml`.
-  It writes the Absence Summary, which the owner's personal computer reads at
-  `jarvis.<private-zone>` with a token.
 - **Mail Gatekeeper:** what Hermes will sort the email through
-  ([ADR 0013](../adr/0013-one-local-hermes-with-a-mail-gatekeeper.md)), in place of Jarvis Server. In a dry
-  run for now, with an invented Gmail secret.
+  ([ADR 0013](../adr/0013-one-local-hermes-with-a-mail-gatekeeper.md)), in place of Jarvis Server
+  ([ADR 0011](../adr/0011-jarvis-server-as-a-custom-app.md)). In a dry run for now, with an invented Gmail
+  secret. Its sorting rules are a file of the Secrets Repo, delivered by `ansible/mail-rules.yml`.
 - **Dozzle:** the UI in the Monitoring VM reads the agent of every VM. Logs can hold secrets
   and the private names are open to the whole LAN: Dozzle has one read-only account, and
   Prometheus, which has no login, gets one from Traefik. Grafana has its own.

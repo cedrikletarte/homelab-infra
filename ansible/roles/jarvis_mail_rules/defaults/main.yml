@@ -4,7 +4,7 @@
 jarvis_mail_rules_source: ""
 # The labels, JSON: private too, delivered with the rules.
 jarvis_mail_rules_labels_source: ""
-# On the data disk; mounted by vms/services/jarvis.
+# On the data disk; mounted by vms/services/mail-gatekeeper.
 jarvis_mail_rules_dir: "{{ vm_data_dir }}/jarvis/rules"
 # The user of the image, set in its Dockerfile.
 jarvis_mail_rules_gid: 10001

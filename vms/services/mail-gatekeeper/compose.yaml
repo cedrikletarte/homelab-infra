@@ -2,13 +2,11 @@
 # owner's mailbox, without AI. Hermes (vms/assistant/hermes) sorts the email through it. The CI of
 # the project `jarvis` builds the image into the Forge's registry. Setup and alerts: README.md.
 #
-# Dry run, beside Jarvis Server, which still sorts: the Gmail secret below is invented, so Google
-# refuses it and nothing reaches the mailbox.
+# Dry run: the Gmail secret below is invented, so Google refuses it and nothing reaches the mailbox.
 #
 # Nothing to back up: a lost database is rebuilt from the last 7 days of the inbox.
 services:
   gatekeeper:
-    # The same registry and owner as Jarvis Server's image.
     image: ${JARVIS_REGISTRY}/mail-gatekeeper:0.4.0
     # A version is never pushed twice: pulled only when the VM does not have it yet.
     pull_policy: missing
@@ -23,7 +21,7 @@ services:
       JARVIS_SORTING_TOKEN: ${MAIL_GATEKEEPER_SORTING_TOKEN}
       JARVIS_SUMMARY_TOKEN: ${MAIL_GATEKEEPER_SUMMARY_TOKEN}
       JARVIS_CHATS_TOKEN: ${MAIL_GATEKEEPER_CHATS_TOKEN}
-      # What the owner's computer presents, the same as to Jarvis Server.
+      # What the owner's computer presents.
       JARVIS_API_TOKEN: ${JARVIS_API_TOKEN}
     ports:
       - "8090:8090"   # MCP: Hermes, from the Assistant VM only (firewall)

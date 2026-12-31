@@ -1,7 +1,7 @@
 ---
-# Delivers Jarvis Server's sorting rules and labels to the Services VM (role jarvis_mail_rules), part of
+# Delivers the Mail Gatekeeper's sorting rules and labels to the Services VM (role jarvis_mail_rules), part of
 # site.yml. Alone, after the rules changed; they apply at the next pass, within 5 minutes
-# (the labels, once both containers of jarvis are restarted):
+# (the labels, once the gatekeeper, then Hermes, are restarted):
 #   ansible-playbook mail-rules.yml -i inventories/prod -i ../../homelab-secrets/inventories/prod
 - name: Jarvis's sorting rules
   hosts: services

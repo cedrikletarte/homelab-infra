@@ -80,13 +80,8 @@ scrape_configs:
       - targets: ["platform:6060"]
     relabel_configs: *instance_from_host
 
-  # vms/services/jarvis: Jarvis Server's passes. Not deployed in the lab: the target is down there.
-  - job_name: jarvis
-    static_configs:
-      - targets: ["services:9091"]
-    relabel_configs: *instance_from_host
-
-  # vms/services/mail-gatekeeper: the email sorted by Hermes. Not deployed in the lab either.
+  # vms/services/mail-gatekeeper: the email sorted by Hermes. Not deployed in the lab: the
+  # target is down there.
   - job_name: mail-gatekeeper
     static_configs:
       - targets: ["services:9092"]

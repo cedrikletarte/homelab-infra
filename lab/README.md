@@ -81,7 +81,7 @@ to it (`setup-host.ps1`):
     lab/git-daemon.sh start     # after each start of WSL; also stop, status
 
 Only the clone's own repository is served, read-only: not the issues repo in `.beads/`. The lab
-deploys every stack except `cloudflared`, `cloudflare-ddns` and `jarvis`, which would reach real
+deploys every stack except `cloudflared`, `cloudflare-ddns` and `mail-gatekeeper`, which would reach real
 outside services, `nvidia-gpu-exporter`, which needs a GPU, and `hermes`, which needs the real model
 (`doco_cd_excluded_stacks`). The other
 stacks of the GPU VM run on the CPU, Ollama with a very small model. There is no night window

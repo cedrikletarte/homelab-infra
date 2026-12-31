@@ -1,5 +1,5 @@
 ---
-# Jarvis Server reads the rules before each pass, so nothing restarts. It keeps the last valid
+# The Mail Gatekeeper reads the rules before each run, so nothing restarts. It keeps the last valid
 # version when this one is empty or unreadable, and an alert tells it.
 - name: The rules are delivered
   when: jarvis_mail_rules_source | length > 0

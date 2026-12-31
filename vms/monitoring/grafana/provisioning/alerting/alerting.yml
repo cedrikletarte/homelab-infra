@@ -82,6 +82,11 @@ policies:
     conditions:
       - evaluator: { type: gt, params: [0] }
 
+# Grafana keeps a rule that only leaves this file.
+deleteRules:
+  - { orgId: 1, uid: jarvis-sorting-stopped }
+  - { orgId: 1, uid: jarvis-rules-unreadable }
+
 groups:
   # Always firing: Prometheus answers, Grafana evaluates and notifies. healthchecks.io reports
   # its silence, whatever broke, the whole server included.
@@ -469,44 +474,6 @@ groups:
         labels: { severity: normal }
         annotations:
           summary: 'Prometheus cannot scrape {{ index .Labels "job" }} on {{ index .Labels "instance" }}: its dashboards and alerts are blind.'
-
-      # --- Jarvis Server: a stopped program is "Metrics source down" ---------------------------
-      - uid: jarvis-sorting-stopped
-        title: Email sorting stopped
-        <<: *rule
-        data:
-          - refId: A
-            relativeTimeRange: { from: 600, to: 0 }
-            datasourceUid: prometheus
-            model:
-              refId: A
-              instant: true
-              # Without a cause, the pass itself never ends.
-              expr: >-
-                ((time() - jarvis_last_complete_pass_timestamp_seconds > 3600)
-                * on(instance) group_left(cause) (jarvis_sorting_stopped == 1))
-                or ((time() - jarvis_last_complete_pass_timestamp_seconds > 3600)
-                unless on(instance) (jarvis_sorting_stopped == 1))
-          - *threshold
-        # The time of a first pass, when Jarvis starts again after more than an hour.
-        for: 5m
-        labels: { severity: normal }
-        annotations:
-          summary: 'Jarvis Server has sorted no email for an hour, cause: {{ or (index .Labels "cause") "pass_stuck" }}. New messages wait. vms/services/jarvis/README.md says what to do for each cause.'
-
-      - uid: jarvis-rules-unreadable
-        title: Email rules unreadable
-        <<: *rule
-        data:
-          - refId: A
-            relativeTimeRange: { from: 600, to: 0 }
-            datasourceUid: prometheus
-            model: { refId: A, instant: true, expr: '1 - jarvis_rules_readable > 0' }
-          - *threshold
-        for: 15m
-        labels: { severity: normal }
-        annotations:
-          summary: "Jarvis Server's rules file is missing, empty or unreadable: it uses the last valid version. Correct mail-rules.md in the Secrets Repo, then run ansible/mail-rules.yml."
 
       # --- Mail Gatekeeper and Hermes: a stopped gatekeeper is "Metrics source down" ------------
       - uid: hermes-silent
