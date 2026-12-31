@@ -43,6 +43,9 @@ services:
       - SETGID
       - DAC_OVERRIDE
       - FOWNER
+      # Its supervisor is root, Hermes is not: without it, Hermes never gets the order to stop, and
+      # Docker kills it after the grace period.
+      - KILL
     security_opt:
       - no-new-privileges:true
     # The image's healthcheck (/api/health).
