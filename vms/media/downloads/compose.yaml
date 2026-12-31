@@ -29,7 +29,7 @@ services:
     # (v3.41.3 alters one PIA port signature in ten; until then the watchdog repairs it) and
     # #3592 (port forwarding in custom mode, which #3579 broke on master); after each update,
     # check "[port forwarding]" and the server name in its logs.
-    image: qmcgaw/gluetun:v3.41.3
+    image: qmcgaw/gluetun:v3.41.4
     restart: unless-stopped
     environment:
       TZ: America/Toronto
