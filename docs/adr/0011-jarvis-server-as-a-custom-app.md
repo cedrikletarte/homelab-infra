@@ -1,7 +1,7 @@
 # Jarvis Server is a Custom App in the Services VM, and reaches Ollama through a proxy
 
 - **Date:** 2026-12-24
-- **Status:** Accepted
+- **Status:** Superseded by 0013
 - **Amended:** 2026-12-28 (several labels per message, private labels file, mailbox reorganized once)
 
 ## Context
