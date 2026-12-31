@@ -109,7 +109,7 @@ The agent that is Jarvis's only engine: it answers the owner, in writing and by 
 _Avoid_: Jarvis (the whole assistant), Jarvis Server (the program it replaces)
 
 **Mail Gatekeeper**:
-The Custom App without AI that is the only one with access to the owner's mailbox. It offers Hermes a few actions, and decides the labels itself.
+The owner's own program, without AI, that is the only one with access to the owner's mailbox. It offers Hermes a few actions, and decides the labels itself.
 _Avoid_: Jarvis Server, gatekeeper (alone, when it may be unclear)
 
 **Connection**:

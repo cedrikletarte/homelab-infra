@@ -2,34 +2,34 @@
 # The Mail Gatekeeper reads the rules before each run, so nothing restarts. It keeps the last valid
 # version when this one is empty or unreadable, and an alert tells it.
 - name: The rules are delivered
-  when: jarvis_mail_rules_source | length > 0
+  when: mail_rules_source | length > 0
   block:
     - name: Folder of the rules
       ansible.builtin.file:
-        path: "{{ jarvis_mail_rules_dir }}"
+        path: "{{ mail_rules_dir }}"
         state: directory
         owner: root
-        group: "{{ jarvis_mail_rules_gid }}"
+        group: "{{ mail_rules_gid }}"
         mode: "0750"
 
     # Decrypted on its way. The senders stay out of the output, --diff included.
     - name: Sorting rules
       ansible.builtin.copy:
-        src: "{{ jarvis_mail_rules_source }}"
-        dest: "{{ jarvis_mail_rules_dir }}/mail-rules.md"
+        src: "{{ mail_rules_source }}"
+        dest: "{{ mail_rules_dir }}/mail-rules.md"
         owner: root
-        group: "{{ jarvis_mail_rules_gid }}"
+        group: "{{ mail_rules_gid }}"
         mode: "0640"
       no_log: true
       diff: false
 
-    # Read once, when the two containers start: restart them after a change.
+    # Read once, when the gatekeeper and Hermes start: restart them after a change.
     - name: Labels
       ansible.builtin.copy:
-        src: "{{ jarvis_mail_rules_labels_source }}"
-        dest: "{{ jarvis_mail_rules_dir }}/mail-labels.json"
+        src: "{{ mail_rules_labels_source }}"
+        dest: "{{ mail_rules_dir }}/mail-labels.json"
         owner: root
-        group: "{{ jarvis_mail_rules_gid }}"
+        group: "{{ mail_rules_gid }}"
         mode: "0640"
       no_log: true
       diff: false

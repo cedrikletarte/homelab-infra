@@ -1,38 +1,43 @@
-# The Mail Gatekeeper, a Custom App (GLOSSARY.md, ADR 0013): the only program with access to the
-# owner's mailbox, without AI. Hermes (vms/assistant/hermes) sorts the email through it. The CI of
-# the project `jarvis` builds the image into the Forge's registry. Setup and alerts: README.md.
+# The Mail Gatekeeper (GLOSSARY.md, ADR 0013): the only program with access to the owner's mailbox,
+# without AI. Hermes (vms/assistant/hermes) sorts the email through it. Its code is in
+# mail_gatekeeper/, in Python's standard library only: nothing to build. Setup and alerts: README.md.
 #
 # Nothing to back up: a lost database is rebuilt from the last 7 days of the inbox.
 services:
   gatekeeper:
-    image: ${JARVIS_REGISTRY}/mail-gatekeeper:0.4.0
-    # A version is never pushed twice: pulled only when the VM does not have it yet.
-    pull_policy: missing
+    image: python:3.15.3-alpine
     restart: unless-stopped
-    command: gatekeeper
+    command: ["python", "-m", "mail_gatekeeper", "serve"]
+    working_dir: /app
+    user: "10001:10001"   # The group that may read the rules (role mail_rules).
     environment:
       TZ: America/Toronto
-      JARVIS_GMAIL_CLIENT_ID: ${JARVIS_GMAIL_CLIENT_ID}
-      JARVIS_GMAIL_CLIENT_SECRET: ${JARVIS_GMAIL_CLIENT_SECRET}
-      JARVIS_GMAIL_REFRESH_TOKEN: ${JARVIS_GMAIL_REFRESH_TOKEN}
-      # What Hermes presents, one per use.
-      JARVIS_SORTING_TOKEN: ${MAIL_GATEKEEPER_SORTING_TOKEN}
-      JARVIS_SUMMARY_TOKEN: ${MAIL_GATEKEEPER_SUMMARY_TOKEN}
-      JARVIS_CHATS_TOKEN: ${MAIL_GATEKEEPER_CHATS_TOKEN}
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+      MAIL_GATEKEEPER_GMAIL_CLIENT_ID: ${MAIL_GATEKEEPER_GMAIL_CLIENT_ID}
+      MAIL_GATEKEEPER_GMAIL_CLIENT_SECRET: ${MAIL_GATEKEEPER_GMAIL_CLIENT_SECRET}
+      MAIL_GATEKEEPER_GMAIL_REFRESH_TOKEN: ${MAIL_GATEKEEPER_GMAIL_REFRESH_TOKEN}
+      # One per use: Hermes presents the first two, the gateway of the connections the third.
+      MAIL_GATEKEEPER_SORTING_TOKEN: ${MAIL_GATEKEEPER_SORTING_TOKEN}
+      MAIL_GATEKEEPER_SUMMARY_TOKEN: ${MAIL_GATEKEEPER_SUMMARY_TOKEN}
+      MAIL_GATEKEEPER_CHATS_TOKEN: ${MAIL_GATEKEEPER_CHATS_TOKEN}
       # What the owner's computer presents.
-      JARVIS_API_TOKEN: ${JARVIS_API_TOKEN}
+      MAIL_GATEKEEPER_API_TOKEN: ${MAIL_GATEKEEPER_API_TOKEN}
+      MAIL_GATEKEEPER_DATA_DIR: /var/tmp
     ports:
-      - "8090:8090"   # MCP: Hermes, from the Assistant VM only (firewall)
+      - "8090:8090"   # MCP: Hermes, from the Assistant VM (firewall), and the stack connections
       - "9092:9090"   # metrics, scraped by Prometheus (firewall)
       - "8081:8080"   # API of the Absence Summary: Traefik, from the Platform VM only (firewall)
     volumes:
-      # The sorting rules and labels, delivered by Ansible (role jarvis_mail_rules). The folder rather
-      # than the file: a new version is another file, which a mounted file would hide.
-      - /var/lib/docker-data/jarvis/rules:/rules:ro
-      - data:/data
+      - ./mail_gatekeeper:/app/mail_gatekeeper:ro
+      # The sorting rules and labels, delivered by Ansible (role mail_rules). The folder rather than
+      # the file: a new version is another file, which a mounted file would hide.
+      - /var/lib/docker-data/mail-gatekeeper/rules:/rules:ro
+      # A folder that anyone may write in the image: Docker gives its rights to a new volume.
+      - data:/var/tmp
     # The Absence Summary: in memory only, so that no backup holds it.
     tmpfs:
-      - /run/jarvis:mode=1777,size=1m
+      - /run/mail-gatekeeper:mode=1777,size=1m
     read_only: true
     cap_drop:
       - ALL

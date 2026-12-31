@@ -19,7 +19,11 @@ be in the Assistant VM, beside a terminal and hostile content.
 - **Two kinds of connection:** a ready-made MCP server, which is an entry in the gateway's file; or a small
   tool of our own, which is one Python file without dependencies.
 - **Read only first.** The only action today is requesting a film or a series in Seerr.
-- **The email stays on the Mail Gatekeeper.** The two email jobs, and the scheduled tasks, get none of this.
+- **The Mail Gatekeeper is a connection for the chats,** and still decides what they may read of an email. The
+  two email jobs reach it directly, each with its own token, and get none of the rest. Neither do the scheduled
+  tasks.
+- **Our own code lives beside its stack** in this repo, when Python's standard library is enough: the small
+  tools and the Mail Gatekeeper, whose project of its own spread its settings over three repos.
 
 ## Consequences
 
@@ -29,7 +33,9 @@ be in the Assistant VM, beside a terminal and hostile content.
 - A hostile email or page read in a chat could make Hermes read the agenda and leak it through the web, or
   request a film. It cannot change the agenda.
 - Google's own server sees nothing that Google did not have already.
-- If the gateway is down, the chats lose the connections, and nothing else.
+- If the gateway is down, the chats lose the connections, the email included. The sorting goes on.
+- The Mail Gatekeeper's code is public, in the mirror. No image of ours means no security scan of it: the
+  official Python image is updated by Renovate.
 - agentgateway is young and changes fast: its version is pinned, and each update goes through `check.sh`.
 
 ## Alternatives rejected

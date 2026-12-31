@@ -63,7 +63,6 @@ copy in the Secrets Repo (ADR 0006).
      `package` read only.
 7. In *Settings > Actions > Variables*:
    - `RENOVATE_REGISTRY_ALIASES`: `{"${PORTFOLIO_REGISTRY}": "<forge host>/<owner>",
-     "${JARVIS_REGISTRY}": "<forge host>/<owner>",
      "${HERMES_REGISTRY}": "<forge host>/<owner>"}`, the values of these keys in the variables of
      the Services and Assistant VMs, so that Renovate reads the images of the Custom Apps.
    - `RENOVATE_ENABLED`: left unset until step 3.5, then `true`.
@@ -75,4 +74,4 @@ copy in the Secrets Repo (ADR 0006).
 10. In the portfolio project's *Settings > Actions > Secrets*: `REGISTRY_TOKEN`, an access token
     of the owner with the scope `package` read and write. A tag `vX.Y.Z` there releases the
     image `portfolio:X.Y.Z` (the project's `.forgejo/workflows/ci.yml`). The same in the project
-    `jarvis`, for the image `mail-gatekeeper:X.Y.Z`, and in the project `hermes`.
+    `hermes`.

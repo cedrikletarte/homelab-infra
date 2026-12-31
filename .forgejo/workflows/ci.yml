@@ -107,6 +107,19 @@ jobs:
       - name: test
         run: python3 -B -W error -m unittest discover -s vms/services/connections/tests
 
+  # The whole Mail Gatekeeper, between an invented Gmail and an invented Hermes.
+  mail-gatekeeper:
+    runs-on: ci
+    container:
+      image: python:3.15.3-alpine
+    steps:
+      - name: checkout
+        run: |
+          apk add --no-cache -q git
+          eval "$CHECKOUT"
+      - name: test
+        run: vms/services/mail-gatekeeper/tests/run.sh
+
   # ansible-lint and a syntax check of every playbook, without the Secrets Repo: only the public part
   # of the lab inventory, and a vault password that decrypts nothing (no playbook reads a secret
   # before it runs). CI never runs Ansible (architecture.md, section 7).
@@ -155,7 +168,7 @@ jobs:
   # the automatic token there. No workflow runs on a push to production.
   production:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [compose-config, shellcheck, gitleaks, connections, ansible, renovate-config]
+    needs: [compose-config, shellcheck, gitleaks, connections, mail-gatekeeper, ansible, renovate-config]
     runs-on: ci
     container:
       image: alpine:3.25.1

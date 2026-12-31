@@ -1,10 +1,10 @@
 ---
 # The rules, a Markdown file in plain language that names private senders: encrypted in the Secrets
 # Repo (its path is in inventories/prod). Empty, as in the lab: nothing is delivered.
-jarvis_mail_rules_source: ""
+mail_rules_source: ""
 # The labels, JSON: private too, delivered with the rules.
-jarvis_mail_rules_labels_source: ""
+mail_rules_labels_source: ""
 # On the data disk; mounted by vms/services/mail-gatekeeper.
-jarvis_mail_rules_dir: "{{ vm_data_dir }}/jarvis/rules"
-# The user of the image, set in its Dockerfile.
-jarvis_mail_rules_gid: 10001
+mail_rules_dir: "{{ vm_data_dir }}/mail-gatekeeper/rules"
+# The user of the container, set in its compose.yaml.
+mail_rules_gid: 10001

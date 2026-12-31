@@ -1,7 +1,8 @@
 # One local Hermes is the whole assistant, and only the Mail Gatekeeper reaches the mailbox
 
 - **Date:** 2026-12-30
-- **Status:** Accepted
+- **Status:** Accepted. The chats reach the gatekeeper through the gateway of
+  [0014](0014-one-gateway-for-the-connections-of-hermes.md), and its code is now in this repo.
 
 Supersedes 0011. An exception to [0010](0010-proxmox-host-with-fixed-vm-sizes-on-64-gb.md) for the
 Media VM's memory, and a new Role VM under its criteria; 0010 and

@@ -1,4 +1,0 @@
----
-# The Mail Gatekeeper's sorting rules and labels (role jarvis_mail_rules), beside the inventories of the Secrets Repo.
-jarvis_mail_rules_source: "{{ playbook_dir }}/../../homelab-secrets/files/mail-rules.md"
-jarvis_mail_rules_labels_source: "{{ playbook_dir }}/../../homelab-secrets/files/mail-labels.json"

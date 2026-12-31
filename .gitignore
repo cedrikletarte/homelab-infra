@@ -8,3 +8,6 @@ wg0.conf.bak-*
 
 # -- Beads (local ticket tracker) --
 .beads/
+
+# -- Python --
+__pycache__/

@@ -321,7 +321,7 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 | Services | `homarr` | Homarr | Private | Critical |
 | Services | `searxng` | SearXNG, its own Gluetun | Private | none |
 | Services | `portfolio` | Portfolio (Custom App) | Public (tunnel) | none |
-| Services | `mail-gatekeeper` | Mail Gatekeeper (Custom App) | Private (the Absence Summary only) | none (rebuilt from the mailbox) |
+| Services | `mail-gatekeeper` | Mail Gatekeeper (our own code) | Private (the Absence Summary only) | none (rebuilt from the mailbox) |
 | Services | `connections` | The gateway of Hermes's connections (agentgateway), our own tools | none (reached by Hermes) | none |
 | Services | `flaresolverr` | FlareSolverr for Claude Code | Private (one machine) | none |
 | Assistant | `hermes` | Hermes (Custom App), the owner's assistant | Private | Memory and scheduled tasks Critical |
