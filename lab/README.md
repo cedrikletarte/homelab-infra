@@ -68,7 +68,7 @@ From the repo root, in WSL, with `ANSIBLE_VAULT_PASSWORD_FILE` set:
 `ansible/site.yml` (or `vms.yml`) creates the Role VMs in the nested Proxmox, smaller than on the
 real server and without the GPU (`ansible/inventories/lab/group_vars/all/vms.yml`), at the lab
 addresses of the Secrets Repo. Their sizes are fixed, as on the real server (ADR 0010), and
-27 GiB in all do not fit in the nested Proxmox's 12: work on one VM with `-e vm=<name>` and stop
+29 GiB in all do not fit in the nested Proxmox's 12: work on one VM with `-e vm=<name>` and stop
 the VMs not in use. The disks are the other limit:
 two VMs pulling their images and starting their stacks at once saturate the lab's I/O (its disks
 are dynamic VHDX files), first starts that write a lot (Grafana's database migrations, CrowdSec)
@@ -82,7 +82,8 @@ to it (`setup-host.ps1`):
 
 Only the clone's own repository is served, read-only: not the issues repo in `.beads/`. The lab
 deploys every stack except `cloudflared`, `cloudflare-ddns` and `jarvis`, which would reach real
-outside services, and `nvidia-gpu-exporter`, which needs a GPU (`doco_cd_excluded_stacks`). The other
+outside services, `nvidia-gpu-exporter`, which needs a GPU, and `hermes`, which needs the real model
+(`doco_cd_excluded_stacks`). The other
 stacks of the GPU VM run on the CPU, Ollama with a very small model. There is no night window
 in the lab.
 

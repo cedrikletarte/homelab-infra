@@ -77,6 +77,7 @@
         "!/(^|/)forgejo/forgejo$/",
         "!/^ghcr\\.io/immich-app//",
         "!vaultwarden/server",
+        "!/(^|/)hermes$/",
         "!traefik",
         "!crowdsecurity/crowdsec",
         "!cloudflare/cloudflared",
@@ -91,7 +92,7 @@
       "automergeSchedule": ["* 2-3 * * *"]
     },
     {
-      "description": "The same updates of the services where a bad release loses data, access or the network: one weekly merge request, merged by hand (Immich keeps its own group). Nextcloud upgrades its data when it starts; Forgejo holds the repo that deploys everything else",
+      "description": "The same updates of the services where a bad release loses data, access or the network: one weekly merge request, merged by hand (Immich keeps its own group). Nextcloud and Hermes upgrade their data when they start; Forgejo holds the repo that deploys everything else",
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "matchPackageNames": [
         "postgres",
@@ -99,6 +100,7 @@
         "nextcloud",
         "/(^|/)forgejo/forgejo$/",
         "vaultwarden/server",
+        "/(^|/)hermes$/",
         "traefik",
         "crowdsecurity/crowdsec",
         "cloudflare/cloudflared",

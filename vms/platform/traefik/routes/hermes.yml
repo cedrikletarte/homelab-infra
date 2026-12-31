@@ -1,0 +1,14 @@
+# Hermes, in the Assistant VM (vms/assistant/hermes): private only, for its Webapp and Hermes Light.
+http:
+  routers:
+    hermes:
+      rule: Host(`hermes.{{ env "PRIVATE_ZONE" }}`)
+      entryPoints:
+        - private
+      service: hermes
+
+  services:
+    hermes:
+      loadBalancer:
+        servers:
+          - url: http://{{ env "ASSISTANT_VM_IP" }}:9119

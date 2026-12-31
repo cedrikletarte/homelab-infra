@@ -2,7 +2,7 @@
 # The host drives every backup (docs/new-server/architecture.md, section 9): no VM holds backup
 # credentials. Every night, the host asks the VMs for their dumps over SSH, then restic sends one
 # snapshot (dumps, the Critical Data datasets, /etc/pve) to each repository; every week, vzdump
-# writes every VM except the Runner to IronWolf #1.
+# writes every VM whose vzdump is true (not the Runner, nor the Assistant VM) to IronWolf #1.
 
 # --- restic -----------------------------------------------------------------------------------
 

@@ -97,6 +97,26 @@
     state: started
     enabled: true
 
+# In DOCKER-USER, which Docker creates and reads before its own rules, and which the engine's own
+# requests, such as a pull, do not go through.
+- name: Flows refused to the containers
+  ansible.builtin.template:
+    src: homelab-containers-refused.service.j2
+    dest: /etc/systemd/system/homelab-containers-refused.service
+    owner: root
+    group: root
+    mode: "0644"
+  register: docker_containers_refused_unit
+  when: docker_containers_refused | length > 0
+
+- name: Flows refused to the containers, now and with Docker
+  ansible.builtin.systemd_service:
+    name: homelab-containers-refused.service
+    state: "{{ 'restarted' if docker_containers_refused_unit is changed else 'started' }}"
+    enabled: true
+    daemon_reload: "{{ docker_containers_refused_unit is changed }}"
+  when: docker_containers_refused | length > 0
+
 # Nightly updates take Docker's own packages too (ubuntu_base), inside the held major.
 - name: Docker in the nightly updates
   ansible.builtin.copy:

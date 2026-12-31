@@ -1,0 +1,47 @@
+# Hermes, the owner's assistant (ADR 0013): a Custom App made from the official image, with our
+# settings and plugins. Its project's CI builds the image into the Forge's registry, and Renovate
+# opens a merge request for each version. Setup, updates and restore: README.md.
+services:
+  hermes:
+    image: ${HERMES_REGISTRY}/hermes:0.3.0
+    # A version is never pushed twice: pulled only when the VM does not have it yet.
+    pull_policy: missing
+    restart: unless-stopped
+    # It ends what it is doing and closes its database.
+    stop_grace_period: 1m
+    environment:
+      OLLAMA_PROXY_URL: ${HERMES_OLLAMA_PROXY_URL}
+      OLLAMA_PROXY_TOKEN: ${HERMES_OLLAMA_PROXY_TOKEN}
+      SEARXNG_URL: ${HERMES_SEARXNG_URL}
+      FLARESOLVERR_URL: ${HERMES_FLARESOLVERR_URL}
+      PROMETHEUS_URL: ${HERMES_PROMETHEUS_URL}
+      HOMELAB_ALERTS_FILE: /homelab/alerting/alerting.yml
+      WEBAPP_PUBLIC_URL: ${HERMES_PUBLIC_URL}
+      # The only proxy whose headers are believed.
+      TRAEFIK_IP: ${HERMES_TRAEFIK_VM_IP}
+      HERMES_DASHBOARD_SESSION_TOKEN: ${HERMES_SESSION_TOKEN}
+      HERMES_DASHBOARD_BASIC_AUTH_USERNAME: ${HERMES_LOGIN_USER}
+      HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: ${HERMES_LOGIN_PASSWORD}
+      HERMES_DASHBOARD_BASIC_AUTH_SECRET: ${HERMES_LOGIN_SECRET}
+    ports:
+      - "9119:9120"   # Traefik, from the Platform VM only (firewall); 9120 is Doco-CD's metrics
+    volumes:
+      - data:/opt/data
+      # Grafana's alerts, to tell which ones fire. The folder rather than the file: a new version is
+      # another file, which a mounted file would hide.
+      - ../../monitoring/grafana/provisioning/alerting:/homelab/alerting:ro
+    # Its start prepares the data as root, then Hermes runs as its own user.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - DAC_OVERRIDE
+      - FOWNER
+    security_opt:
+      - no-new-privileges:true
+    # The image's healthcheck (/api/health).
+
+volumes:
+  data:

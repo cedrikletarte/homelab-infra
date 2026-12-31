@@ -27,6 +27,7 @@ scrape_configs:
           - personal-data:9100
           - gpu:9100
           - services:9100
+          - assistant:9100
     # The machine's name as instance, without the port.
     relabel_configs: &instance_from_host
       - source_labels: [__address__]
@@ -45,6 +46,7 @@ scrape_configs:
           - personal-data:9080
           - gpu:9080
           - services:9080
+          - assistant:9080
     relabel_configs: *instance_from_host
 
   # Doco-CD (ansible/roles/doco_cd), every VM but the Runner.
@@ -58,6 +60,7 @@ scrape_configs:
           - personal-data:9120
           - gpu:9120
           - services:9120
+          - assistant:9120
     relabel_configs: *instance_from_host
 
   # vms/gpu/nvidia-gpu-exporter. Not deployed in the lab: the target is down there.

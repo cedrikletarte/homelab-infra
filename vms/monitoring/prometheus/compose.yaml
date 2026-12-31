@@ -24,8 +24,9 @@ services:
       - "personal-data:${PROMETHEUS_PERSONAL_DATA_VM_IP}"
       - "gpu:${PROMETHEUS_GPU_VM_IP}"
       - "services:${PROMETHEUS_SERVICES_VM_IP}"
+      - "assistant:${PROMETHEUS_ASSISTANT_VM_IP}"
     ports:
-      - "9090:9090"   # Grafana (same VM) and Traefik, from the Platform VM only (firewall)
+      - "9090:9090"   # Grafana (same VM), Traefik and Hermes (firewall)
     volumes:
       - data:/prometheus
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro

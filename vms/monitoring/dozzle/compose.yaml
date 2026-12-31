@@ -11,7 +11,7 @@ services:
       DOZZLE_NO_ANALYTICS: "true"
       DOZZLE_AUTH_PROVIDER: simple
       DOZZLE_REMOTE_AGENT: >-
-        platform:7007|platform,monitoring:7007|monitoring,forge:7007|forge,runner:7007|runner,media:7007|media,personal-data:7007|personal-data,gpu:7007|gpu,services:7007|services
+        platform:7007|platform,monitoring:7007|monitoring,forge:7007|forge,runner:7007|runner,media:7007|media,personal-data:7007|personal-data,gpu:7007|gpu,services:7007|services,assistant:7007|assistant
     # The agents by name; their addresses come from the variables file.
     extra_hosts:
       - "platform:${DOZZLE_PLATFORM_VM_IP}"
@@ -22,6 +22,7 @@ services:
       - "personal-data:${DOZZLE_PERSONAL_DATA_VM_IP}"
       - "gpu:${DOZZLE_GPU_VM_IP}"
       - "services:${DOZZLE_SERVICES_VM_IP}"
+      - "assistant:${DOZZLE_ASSISTANT_VM_IP}"
     ports:
       - "8080:8080"   # Traefik, from the Platform VM only (firewall)
     volumes:

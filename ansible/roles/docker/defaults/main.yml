@@ -18,6 +18,9 @@ docker_nvidia_runtime: "{{ vm_table[inventory_hostname].gpu }}"
 # range is apart from the LAN, the VPN, the lab and WSL.
 docker_address_pool: 10.200.0.0/16
 
+# Flows of the VM that its containers may not use (vm_table's containers_refused).
+docker_containers_refused: "{{ vm_table[inventory_hostname].containers_refused | default([]) }}"
+
 # Registries whose certificate is not checked: the lab's Forgejo, behind Traefik's self-signed
 # certificate. None in production.
 docker_insecure_registries: []

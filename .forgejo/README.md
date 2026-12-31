@@ -63,15 +63,16 @@ copy in the Secrets Repo (ADR 0006).
      `package` read only.
 7. In *Settings > Actions > Variables*:
    - `RENOVATE_REGISTRY_ALIASES`: `{"${PORTFOLIO_REGISTRY}": "<forge host>/<owner>",
-     "${JARVIS_REGISTRY}": "<forge host>/<owner>"}`, the values of these keys in the Services
-     VM's variables, so that Renovate reads the images of the Custom Apps.
+     "${JARVIS_REGISTRY}": "<forge host>/<owner>",
+     "${HERMES_REGISTRY}": "<forge host>/<owner>"}`, the values of these keys in the variables of
+     the Services and Assistant VMs, so that Renovate reads the images of the Custom Apps.
    - `RENOVATE_ENABLED`: left unset until step 3.5, then `true`.
 8. Push mirror of the repo to the public GitHub repo (*Settings > Repository > Mirror*), branches
    `main` and `production`, synced on each push.
-9. Registry credentials of the Services VM, for Doco-CD (ADR 0003): an access token of the owner
+9. Registry credentials of the Services and Assistant VMs, for Doco-CD (ADR 0003): an access token of the owner
    with the scope `package` read only, in `doco_cd_registry_auths` of the Secrets Repo (the
-   private name as key, the owner and the token), then `vms.yml -e vm=services`.
+   private name as key, the owner and the token), then `vms.yml -e vm=<name>`.
 10. In the portfolio project's *Settings > Actions > Secrets*: `REGISTRY_TOKEN`, an access token
     of the owner with the scope `package` read and write. A tag `vX.Y.Z` there releases the
     image `portfolio:X.Y.Z` (the project's `.forgejo/workflows/ci.yml`). The same in the project
-    `jarvis`, for the image `jarvis:X.Y.Z`.
+    `jarvis`, for the image `jarvis:X.Y.Z`, and in the project `hermes`.

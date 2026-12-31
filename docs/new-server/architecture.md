@@ -141,7 +141,7 @@ created again is the same device for the router, whose port forwards name a devi
 |---|---|
 | Hypervisor Host (Proxmox UI, SSH, WireGuard) | `<host-ip>` |
 | Platform VM | `<platform-vm-ip>` |
-| Other Role VMs | `<monitoring-vm-ip>`, `<forge-vm-ip>`, `<runner-vm-ip>`, `<media-vm-ip>`, `<personal-data-vm-ip>`, `<gpu-vm-ip>`, `<services-vm-ip>` |
+| Other Role VMs | `<monitoring-vm-ip>`, `<forge-vm-ip>`, `<runner-vm-ip>`, `<media-vm-ip>`, `<personal-data-vm-ip>`, `<gpu-vm-ip>`, `<services-vm-ip>`, `<assistant-vm-ip>` |
 | Samba LXC | `<samba-ip>` |
 | Backup Host | `<backup-host-ip>` |
 
@@ -192,7 +192,7 @@ Everything else that is public goes through the Cloudflare tunnel.
 
 ### Firewall flows
 
-Every flow not listed is refused. The Runner and Media VMs cannot open connections to the
+Every flow not listed is refused. The Runner, Media and Assistant VMs cannot open connections to the
 rest of the LAN apart from the flows below. Forgejo's web UI, API and registry have one
 address, its private name (`ROOT_URL`), so everything but SSH git and Doco-CD's reads reaches
 it through Traefik.
@@ -209,7 +209,7 @@ it through Traefik.
 | Monitoring VM | Every VM, the host | Exporters, Doco-CD metrics, Dozzle agents, Traefik, CrowdSec and Jarvis Server metrics |
 | Every VM with Doco-CD | Monitoring VM (Apprise) | Deployment notifications |
 | Every VM with Doco-CD | Forge VM | Reading the repo, without an account and without Traefik |
-| Runner VM, Services VM | Platform VM (Traefik `private`), then Forge VM | Registry (push from Runner, pull from Services) |
+| Runner VM, Services VM, Assistant VM | Platform VM (Traefik `private`), then Forge VM | Registry (push from Runner, pull from the others). In the Assistant VM, Docker only: refused to the containers |
 | Runner VM | Platform VM (Traefik `private`), then Forge VM | Fetching jobs, checkouts, pushing `production` |
 | Personal Data VM (Immich) | GPU VM | Immich machine learning |
 | GPU VM (Open WebUI) | Services VM | SearXNG |
@@ -217,6 +217,8 @@ it through Traefik.
 | Services VM (Homarr) | GPU VM, Media VM | Plex, qBittorrent, Prowlarr, Radarr, Sonarr |
 | Services VM (Homarr) | Hypervisor Host | Proxmox API, read-only |
 | Media VM (Seerr, the *arr) | GPU VM | Plex |
+| Assistant VM (Hermes) | GPU VM | The proxy in front of Ollama |
+| Assistant VM (Hermes) | Services VM, Media VM, Monitoring VM | SearXNG, FlareSolverr, Prometheus |
 | Owner's personal computer | Services VM | FlareSolverr |
 | Hypervisor Host | Every VM | SSH for backup dumps |
 | Hypervisor Host | Backup Host | rest-server |
@@ -226,7 +228,8 @@ Nothing else reaches the Backup Host.
 ## 5. VMs
 
 Topology and sizing rules: [ADR 0010](../adr/0010-proxmox-host-with-fixed-vm-sizes-on-64-gb.md),
-and [ADR 0012](../adr/0012-the-gpu-vm-takes-8-gib-more-for-the-llm.md) for the GPU VM's memory.
+[ADR 0012](../adr/0012-the-gpu-vm-takes-8-gib-more-for-the-llm.md) for the GPU VM's memory, and
+[ADR 0013](../adr/0013-one-local-hermes-with-a-mail-gatekeeper.md) for the Assistant VM and the Media VM's.
 Guest OS and tooling: [ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md).
 
 | VM | RAM (GiB) | vCPUs | System disk | Data disk | Host datasets (virtiofs) | GPU | Doco-CD |
@@ -235,14 +238,15 @@ Guest OS and tooling: [ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md).
 | Monitoring | 3 | 2 | 20 GiB | 30 GiB | none | no | yes |
 | Forge | 3 | 2 | 20 GiB | 40 GiB | none | no | yes |
 | Runner | 4 | 6 | 60 GiB | none | none | no | no |
-| Media | 8 | 4 | 20 GiB | 40 GiB | `media`, `media/incomplete` (read-write) | no | yes |
+| Media | 6 | 4 | 20 GiB | 40 GiB | `media`, `media/incomplete` (read-write) | no | yes |
 | Personal Data | 6 | 6 | 20 GiB | 50 GiB | `immich`, `nextcloud` | no | yes |
 | GPU | 20 | 6 | 20 GiB | 120 GiB | `media` (read-only) | RTX 2080 Ti | yes |
 | Services | 3 | 2 | 20 GiB | 20 GiB | none | no | yes |
-| **Total** | **49** | | | | | | |
+| Assistant | 3 | 2 | 20 GiB | 30 GiB | none | no | yes |
+| **Total** | **50** | | | | | | |
 
-- **Memory:** every VM has a fixed size, with no automatic ballooning. The VMs (49 GiB), the
-  host (about 2.5 GiB) and the ARC (6.2 GiB) leave about 5 of the 62.7 GiB the host sees, for
+- **Memory:** every VM has a fixed size, with no automatic ballooning. The VMs (50 GiB), the
+  host (about 2.5 GiB) and the ARC (6.2 GiB) leave about 4 of the 62.7 GiB the host sees, for
   its page cache. Every VM but the GPU VM, whose memory VFIO pins, keeps
   the balloon device, at its full size. A new size applies once the VM is stopped and started
   from Proxmox; a reboot from inside the VM does not apply it.
@@ -319,6 +323,7 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 | Services | `portfolio` | Portfolio (Custom App) | Public (tunnel) | none |
 | Services | `jarvis` | Jarvis Server (Custom App): the gatekeeper of the mailbox, and the server | Private (the Absence Summary only) | none (rebuilt from the mailbox) |
 | Services | `flaresolverr` | FlareSolverr for Claude Code | Private (one machine) | none |
+| Assistant | `hermes` | Hermes (Custom App), the owner's assistant | Private | Memory and scheduled tasks Critical |
 | Host | Samba LXC | Shares `samba` and `media` | Private | none (`samba` is not Critical, section 9) |
 
 ### Notable settings
@@ -485,6 +490,7 @@ The Hypervisor Host drives every backup; no VM holds backup credentials.
 | Seerr | A copy of its database, and its settings, from the Media VM |
 | Plex | A copy of its databases (libraries, watch history), and its preferences, from the GPU VM; not its metadata |
 | Homarr | A copy of its database, and the certificates it trusts, from the Services VM; its encryption key is in the Secrets Repo |
+| Hermes | Its memory and scheduled tasks, from the Assistant VM; not the chats |
 | Proxmox | `/etc/pve` on the host |
 
 SQLite databases are copied by SQLite itself, never as the live file.
@@ -516,7 +522,7 @@ against everything else.
 
 ### On the host
 
-- **vzdump:** weekly, Sundays at 00:30, every VM except the Runner, into the `vzdump` dataset
+- **vzdump:** weekly, Sundays at 00:30, every VM except the Runner and the Assistant VM, into the `vzdump` dataset
   (until the pool exists, a `vzdump` folder on IronWolf #1), 2 versions kept. It is there to
   rebuild quickly after a host reinstall, not as an off-site copy.
 - **sanoid:** daily snapshots of `immich`, `nextcloud` and `samba`, kept 30 days.

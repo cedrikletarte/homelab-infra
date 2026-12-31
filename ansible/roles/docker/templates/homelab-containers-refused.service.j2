@@ -1,0 +1,19 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Refuse some flows to the containers
+# Again each time Docker starts.
+Requires=docker.service
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=true
+{% for rule in docker_containers_refused %}
+# {{ rule.comment }}
+ExecStart=/usr/sbin/iptables -I DOCKER-USER -d {{ rule.dest }} -p {{ rule.proto }} --dport {{ rule.dport }} -j REJECT
+ExecStop=-/usr/sbin/iptables -D DOCKER-USER -d {{ rule.dest }} -p {{ rule.proto }} --dport {{ rule.dport }} -j REJECT
+{% endfor %}
+
+[Install]
+WantedBy=docker.service

@@ -223,7 +223,8 @@ services:
       - no-new-privileges:true
     # The image's healthcheck (/livez), healthy once the first guide download is done.
 
-  # For Prowlarr's indexers behind Cloudflare. Not behind the VPN, as on the old install.
+  # For Prowlarr's indexers behind Cloudflare, and for the pages that refuse Hermes. Not behind the
+  # VPN, as on the old install.
   flaresolverr:
     image: ghcr.io/flaresolverr/flaresolverr:v3.5.2
     restart: unless-stopped
@@ -232,6 +233,8 @@ services:
       LOG_LEVEL: info
       LOG_HTML: "false"
       CAPTCHA_SOLVER: none
+    ports:
+      - "8191:8191"   # Hermes, from the Assistant VM only (firewall)
     cap_drop:
       - ALL
     security_opt:

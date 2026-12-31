@@ -16,6 +16,8 @@
 #   lan_out        when set, the only outgoing flows to the LAN and the VPN (the management set),
 #                  the DNS server and, with Doco-CD, vm_lan_out_doco_cd aside: { comment, dest,
 #                  proto, dport }. The Internet stays open.
+#   containers_refused  flows of lan_out for the VM itself, that its containers may not use:
+#                  { comment, dest, proto, dport } (docker role)
 #   vzdump         in the weekly vzdump (pve_vzdump)
 #   backup_dumps   the VM's Critical Data, asked for over SSH by the host every night (pve_restic):
 #                  { name, command }. The command runs as root in the VM and writes the dump on
@@ -53,7 +55,7 @@ vms:
     doco_cd: true
     firewall_rules:
       - { comment: "Grafana, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 3000 }
-      - { comment: "Prometheus, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 9090 }
+      - { comment: "Prometheus, routed by Traefik and read by Hermes", source: "{{ vm_ips.platform }},{{ vm_ips.assistant }}", proto: tcp, dport: 9090 }
       - { comment: "Dozzle, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 8080 }
       - { comment: "Apprise, for the Doco-CD of every VM", source: "{{ vm_doco_cd_sources }}", proto: tcp, dport: 8000 }
     vzdump: true
@@ -101,7 +103,8 @@ vms:
     gluetun: {}
   media:
     vmid: 105
-    memory: 8192
+    # 6 GiB, not 8: the Assistant VM takes the rest (ADR 0013).
+    memory: 6144
     cores: 4
     system_disk: 20
     data_disk: 40
@@ -118,6 +121,7 @@ vms:
       - { comment: "Lidarr, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 8686 }
       - { comment: "Prowlarr, routed by Traefik and read by Homarr", source: "{{ vm_ips.platform }},{{ vm_ips.services }}", proto: tcp, dport: 9696 }
       - { comment: "Seerr, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 5055 }
+      - { comment: "FlareSolverr, for the pages Hermes reads", source: "{{ vm_ips.assistant }}", proto: tcp, dport: 8191 }
     # Torrents and indexers run whatever comes from the Internet: on the LAN, the VM reaches Plex
     # and Doco-CD's flows (vm_lan_out_doco_cd), nothing else.
     lan_out:
@@ -193,7 +197,7 @@ vms:
       - { comment: "Plex, from everywhere (port forwarded by the router)", proto: tcp, dport: 32400 }
       - { comment: "Immich machine learning, called by Immich", source: "{{ vm_ips['personal-data'] }}", proto: tcp, dport: 3003 }
       - { comment: "Open WebUI, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 3000 }
-      - { comment: "Proxy in front of Ollama, for Jarvis Server", source: "{{ vm_ips.services }}", proto: tcp, dport: 11435 }
+      - { comment: "Proxy in front of Ollama, for Jarvis Server and Hermes", source: "{{ vm_ips.services }},{{ vm_ips.assistant }}", proto: tcp, dport: 11435 }
       - { comment: "nvidia_gpu_exporter, scraped by Prometheus", source: "{{ vm_ips.monitoring }}", proto: tcp, dport: 9835 }
     vzdump: true
     # Plex's databases (libraries, watch history) and preferences, read as plex, the only one who
@@ -227,7 +231,7 @@ vms:
       - { comment: "Portfolio, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 3000 }
       - { comment: "FlareSolverr, for Claude Code on the owner's personal computer", source: "{{ personal_computer_address }}", proto: tcp, dport: 8191 }
       - { comment: "SearXNG, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 8080 }
-      - { comment: "SearXNG, for Open WebUI's web search", source: "{{ vm_ips.gpu }}", proto: tcp, dport: 8080 }
+      - { comment: "SearXNG, for the web search of Open WebUI and Hermes", source: "{{ vm_ips.gpu }},{{ vm_ips.assistant }}", proto: tcp, dport: 8080 }
       - { comment: "Jarvis Server's Absence Summary, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 8081 }
       - { comment: "Jarvis Server's metrics, scraped by Prometheus", source: "{{ vm_ips.monitoring }}", proto: tcp, dport: 9091 }
     vzdump: true
@@ -244,6 +248,38 @@ vms:
           "$d/db/db.sqlite";
           cp -R /appdata/trusted-certificates "$d"; tar -C "$d" -cf - .'
     gluetun: { searxng: ca_toronto }
+  # 109 is the Samba LXC (samba.yml).
+  assistant:
+    vmid: 110
+    memory: 3072
+    cores: 2
+    system_disk: 20
+    data_disk: 30
+    datasets: []
+    gpu: false
+    doco_cd: true
+    firewall_rules:
+      - { comment: "Hermes, routed by Traefik", source: "{{ vm_ips.platform }}", proto: tcp, dport: 9119 }
+    # Hermes reads hostile emails and pages, and has a terminal: on the LAN, it reaches what it
+    # needs and Doco-CD's flows (vm_lan_out_doco_cd), nothing else (ADR 0013).
+    lan_out:
+      - { comment: Proxy in front of Ollama, dest: "{{ vm_ips.gpu }}", proto: tcp, dport: 11435 }
+      - { comment: SearXNG, dest: "{{ vm_ips.services }}", proto: tcp, dport: 8080 }
+      - { comment: FlareSolverr, dest: "{{ vm_ips.media }}", proto: tcp, dport: 8191 }
+      - { comment: Prometheus, dest: "{{ vm_ips.monitoring }}", proto: tcp, dport: 9090 }
+      - { comment: "Forgejo's registry through Traefik, for the image", dest: "{{ vm_ips.platform }}", proto: tcp, dport: 443 }
+    # Traefik leads to every private name: for Docker, which pulls the image, not for Hermes.
+    containers_refused:
+      - { comment: Traefik, dest: "{{ vm_ips.platform }}", proto: tcp, dport: 443 }
+    # Hermes keeps the text of emails for an hour: the nightly dump holds only its memory and the
+    # owner's reminders and tasks.
+    vzdump: false
+    backup_dumps:
+      - name: hermes.tar
+        command: >-
+          docker exec -u hermes hermes-hermes-1 sh -euc
+          'cd /opt/data; mkdir -p memories; tar -cf - memories cron/jobs.json'
+    gluetun: {}
 
 # Every guest's MAC address, Role VMs and Samba LXC, comes from its vmid: this prefix, then the
 # vmid's hundreds and the rest, as decimal digits (101: 02:48:4C:00:01:01). Set at creation, it
