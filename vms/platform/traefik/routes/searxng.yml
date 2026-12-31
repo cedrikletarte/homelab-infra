@@ -1,4 +1,4 @@
-# SearXNG, in the Services VM (vms/services/searxng), behind Gluetun: private only. Open WebUI
+# SearXNG, in the Services VM (vms/services/searxng), behind Gluetun: private only. Hermes
 # reaches it at the VM's address instead (firewall).
 http:
   routers:

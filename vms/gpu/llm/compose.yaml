@@ -1,10 +1,6 @@
-# The local LLM (docs/new-server/architecture.md, section 6): Ollama, and Open WebUI to chat
-# with it. Ollama's API has no password, so it is not published: on this stack's network, Open WebUI
-# reaches it, and so does a proxy, which lets Jarvis Server chat and nothing else (ADR 0011). Open
-# WebUI is private, through Traefik in the Platform VM
-# (vms/platform/traefik/routes/open-webui.yml). Sign-ups are closed: only the first account, which
-# becomes the admin, signs up; the admin adds the others (Admin Panel, Users). Sign-ups opened
-# again there make a new account wait for the admin's approval.
+# The local LLM (docs/new-server/architecture.md, section 6): Ollama, the engine of Hermes. Its API has no
+# password, so it is not published: on this stack's network, a proxy reaches it, which lets a program with
+# a token chat and nothing else (ADR 0011).
 #
 # Models are downloaded by hand, into the models volume, and downloaded again rather than backed
 # up. The default model, qwen4:35b-a3b, and the fallback, small enough to stay whole on the GPU
@@ -55,48 +51,9 @@ services:
       timeout: 10s
       retries: 3
 
-  open-webui:
-    image: ghcr.io/open-webui/open-webui:v0.14.3
-    restart: unless-stopped
-    environment:
-      TZ: America/Toronto
-      # Fixed: the generated one would log everyone out each time the container is recreated.
-      WEBUI_SECRET_KEY: ${LLM_WEBUI_SECRET_KEY}
-      OLLAMA_BASE_URL: http://ollama:11434
-      ENABLE_OPENAI_API: "false"
-      # Closed, as Open WebUI itself does after the first account; the first one is never refused.
-      ENABLE_SIGNUP: "false"
-      DEFAULT_USER_ROLE: pending
-      ENABLE_COMMUNITY_SHARING: "false"
-      # Updates come through Renovate.
-      ENABLE_VERSION_UPDATE_CHECK: "false"
-      # Web search through SearXNG, in the Services VM. These only seed the settings at the first
-      # start: Open WebUI keeps them in its database, changed in its Admin Panel.
-      ENABLE_WEB_SEARCH: "true"
-      WEB_SEARCH_ENGINE: searxng
-      SEARXNG_QUERY_URL: ${LLM_SEARXNG_QUERY_URL}
-    ports:
-      - "3000:8080"   # Traefik, from the Platform VM only (firewall)
-    volumes:
-      # SQLite, uploaded documents and their embeddings.
-      - data:/app/backend/data
-    depends_on:
-      ollama:
-        condition: service_healthy
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/health"]
-      start_period: 2m
-      interval: 30s
-      timeout: 5s
-      retries: 3
-
   # What the programs outside this stack reach instead of Ollama, each with its own token and one
-  # route (proxy/routes.yml): Jarvis Server, in the Services VM, whose emails cross the host's bridge
-  # in clear (ADR 0011), and Hermes, on trial on the owner's computer, through an SSH tunnel.
+  # route (proxy/routes.yml): Hermes, in the Assistant VM, whose emails cross the host's bridge in clear
+  # (ADR 0011). Jarvis Server's route is kept until 2027-01-14, to go back to it.
   proxy:
     image: traefik:v3.8.3
     restart: unless-stopped
@@ -106,7 +63,7 @@ services:
       PROXY_TOKEN: ${LLM_PROXY_TOKEN}
       HERMES_PROXY_TOKEN: ${LLM_HERMES_PROXY_TOKEN}
     ports:
-      - "11435:11435"   # Jarvis Server, from the Services VM only (firewall)
+      - "11435:11435"   # from the Assistant and Services VMs only (firewall)
     volumes:
       - ./proxy/traefik.yml:/etc/traefik/traefik.yml:ro
       - ./proxy/routes.yml:/etc/traefik/routes.yml:ro
@@ -126,4 +83,3 @@ services:
 
 volumes:
   models:
-  data:

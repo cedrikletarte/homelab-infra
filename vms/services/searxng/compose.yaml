@@ -1,6 +1,6 @@
 # SearXNG, the private metasearch engine (docs/new-server/architecture.md, section 6): for the
 # owner's browser and Claude Code, through Traefik in the Platform VM
-# (vms/platform/traefik/routes/searxng.yml), and for Open WebUI's web search in the GPU VM, which
+# (vms/platform/traefik/routes/searxng.yml), and for Hermes's web search in the Assistant VM, which
 # reads its JSON results at this VM's address (firewall). Its requests to the search engines leave
 # through its own Gluetun, so the engines never see the home address. No limiter, so no Valkey:
 # the instance is private. Nothing to back up: its settings are in git (config/), its secret key

@@ -212,7 +212,6 @@ it through Traefik.
 | Runner VM, Services VM, Assistant VM | Platform VM (Traefik `private`), then Forge VM | Registry (push from Runner, pull from the others). In the Assistant VM, Docker only: refused to the containers |
 | Runner VM | Platform VM (Traefik `private`), then Forge VM | Fetching jobs, checkouts, pushing `production` |
 | Personal Data VM (Immich) | GPU VM | Immich machine learning |
-| GPU VM (Open WebUI) | Services VM | SearXNG |
 | Services VM (Homarr) | GPU VM, Media VM | Plex, qBittorrent, Prowlarr, Radarr, Sonarr |
 | Services VM (Homarr) | Hypervisor Host | Proxmox API, read-only |
 | Media VM (Seerr, the *arr) | GPU VM | Plex |
@@ -316,7 +315,7 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 | Personal Data | `vaultwarden` | Vaultwarden | Public (tunnel), private | Critical |
 | GPU | `plex` | Plex (Plex Pass) | Public (router port) | Critical, without the metadata (rebuilt from media) |
 | GPU | `immich-ml` | Immich machine learning | none (reached by Immich) | none |
-| GPU | `llm` | Ollama, Open WebUI, a proxy in front of Ollama | Private | none |
+| GPU | `llm` | Ollama, a proxy in front of it | none (reached by Hermes) | none |
 | GPU | `nvidia-gpu-exporter` | GPU metrics | none (reached by Prometheus) | none |
 | Services | `homarr` | Homarr | Private | Critical |
 | Services | `searxng` | SearXNG, its own Gluetun | Private | none |
@@ -352,14 +351,10 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
 - **Ollama:** default model `qwen4:35b-a3b`, split between the GPU and RAM, with `qwen3.5:9b` as
   the fallback ([ADR 0012](../adr/0012-the-gpu-vm-takes-8-gib-more-for-the-llm.md)); one model in
   memory, unloaded after 5 minutes, 4 GiB of VRAM asked to be left free for Plex and Immich
-  (`LLAMA_ARG_FIT_TARGET`). Its API is not published: only Open WebUI, in the same
-  stack, reaches it, and Jarvis Server through a proxy that asks for a token and lets only
-  `/api/chat` through (ADR 0011). For its trials, Hermes has its own token there, for
-  `/v1/chat/completions` only, through an SSH tunnel. One request at a time, of 65,536 tokens.
+  (`LLAMA_ARG_FIT_TARGET`). Its API is not published: Hermes reaches it
+  through a proxy that asks for a token and lets only `/v1/chat/completions` through (ADR 0011). One request at a time, of 65,536 tokens.
   Models are downloaded again, not backed up. `nvidia-persistenced` runs before the containers
   start. The GPU keeps its stock power limit (260 W).
-- **Open WebUI:** SQLite, started empty; web search through SearXNG. Private name
-  `open-webui.<private-zone>`.
 - **Gluetun** (in `downloads` and `searxng`): PIA over WireGuard, much faster than OpenVPN;
   port forwarding for `downloads`, handled by Gluetun. Pinned to a release tag, updated by
   hand. Its configuration, `wg0.conf` and the PIA server name (`SERVER_NAMES_SECRETFILE`),
@@ -381,7 +376,7 @@ Data: **Critical** is copied every night (section 9); **media** is re-downloadab
   and Sonarr through their ports published on the VM.
 - **SearXNG:** no limiter, so no Valkey: the instance is private. No contact URL either, which
   Wikipedia, Wikidata and OpenStreetMap require: those engines stay off, and the instance stays
-  anonymous, as on the old install. JSON results for Open WebUI and Claude Code.
+  anonymous, as on the old install. JSON results for Hermes and Claude Code.
 - **Homarr:** the old install's database and its encryption key are kept, the board redone for
   this server: one tile per service, by its private name (Seerr by its public one, Proxmox
   by the host's address). No Docker socket, so no container widget: the host, the VMs and the

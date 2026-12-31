@@ -18,7 +18,7 @@ vms_overrides:
   # Its real sizes, apart from the disks: Immich and Nextcloud do not start in 1 GiB.
   personal-data: { system_disk: 8, data_disk: 15, cores: 4 }
   # Its stacks on the CPU, Ollama with a very small model; the images of Immich's machine
-  # learning, Ollama and Open WebUI carry CUDA (about 15 GB with the models).
+  # learning and Ollama carry CUDA.
   gpu: { memory: 4096, system_disk: 8, data_disk: 30, cores: 4, gpu: false }
   # Its real memory: FlareSolverr's browser takes up to 1 GiB or more on a heavy page.
   services: { system_disk: 8, data_disk: 10 }

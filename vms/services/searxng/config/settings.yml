@@ -18,7 +18,7 @@ server:
 
 search:
   favicon_resolver: "duckduckgo"
-  # json for Open WebUI and Claude Code's MCP server.
+  # json for Hermes and Claude Code's MCP server.
   formats:
     - html
     - json
