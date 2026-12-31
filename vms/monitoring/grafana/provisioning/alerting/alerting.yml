@@ -122,8 +122,9 @@ groups:
             model:
               refId: A
               instant: true
-              # Share of the time some task waited for memory (PSI), over 5 minutes.
-              expr: '100 * rate(node_pressure_memory_waiting_seconds_total[5m]) > 10'
+              # Share of the time some task waited for memory (PSI), over 5 minutes. Not the host's: it
+              # counts the kernel regrouping its free memory, while nothing waits (ADR 0012).
+              expr: '100 * rate(node_pressure_memory_waiting_seconds_total{instance!="hypervisor"}[5m]) > 10'
           - *threshold
         for: 15m
         labels: { severity: normal }

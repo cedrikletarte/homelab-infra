@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-27
 - **Status:** Accepted
+- **Amended:** 2026-12-31 (no alert on the host's memory pressure any more)
 
 An exception to [0010](0010-proxmox-host-with-fixed-vm-sizes-on-64-gb.md), which stays in force
 for everything else.
@@ -46,7 +47,9 @@ still to be measured.
 
 - The host had 7 to 8% of its memory available during the trials and 17% at rest, against about
   23% before. The alert on memory pressure
-  (PSI) is unchanged, and still tells a real shortage.
+  (PSI) stays for the VMs. The host's was removed on 2026-12-31: with the Assistant VM (ADR 0013), it
+  reached 20 to 45% because the kernel regroups its free memory, while the VMs waited 0.03% of the time.
+  The host's low memory alert still tells a real shortage.
 - With 4 GiB asked for, about 2.8 GiB of VRAM is left with Qwen4 loaded; with 2 GiB, 0.9 GiB. A 4K
   Plex transcode takes about 750 MiB and an Immich search about 800 MiB: with 2 GiB asked for, each
   worked alone, but a transcode while Immich also ran its image models ran out of VRAM, and both
