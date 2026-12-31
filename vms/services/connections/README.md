@@ -4,14 +4,16 @@ One gateway (agentgateway) between Hermes and the owner's applications, without 
 hosted connectors ([ADR 0014](../../../docs/adr/0014-one-gateway-for-the-connections-of-hermes.md)).
 
     Hermes ── gateway ──┬── tools: our own small tools (tools/*.py) ── agenda, films and series
+                        ├── the Mail Gatekeeper (../mail-gatekeeper)
                         └── ready-made MCP servers ── Google Calendar
 
 | Connection | Tools Hermes sees | Goes through |
 |---|---|---|
 | Agenda | `home_agenda`: read only, every calendar | Google's MCP server |
 | Films and series | `home_media_search`, `home_media_calendar`, `home_media_request` | Seerr, Sonarr, Radarr |
+| Email | `mail_search_emails`, `mail_read_email`: read only, login codes hidden | The Mail Gatekeeper, which alone has the mailbox |
 
-The email is not here: the Mail Gatekeeper (`../mail-gatekeeper`) keeps it.
+The jobs that sort the email and write the Absence Summary do not go through here.
 
 ## Add a connection
 

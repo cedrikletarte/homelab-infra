@@ -24,10 +24,17 @@ mcp:
         - 'apiKey.client == "hermes" && mcp.tool.target == "home"'
         # Too slow for Hermes, which has to ask for each calendar: home_agenda reads them all.
         - 'apiKey.client == "tools" && mcp.tool.target == "google-calendar" && mcp.tool.name in ["list_calendars", "list_events"]'
+        # The Mail Gatekeeper decides what a chat may read of an email. Sorting has its own access.
+        - 'apiKey.client == "hermes" && mcp.tool.target == "mail" && mcp.tool.name in ["search_emails", "read_email"]'
   targets:
     # Our own tools: one file each in tools/.
     - name: home
       mcp: {host: "http://tools:8000/mcp"}
+    # The stack mail-gatekeeper, on this VM.
+    - name: mail
+      mcp: {host: "http://mail-gatekeeper:8090/chats/mcp"}
+      policies:
+        backendAuth: {key: "${MAIL_KEY}"}
     # Google's own server. The access is read only (README.md), so Google refuses writing too.
     - name: google-calendar
       mcp: {host: "https://calendarmcp.googleapis.com/mcp/v1"}

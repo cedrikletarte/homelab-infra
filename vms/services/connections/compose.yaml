@@ -11,9 +11,12 @@ services:
       HERMES_KEY: ${CONNECTIONS_HERMES_KEY}
       TOOLS_KEY: ${CONNECTIONS_TOOLS_KEY}
       SESSION_KEY: ${CONNECTIONS_SESSION_KEY}
+      MAIL_KEY: ${MAIL_GATEKEEPER_CHATS_TOKEN}
       GOOGLE_CLIENT_ID: ${CONNECTIONS_GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${CONNECTIONS_GOOGLE_CLIENT_SECRET}
       GOOGLE_REFRESH_TOKEN: ${CONNECTIONS_GOOGLE_REFRESH_TOKEN}
+    extra_hosts:
+      - "mail-gatekeeper:host-gateway"   # another stack: through its published port (ADR 0008)
     ports:
       - "8091:3000"   # Hermes, from the Assistant VM only (firewall)
     volumes:
