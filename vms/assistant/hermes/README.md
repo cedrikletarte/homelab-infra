@@ -14,11 +14,14 @@ merge.
    `DOZZLE_ASSISTANT_VM_IP` in `vm_env.monitoring`; `doco_cd_registry_auths` in
    `host_vars/assistant.yml`, as for the Services VM. The same keys in the lab's, with dummy values.
 2. **Media VM at 6 GiB:** `vms.yml -e vm=media` writes the size, then stop and start the VM from Proxmox:
-   downloads and Seerr are away for a few minutes. Watch its memory for a day; if it is short, 7 GiB
+   downloads and Seerr are away for a minute. Watch its memory for a day; if it is short, 7 GiB
    there and 2 here.
 3. **Firewall, then the VM:** `host.yml`, then `vms.yml -e vm=assistant`.
-4. **Variables and dumps:** `vms.yml -e vm=platform`, `vms.yml -e vm=monitoring`, and `backups.yml`.
-5. **Merge the branch.** Doco-CD deploys Hermes, the route, FlareSolverr's port and the monitoring.
+4. **Variables:** `vms.yml -e vm=platform` and `vms.yml -e vm=monitoring`. Until the merge, the Doco-CD of
+   the new VM finds no stack and reports it at each poll: stop it there (`docker stop doco-cd-app-1`).
+5. **Merge the branch**, then start that Doco-CD. They deploy Hermes, the route, FlareSolverr's port and
+   the monitoring.
+6. **Dumps:** `backups.yml`, once Hermes runs: before, the night's dump would fail.
 
 Then check:
 
