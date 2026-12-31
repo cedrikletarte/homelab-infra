@@ -18,6 +18,12 @@
   ],
   "packageRules": [
     {
+      "description": "The Ansible collections are written with their whole address, for ansible-galaxy; GitHub's tags are looked up by owner/repo",
+      "matchManagers": ["ansible-galaxy"],
+      "matchDatasources": ["github-tags"],
+      "overridePackageName": "{{{replace '^https://github\\.com/|\\.git$' '' packageName}}}"
+    },
+    {
       "description": "Immich's database image is chosen by Immich's release compose file: change it only when an Immich release says so",
       "matchPackageNames": ["ghcr.io/immich-app/postgres"],
       "enabled": false
