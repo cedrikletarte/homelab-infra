@@ -1,0 +1,84 @@
+# How a request reaches a service: the four ways in.
+...@common
+
+direction: down
+
+visitors: "Family and\nvisitors" {class: [app; public]; icon: icons/lucide-globe.svg}
+away: "Owner,\naway" {class: [app; private]; icon: icons/lucide-smartphone.svg}
+home: "Owner,\nat home" {class: [app; private]; icon: icons/lucide-laptop.svg}
+
+cloudflare: "Cloudflare\nfilter + tunnel" {class: [app; public]; icon: icons/cloudflare.svg}
+router: "Home router\n2 open ports" {class: [app; internal]; icon: icons/router.svg}
+wireguard: "WireGuard\n(on the host)" {class: [app; private]; icon: icons/wireguard.svg}
+
+platform: Platform VM {
+  class: box
+  cloudflared: cloudflared {class: [app; public]; icon: icons/cloudflare.svg}
+  traefik: Traefik {class: [app; internal]; icon: icons/traefik.svg}
+  crowdsec: CrowdSec {class: [app; internal]; icon: icons/crowdsec.svg}
+  cloudflared -> traefik: public {class: public-flow}
+  crowdsec -> traefik: "blocks attackers\n(public only)" {class: flow}
+}
+
+plex: "Plex\n(GPU VM)" {class: [app; public]; icon: icons/plex.svg}
+
+both: Public and private {
+  class: box
+  grid-columns: 3
+  grid-gap: 14
+  immich: Immich {class: [app; public]; icon: icons/immich.svg}
+  nextcloud: Nextcloud {class: [app; public]; icon: icons/nextcloud.svg}
+  vaultwarden: Vaultwarden {class: [app; public]; icon: icons/vaultwarden.svg}
+}
+public: Public only {
+  class: box
+  grid-columns: 2
+  grid-gap: 14
+  seerr: Seerr {class: [app; public]; icon: icons/seerr.svg}
+  portfolio: Portfolio {class: [app; public]; icon: icons/lucide-briefcase.svg}
+}
+private: Private only {
+  class: box
+  grid-rows: 3
+  grid-columns: 5
+  grid-gap: 14
+  homarr: Homarr {class: [app; private]; icon: icons/homarr.svg}
+  hermes: Hermes {class: [app; private]; icon: icons/hermes-agent-alt.svg}
+  searxng: SearXNG {class: [app; private]; icon: icons/searxng.svg}
+  forgejo: Forgejo {class: [app; private]; icon: icons/forgejo.svg}
+  summary: "Mail summary" {class: [app; private]; icon: icons/lucide-mail-check.svg}
+  grafana: Grafana {class: [app; private]; icon: icons/grafana.svg}
+  prometheus: Prometheus {class: [app; private]; icon: icons/prometheus.svg}
+  dozzle: Dozzle {class: [app; private]; icon: icons/dozzle.svg}
+  traefik: "Traefik\ndashboard" {class: [app; private]; icon: icons/traefik.svg}
+  qbittorrent: qBittorrent {class: [app; private]; icon: icons/qbittorrent.svg}
+  radarr: Radarr {class: [app; private]; icon: icons/radarr.svg}
+  sonarr: Sonarr {class: [app; private]; icon: icons/sonarr.svg}
+  lidarr: Lidarr {class: [app; private]; icon: icons/lidarr.svg}
+  prowlarr: Prowlarr {class: [app; private]; icon: icons/prowlarr.svg}
+}
+direct: "By address, without Traefik" {
+  class: box
+  grid-columns: 3
+  grid-gap: 14
+  proxmox: Proxmox, SSH {class: [app; private]; icon: icons/proxmox.svg}
+  samba: File share {class: [app; private]; icon: icons/lucide-folder-open.svg}
+  git: Git over SSH {class: [app; private]; icon: icons/forgejo.svg}
+}
+
+visitors -> cloudflare: HTTPS {class: public-flow}
+cloudflare -> platform.cloudflared: tunnel {class: public-flow}
+visitors -> router: Plex {class: public-flow}
+router -> plex: port 32400 {class: public-flow}
+
+away -> router: VPN {class: private-flow}
+router -> wireguard: VPN port {class: private-flow}
+wireguard -> platform.traefik: "private\nHTTPS" {class: private-flow}
+home -> platform.traefik: "private HTTPS" {class: private-flow}
+home -> direct {class: private-flow}
+wireguard -> direct {class: private-flow}
+
+platform.traefik -> public {class: public-flow}
+platform.traefik -> both {class: public-flow}
+platform.traefik -> both {class: private-flow}
+platform.traefik -> private {class: private-flow}

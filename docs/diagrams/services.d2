@@ -1,0 +1,72 @@
+# How the applications work together: media, photos and the assistant.
+...@common
+
+direction: right
+
+media: "Films, series and music" {
+  class: box
+  style.fill: "#F8FAFC"
+  seerr: "Seerr\nrequests" {class: [app; public]; icon: icons/seerr.svg}
+  recyclarr: "Recyclarr\nquality rules" {class: [app; internal]; icon: icons/recyclarr.svg}
+  prowlarr: "Prowlarr\nindexers" {class: [app; private]; icon: icons/prowlarr.svg}
+  flaresolverr: FlareSolverr {class: [app; internal]; icon: icons/flaresolverr.svg}
+  arr: Library managers {
+    class: box
+    grid-columns: 1
+    grid-gap: 10
+    radarr: Radarr {class: [app; private]; icon: icons/radarr.svg}
+    sonarr: Sonarr {class: [app; private]; icon: icons/sonarr.svg}
+    lidarr: Lidarr {class: [app; private]; icon: icons/lidarr.svg}
+  }
+  qbittorrent: "qBittorrent\ndownloads" {class: [app; private]; icon: icons/qbittorrent.svg}
+  gluetun: Gluetun {class: [app; internal]; icon: icons/gluetun.svg}
+  pia: "PIA VPN\n(internet)" {class: [app; internal]; icon: icons/private-internet-access.svg}
+  library: "Media folder\n(IronWolf)" {class: [app; internal]; icon: icons/lucide-hard-drive.svg}
+  plex: "Plex\nplayback" {class: [app; public]; icon: icons/plex.svg}
+
+  seerr -> arr: "asks for films\nand series" {class: flow}
+  recyclarr -> arr: "films and\nseries only" {class: flow}
+  prowlarr -> arr: where to find it {class: flow}
+  prowlarr -> flaresolverr: protected sites {class: flow}
+  arr -> qbittorrent: download {class: flow}
+  qbittorrent -> gluetun: all its traffic {class: flow}
+  gluetun -> pia {class: flow}
+  qbittorrent -> library: files {class: flow}
+  library -> plex: read-only {class: flow}
+}
+
+photos: Photos {
+  class: box
+  style.fill: "#F8FAFC"
+  immich: "Immich\n(Personal Data VM)" {class: [app; public]; width: 160; icon: icons/immich.svg}
+  ml: "Immich ML\n(GPU VM)" {class: [app; internal]; icon: icons/immich.svg}
+  immich -> ml: faces and search {class: flow}
+}
+
+assistant: "Jarvis, the owner's assistant" {
+  class: box
+  style.fill: "#F8FAFC"
+  voice: "Owner's computer\nvoice" {class: [app; private]; width: 150; icon: icons/lucide-laptop.svg}
+  hermes: "Hermes\n(Assistant VM)" {class: [app; private]; icon: icons/hermes-agent-alt.svg}
+  ollama: "Ollama\nlocal LLM" {class: [app; internal]; icon: icons/ollama.svg}
+  searxng: "SearXNG\n(behind a VPN)" {class: [app; private]; icon: icons/searxng.svg}
+  flaresolverr: FlareSolverr {class: [app; internal]; icon: icons/flaresolverr.svg}
+  prometheus: Prometheus {class: [app; private]; icon: icons/prometheus.svg}
+  connections: "Connections\ngateway" {class: [app; internal]; icon: icons/agentgateway.svg}
+  gatekeeper: "Mail\nGatekeeper" {class: [app; private]; icon: icons/lucide-mail-check.svg}
+  gmail: Gmail {class: [app; internal]; icon: icons/gmail.svg}
+  calendar: "Google\nCalendar" {class: [app; internal]; icon: icons/google-calendar.svg}
+  arr: "Seerr, Radarr,\nSonarr" {class: [app; internal]; icon: icons/seerr.svg}
+
+  voice <-> hermes: talks {class: flow}
+  hermes -> ollama: thinks {class: flow}
+  hermes -> searxng: searches the web {class: flow}
+  hermes -> flaresolverr: reads pages {class: flow}
+  hermes -> prometheus: server health {class: flow}
+  hermes -> gatekeeper: sorts the email {class: flow}
+  hermes -> connections: uses apps {class: flow}
+  connections -> gatekeeper: reads email {class: flow}
+  connections -> calendar: read-only {class: flow}
+  connections -> arr: requests {class: flow}
+  gatekeeper -> gmail: only access {class: flow}
+}

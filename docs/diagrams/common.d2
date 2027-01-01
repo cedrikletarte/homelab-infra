@@ -1,0 +1,64 @@
+# Shared by every view: the layout, the colours and the shapes.
+# A border colour always means the same thing: who can reach the service.
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme: 0
+    pad: 30
+  }
+}
+
+style.fill: "#FFFFFF"
+
+classes: {
+  # One application: its logo above its name.
+  app: {
+    width: 132
+    height: 104
+    label.near: bottom-center
+    icon.near: top-center
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#94A3B8"
+      stroke-width: 2
+      border-radius: 10
+      font-size: 15
+      font-color: "#0F172A"
+      bold: false
+    }
+  }
+
+  # Who can reach it. Added after `app`.
+  public.style: {stroke: "#EA580C"; fill: "#FFF7ED"}
+  private.style: {stroke: "#2563EB"; fill: "#EFF6FF"}
+  internal.style: {stroke: "#94A3B8"; fill: "#FFFFFF"}
+
+  # Not there yet (docs/new-server/migration.md).
+  planned.style: {stroke: "#94A3B8"; stroke-dash: 5; fill: "#F8FAFC"; font-color: "#64748B"}
+
+  # A machine, or a group of services.
+  box: {
+    label.near: top-center
+    style: {
+      fill: "#F1F5F9"
+      stroke: "#CBD5E1"
+      border-radius: 14
+      font-size: 20
+      font-color: "#0F172A"
+      bold: true
+    }
+  }
+
+  # A container that only places things.
+  invisible: {
+    label: ""
+    style: {fill: transparent; stroke: transparent; stroke-width: 0}
+  }
+
+  # The arrows, coloured as the access they give.
+  flow.style: {stroke: "#475569"; stroke-width: 2; font-size: 15; font-color: "#334155"; italic: false}
+  public-flow.style: {stroke: "#EA580C"; stroke-width: 3; font-size: 15; font-color: "#9A3412"; italic: false}
+  private-flow.style: {stroke: "#2563EB"; stroke-width: 3; font-size: 15; font-color: "#1E40AF"; italic: false}
+  planned-flow.style: {stroke: "#94A3B8"; stroke-width: 2; stroke-dash: 5; font-size: 15; font-color: "#64748B"; italic: false}
+}

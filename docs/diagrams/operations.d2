@@ -1,0 +1,74 @@
+# How the server is deployed, watched and backed up.
+...@common
+
+direction: right
+
+delivery: "Delivery: from a commit to the server" {
+  class: box
+  style.fill: "#F8FAFC"
+  owner: "Owner's\ncomputer" {class: [app; private]; icon: icons/lucide-laptop.svg}
+  renovate: "Renovate\nnew versions" {class: [app; internal]; icon: icons/renovate.svg}
+  forgejo: "Forgejo\nthis repo" {class: [app; private]; icon: icons/forgejo.svg}
+  runner: "CI checks\n(Runner VM)" {class: [app; internal]; icon: icons/lucide-play.svg}
+  github: "GitHub\npublic mirror" {class: [app; public]; icon: icons/github.svg}
+  doco-cd: "Doco-CD\nin each VM" {class: [app; internal]; icon: icons/docker.png}
+  stacks: "Applications" {class: [app; internal]; icon: icons/docker.png}
+  ansible: Ansible {class: [app; internal]; icon: icons/ansible.svg}
+  machines: "Host and VMs" {class: [app; internal]; icon: icons/proxmox.svg}
+
+  owner -> forgejo: git push {class: flow}
+  renovate -> forgejo: updates {class: flow}
+  forgejo -> runner: main {class: flow}
+  runner -> forgejo: "production,\nif all passed" {class: flow}
+  forgejo -> github: "copy of main\nand production" {class: flow}
+  forgejo -> doco-cd: "production,\nread every 5 min" {class: flow}
+  doco-cd -> stacks: deploys {class: flow}
+  owner -> ansible: by hand {class: flow}
+  ansible -> machines: "configures,\nbrings the secrets" {class: flow}
+}
+
+monitoring: "Monitoring: what goes wrong, and who is told" {
+  class: box
+  style.fill: "#F8FAFC"
+  exporters: "Metrics of the\nhost and VMs" {class: [app; internal]; icon: icons/lucide-activity.svg}
+  prometheus: Prometheus {class: [app; private]; icon: icons/prometheus.svg}
+  grafana: "Grafana\ncharts, alerts" {class: [app; private]; icon: icons/grafana.svg}
+  agents: "Container logs\nof every VM" {class: [app; internal]; icon: icons/docker.png}
+  dozzle: Dozzle {class: [app; private]; icon: icons/dozzle.svg}
+  doco-cd: "Doco-CD" {class: [app; internal]; icon: icons/docker.png}
+  apprise: Apprise {class: [app; internal]; icon: icons/apprise.png}
+  others: "CrowdSec,\nForgejo" {class: [app; internal]; icon: icons/crowdsec.svg}
+  discord: Discord {class: [app; internal]; icon: icons/discord.svg}
+  healthchecks: healthchecks.io {class: [app; internal]; icon: icons/healthchecks.png}
+
+  exporters -> prometheus -> grafana {class: flow}
+  grafana -> discord: alerts {class: flow}
+  grafana -> healthchecks: "I am alive" {class: flow}
+  agents -> dozzle {class: flow}
+  doco-cd -> apprise: deployments {class: flow}
+  apprise -> discord {class: flow}
+  others -> discord {class: flow}
+  healthchecks -> discord: silence {class: flow}
+}
+
+backups: "Backups: every night, run by the host" {
+  class: box
+  style.fill: "#F8FAFC"
+  dumps: "Databases and\nsettings" {class: [app; internal]; icon: icons/lucide-database-backup.svg}
+  files: "Photos and\nfiles" {class: [app; internal]; icon: icons/lucide-folder-open.svg}
+  restic: "restic\nencrypted" {class: [app; internal]; icon: icons/restic.png}
+  local: "Local copy\n(NVMe)" {class: [app; internal]; icon: icons/lucide-hard-drive.svg}
+  b2: "Backblaze B2\noff-site" {class: [app; internal]; icon: icons/backblaze.svg}
+  backup-host: "Backup Host\n(planned)" {class: [app; planned]; icon: icons/lucide-server.svg}
+  healthchecks: healthchecks.io {class: [app; internal]; icon: icons/healthchecks.png}
+  vms: "VM disks" {class: [app; internal]; icon: icons/proxmox.svg}
+  ironwolf: "IronWolf disk" {class: [app; internal]; icon: icons/lucide-hard-drive.svg}
+
+  dumps -> restic {class: flow}
+  files -> restic {class: flow}
+  restic -> local: nightly {class: flow}
+  restic -> b2: nightly {class: flow}
+  restic -> backup-host: "replaces the\nlocal copy" {class: planned-flow}
+  restic -> healthchecks: result {class: flow}
+  vms -> ironwolf: "vzdump, weekly" {class: flow}
+}

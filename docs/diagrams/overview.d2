@@ -1,0 +1,169 @@
+# The whole server: every machine and every application, by where it runs.
+...@common
+
+direction: down
+
+outside: Outside the server {
+  class: box
+  grid-rows: 1
+  grid-gap: 40
+  visitors: "Family and\nvisitors" {class: [app; public]; icon: icons/lucide-globe.svg}
+  cloudflare: "Cloudflare\ntunnel" {class: [app; public]; icon: icons/cloudflare.svg}
+  router: "Home router" {class: [app; internal]; icon: icons/router.svg}
+  owner: "Owner: home\nnetwork or VPN" {class: [app; private]; icon: icons/lucide-laptop.svg}
+}
+
+server: "Hypervisor Host: Proxmox VE  |  Ryzen 9 3900X, 64 GB, RTX 2080 Ti" {
+  class: box
+  icon: icons/proxmox.svg
+  icon.near: top-left
+  style.fill: "#FFFFFF"
+  style.font-size: 26
+  grid-columns: 1
+  grid-gap: 24
+
+  vms: {
+    class: invisible
+    grid-rows: 3
+    grid-columns: 3
+    grid-gap: 24
+
+    platform: "Platform VM: the front door  (2 GiB)" {
+      class: box
+      grid-columns: 4
+      grid-gap: 14
+      traefik: Traefik {class: [app; private]; icon: icons/traefik.svg}
+      crowdsec: CrowdSec {class: [app; internal]; icon: icons/crowdsec.svg}
+      cloudflared: cloudflared {class: [app; internal]; icon: icons/cloudflare.svg}
+      ddns: Cloudflare DDNS {class: [app; internal]; icon: icons/cloudflare.svg}
+    }
+    personal-data: "Personal Data VM: what cannot be lost  (6 GiB)" {
+      class: box
+      grid-columns: 4
+      grid-gap: 14
+      immich: Immich {class: [app; public]; icon: icons/immich.svg}
+      nextcloud: Nextcloud {class: [app; public]; icon: icons/nextcloud.svg}
+      vaultwarden: Vaultwarden {class: [app; public]; icon: icons/vaultwarden.svg}
+      databases: "Postgres, Valkey\n(one per app)" {class: [app; internal]; icon: icons/postgresql.svg}
+    }
+    gpu: "GPU VM: owns the graphics card  (20 GiB)" {
+      class: box
+      grid-columns: 4
+      grid-gap: 14
+      plex: Plex {class: [app; public]; icon: icons/plex.svg}
+      ollama: Ollama + proxy {class: [app; internal]; icon: icons/ollama.svg}
+      immich-ml: Immich ML {class: [app; internal]; icon: icons/immich.svg}
+      exporter: GPU exporter {class: [app; internal]; icon: icons/nvidia.svg}
+    }
+    media: "Media VM: films, series, music  (6 GiB)" {
+      class: box
+      grid-rows: 3
+      grid-columns: 3
+      grid-gap: 14
+      seerr: Seerr {class: [app; public]; icon: icons/seerr.svg}
+      radarr: Radarr {class: [app; private]; icon: icons/radarr.svg}
+      sonarr: Sonarr {class: [app; private]; icon: icons/sonarr.svg}
+      lidarr: Lidarr {class: [app; private]; icon: icons/lidarr.svg}
+      prowlarr: Prowlarr {class: [app; private]; icon: icons/prowlarr.svg}
+      qbittorrent: qBittorrent {class: [app; private]; icon: icons/qbittorrent.svg}
+      gluetun: Gluetun VPN {class: [app; internal]; icon: icons/gluetun.svg}
+      recyclarr: Recyclarr {class: [app; internal]; icon: icons/recyclarr.svg}
+      flaresolverr: FlareSolverr {class: [app; internal]; icon: icons/flaresolverr.svg}
+    }
+    services: "Services VM: everything else  (3 GiB)" {
+      class: box
+      grid-rows: 2
+      grid-columns: 4
+      grid-gap: 14
+      portfolio: Portfolio {class: [app; public]; icon: icons/lucide-briefcase.svg}
+      homarr: Homarr {class: [app; private]; icon: icons/homarr.svg}
+      searxng: SearXNG {class: [app; private]; icon: icons/searxng.svg}
+      gluetun: Gluetun VPN {class: [app; internal]; icon: icons/gluetun.svg}
+      gatekeeper: Mail Gatekeeper {class: [app; private]; icon: icons/lucide-mail-check.svg}
+      connections: Connections {class: [app; internal]; icon: icons/agentgateway.svg}
+      flaresolverr: FlareSolverr {class: [app; private]; icon: icons/flaresolverr.svg}
+    }
+    monitoring: "Monitoring VM: health and logs  (3 GiB)" {
+      class: box
+      grid-rows: 2
+      grid-columns: 2
+      grid-gap: 14
+      grafana: Grafana {class: [app; private]; icon: icons/grafana.svg}
+      prometheus: Prometheus {class: [app; private]; icon: icons/prometheus.svg}
+      dozzle: Dozzle {class: [app; private]; icon: icons/dozzle.svg}
+      apprise: Apprise {class: [app; internal]; icon: icons/apprise.png}
+    }
+    forge: "Forge VM: code and images  (3 GiB)" {
+      class: box
+      grid-columns: 1
+      forgejo: Forgejo {class: [app; private]; icon: icons/forgejo.svg}
+    }
+    runner: "Runner VM: CI jobs  (4 GiB)" {
+      class: box
+      grid-columns: 2
+      grid-gap: 14
+      runners: Forgejo runners {class: [app; internal]; icon: icons/lucide-play.svg}
+      renovate: Renovate {class: [app; internal]; icon: icons/renovate.svg}
+    }
+    assistant: "Assistant VM: the owner's AI  (3 GiB)" {
+      class: box
+      grid-columns: 1
+      hermes: Hermes {class: [app; private]; icon: icons/hermes-agent-alt.svg}
+    }
+  }
+
+  base: {
+    class: invisible
+    grid-columns: 3
+    grid-gap: 24
+
+    every-vm: "In every VM" {
+      class: box
+      grid-columns: 4
+      grid-gap: 14
+      doco-cd: "Doco-CD\n(not Runner)" {class: [app; internal]; icon: icons/docker.png}
+      node-exporter: node-exporter {class: [app; internal]; icon: icons/prometheus.svg}
+      cadvisor: cAdvisor {class: [app; internal]; icon: icons/cadvisor.png}
+      dozzle-agent: Dozzle agent {class: [app; internal]; icon: icons/dozzle.svg}
+    }
+    host: "On the host itself" {
+      class: box
+      grid-columns: 4
+      grid-gap: 14
+      wireguard: WireGuard VPN {class: [app; public]; icon: icons/wireguard.svg}
+      samba: "Samba (LXC)" {class: [app; private]; icon: icons/lucide-folder-open.svg}
+      restic: "restic, vzdump" {class: [app; internal]; icon: icons/restic.png}
+      nut: NUT (UPS) {class: [app; internal]; icon: icons/ups.svg}
+    }
+    storage: Storage {
+      class: box
+      grid-columns: 3
+      grid-gap: 14
+      rpool: "2 x NVMe 1 TB\nVM disks" {class: [app; internal]; icon: icons/lucide-hard-drive.svg}
+      ironwolf: "IronWolf 8 TB\nmedia, files" {class: [app; internal]; icon: icons/lucide-hard-drive.svg}
+      hdd: "Pool 4 x 8 TB\n(planned)" {class: [app; planned]; icon: icons/lucide-hard-drive.svg}
+    }
+  }
+}
+
+copies: Copies of the critical data {
+  class: box
+  grid-rows: 1
+  grid-gap: 40
+  b2: Backblaze B2 {class: [app; internal]; icon: icons/backblaze.svg}
+  backup-host: "Backup Host\n(planned)" {class: [app; planned]; icon: icons/lucide-server.svg}
+}
+
+legend: Who can reach it {
+  class: box
+  grid-rows: 1
+  grid-gap: 14
+  public: "Internet" {class: [app; public]; height: 50; label.near: center-center}
+  private: "Home network\nand VPN" {class: [app; private]; height: 50; label.near: center-center}
+  internal: "Other services\nonly" {class: [app; internal]; height: 50; label.near: center-center}
+  planned: "Planned" {class: [app; planned]; height: 50; label.near: center-center}
+}
+
+outside -> server: "web, Plex, VPN" {class: flow}
+server -> copies: every night {class: flow}
+server -> legend: {style.opacity: 0}

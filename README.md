@@ -2,6 +2,10 @@
 
 Personal homelab on one Proxmox VE server: one Ubuntu VM per role, Docker Compose stacks deployed from this repo, Ansible for everything below them. Traefik and CrowdSec stand in front of the services.
 
+[![The whole server: its VMs and applications](docs/diagrams/rendered/overview.svg)](docs/diagrams/README.md)
+
+More views (access, services, operations): [`docs/diagrams/`](docs/diagrams/README.md).
+
 ---
 
 ## Structure
@@ -12,7 +16,7 @@ Personal homelab on one Proxmox VE server: one Ubuntu VM per role, Docker Compos
 ├── ansible/    # The Proxmox host, its VMs and their tooling
 ├── proxmox/    # Unattended Proxmox VE install (answer file, ISO)
 ├── lab/        # Nested Proxmox VE, where changes are tried first
-├── docs/       # Architecture, migration plan, decision records (docs/adr/), research
+├── docs/       # Architecture, diagrams, migration plan, decision records (docs/adr/), research
 ├── .forgejo/   # CI and Renovate workflows
 └── .githooks/  # Secret scan before each commit
 ```
