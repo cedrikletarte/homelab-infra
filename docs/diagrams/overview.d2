@@ -30,6 +30,8 @@ server: "Hypervisor Host: Proxmox VE  |  Ryzen 9 3900X, 64 GB, RTX 2080 Ti" {
 
     platform: "Platform VM: the front door  (2 GiB)" {
       class: box
+      width: 600
+      height: 210
       grid-columns: 4
       grid-gap: 14
       traefik: Traefik {class: [app; private]; icon: icons/traefik.svg}
@@ -39,6 +41,8 @@ server: "Hypervisor Host: Proxmox VE  |  Ryzen 9 3900X, 64 GB, RTX 2080 Ti" {
     }
     personal-data: "Personal Data VM: what cannot be lost  (6 GiB)" {
       class: box
+      width: 600
+      height: 210
       grid-columns: 4
       grid-gap: 14
       immich: Immich {class: [app; public]; icon: icons/immich.svg}
@@ -48,6 +52,8 @@ server: "Hypervisor Host: Proxmox VE  |  Ryzen 9 3900X, 64 GB, RTX 2080 Ti" {
     }
     gpu: "GPU VM: owns the graphics card  (20 GiB)" {
       class: box
+      width: 600
+      height: 210
       grid-columns: 4
       grid-gap: 14
       plex: Plex {class: [app; public]; icon: icons/plex.svg}
@@ -57,6 +63,8 @@ server: "Hypervisor Host: Proxmox VE  |  Ryzen 9 3900X, 64 GB, RTX 2080 Ti" {
     }
     media: "Media VM: films, series, music  (6 GiB)" {
       class: box
+      width: 600
+      height: 540
       grid-rows: 3
       grid-columns: 3
       grid-gap: 14
@@ -72,6 +80,8 @@ server: "Hypervisor Host: Proxmox VE  |  Ryzen 9 3900X, 64 GB, RTX 2080 Ti" {
     }
     services: "Services VM: everything else  (3 GiB)" {
       class: box
+      width: 600
+      height: 540
       grid-rows: 2
       grid-columns: 4
       grid-gap: 14
@@ -85,6 +95,8 @@ server: "Hypervisor Host: Proxmox VE  |  Ryzen 9 3900X, 64 GB, RTX 2080 Ti" {
     }
     monitoring: "Monitoring VM: health and logs  (3 GiB)" {
       class: box
+      width: 600
+      height: 540
       grid-rows: 2
       grid-columns: 2
       grid-gap: 14
@@ -95,11 +107,15 @@ server: "Hypervisor Host: Proxmox VE  |  Ryzen 9 3900X, 64 GB, RTX 2080 Ti" {
     }
     forge: "Forge VM: code and images  (3 GiB)" {
       class: box
+      width: 600
+      height: 210
       grid-columns: 1
       forgejo: Forgejo {class: [app; private]; icon: icons/forgejo.svg}
     }
     runner: "Runner VM: CI jobs  (4 GiB)" {
       class: box
+      width: 600
+      height: 210
       grid-columns: 2
       grid-gap: 14
       runners: Forgejo runners {class: [app; internal]; icon: icons/lucide-play.svg}
@@ -107,6 +123,8 @@ server: "Hypervisor Host: Proxmox VE  |  Ryzen 9 3900X, 64 GB, RTX 2080 Ti" {
     }
     assistant: "Assistant VM: the owner's AI  (3 GiB)" {
       class: box
+      width: 600
+      height: 210
       grid-columns: 1
       hermes: Hermes {class: [app; private]; icon: icons/hermes-agent-alt.svg}
     }
@@ -119,6 +137,8 @@ server: "Hypervisor Host: Proxmox VE  |  Ryzen 9 3900X, 64 GB, RTX 2080 Ti" {
 
     every-vm: "In every VM" {
       class: box
+      width: 600
+      height: 210
       grid-columns: 4
       grid-gap: 14
       doco-cd: "Doco-CD\n(not Runner)" {class: [app; internal]; icon: icons/docker.png}
@@ -128,6 +148,8 @@ server: "Hypervisor Host: Proxmox VE  |  Ryzen 9 3900X, 64 GB, RTX 2080 Ti" {
     }
     host: "On the host itself" {
       class: box
+      width: 600
+      height: 210
       grid-columns: 4
       grid-gap: 14
       wireguard: WireGuard VPN {class: [app; public]; icon: icons/wireguard.svg}
@@ -137,6 +159,8 @@ server: "Hypervisor Host: Proxmox VE  |  Ryzen 9 3900X, 64 GB, RTX 2080 Ti" {
     }
     storage: Storage {
       class: box
+      width: 600
+      height: 210
       grid-columns: 3
       grid-gap: 14
       rpool: "2 x NVMe 1 TB\nVM disks" {class: [app; internal]; icon: icons/lucide-hard-drive.svg}
