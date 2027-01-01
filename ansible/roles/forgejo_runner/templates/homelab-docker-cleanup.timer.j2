@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Remove the old images and build cache of the CI jobs every week
+
+[Timer]
+OnCalendar={{ forgejo_runner_cleanup_schedule }}
+
+[Install]
+WantedBy=timers.target

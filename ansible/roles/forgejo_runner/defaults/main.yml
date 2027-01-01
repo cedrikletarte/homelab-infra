@@ -40,3 +40,8 @@ forgejo_runner_forge_container: forgejo-forgejo-1
 forgejo_runner_insecure: false
 forgejo_runner_envs: {}
 forgejo_runner_container_options: ""
+
+# The weekly cleanup of the jobs' images and build cache: after Renovate (01:30 to 03:30) and the
+# VMs' nightly updates. An unused image built longer ago than this is removed, and pulled again if a job needs it.
+forgejo_runner_cleanup_schedule: "Sun *-*-* 05:45:00"
+forgejo_runner_cleanup_keep: 168h

@@ -433,7 +433,8 @@ Forge and CI: [ADR 0003](../adr/0003-forgejo-as-the-forge.md). Deployment:
 - **CI:** Forgejo Actions, with two runners in the Runner VM, installed by Ansible and registered
   for the whole instance: `ci`, whose jobs get no Docker socket, for ordinary jobs, and `build`,
   whose jobs get the VM's Docker socket, for image builds only. Both start their jobs' containers
-  on the VM's Docker.
+  on the VM's Docker. Every Sunday, the unused images and build cache more than a week old are
+  removed.
 - **Path of a commit:** `main` → pipeline passes → CI moves `production` to that commit. Only
   CI moves `production`.
 - **Doco-CD** in every VM except Runner, at a pinned version updated by Ansible. Each instance
