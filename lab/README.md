@@ -68,7 +68,7 @@ From the repo root, in WSL, with `ANSIBLE_VAULT_PASSWORD_FILE` set:
 `ansible/site.yml` (or `vms.yml`) creates the Role VMs in the nested Proxmox, smaller than on the
 real server and without the GPU (`ansible/inventories/lab/group_vars/all/vms.yml`), at the lab
 addresses of the Secrets Repo. Their sizes are fixed, as on the real server (ADR 0010), and
-29 GiB in all do not fit in the nested Proxmox's 12: work on one VM with `-e vm=<name>` and stop
+26 GiB in all do not fit in the nested Proxmox's 12: work on one VM with `-e vm=<name>` and stop
 the VMs not in use. The disks are the other limit:
 two VMs pulling their images and starting their stacks at once saturate the lab's I/O (its disks
 are dynamic VHDX files), first starts that write a lot (Grafana's database migrations, CrowdSec)
@@ -102,8 +102,8 @@ Traefik. Under the real tunnel, only a deployment made during a VPN outage fails
 the next poll finishes it.
 
 Memory runs out once the stacks run: nothing takes memory back from a VM, and when the nested
-Proxmox is full its kernel kills whole VMs. Platform (2 GiB), Personal Data (6 GiB) and GPU
-(4 GiB) do not fit together: to test Immich's machine learning, Personal Data runs on 3 GiB for
+Proxmox is full its kernel kills whole VMs. Platform (2 GiB), Personal Data (4 GiB) and GPU
+(4 GiB) leave it 2 GiB for itself: to test Immich's machine learning, Personal Data runs on 3 GiB for
 the test (`qm set 106 --memory 3072 --balloon 3072`, then stop and start it; the next `vms.yml`
 undoes it). On the CPU, Ollama's
 32k context does not fit in the GPU VM's 4 GiB either: chat with a variant of the small model

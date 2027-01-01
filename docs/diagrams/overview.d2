@@ -39,7 +39,7 @@ server: "Hypervisor Host: Proxmox VE  |  Ryzen 9 3900X, 64 GB, RTX 2080 Ti" {
       cloudflared: cloudflared {class: [app; internal]; icon: icons/cloudflare.svg}
       ddns: Cloudflare DDNS {class: [app; internal]; icon: icons/cloudflare.svg}
     }
-    personal-data: "Personal Data VM: what cannot be lost  (6 GiB)" {
+    personal-data: "Personal Data VM: what cannot be lost  (4 GiB)" {
       class: box
       width: 600
       height: 210
@@ -105,14 +105,14 @@ server: "Hypervisor Host: Proxmox VE  |  Ryzen 9 3900X, 64 GB, RTX 2080 Ti" {
       dozzle: Dozzle {class: [app; private]; icon: icons/dozzle.svg}
       apprise: Apprise {class: [app; internal]; icon: icons/apprise.png}
     }
-    forge: "Forge VM: code and images  (3 GiB)" {
+    forge: "Forge VM: code and images  (2 GiB)" {
       class: box
       width: 600
       height: 210
       grid-columns: 1
       forgejo: Forgejo {class: [app; private]; icon: icons/forgejo.svg}
     }
-    runner: "Runner VM: CI jobs  (4 GiB)" {
+    runner: "Runner VM: CI jobs  (3 GiB)" {
       class: box
       width: 600
       height: 210

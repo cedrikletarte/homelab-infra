@@ -64,7 +64,8 @@ vms:
     gluetun: {}
   forge:
     vmid: 103
-    memory: 3072
+    # 2 GiB, not 3: measured, and the host needs the rest (ADR 0015).
+    memory: 2048
     cores: 2
     system_disk: 20
     data_disk: 40
@@ -86,7 +87,8 @@ vms:
     gluetun: {}
   runner:
     vmid: 104
-    memory: 4096
+    # 3 GiB, not 4: measured, and the host needs the rest (ADR 0015).
+    memory: 3072
     cores: 6
     system_disk: 60
     data_disk: 0
@@ -151,7 +153,8 @@ vms:
     gluetun: { downloads: ca_toronto }
   personal-data:
     vmid: 106
-    memory: 6144
+    # 4 GiB, not 6: measured, and the host needs the rest (ADR 0015).
+    memory: 4096
     cores: 6
     system_disk: 20
     data_disk: 50

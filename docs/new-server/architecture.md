@@ -228,25 +228,26 @@ Nothing else reaches the Backup Host.
 ## 5. VMs
 
 Topology and sizing rules: [ADR 0010](../adr/0010-proxmox-host-with-fixed-vm-sizes-on-64-gb.md),
-[ADR 0012](../adr/0012-the-gpu-vm-takes-8-gib-more-for-the-llm.md) for the GPU VM's memory, and
-[ADR 0013](../adr/0013-one-local-hermes-with-a-mail-gatekeeper.md) for the Assistant VM and the Media VM's.
+[ADR 0012](../adr/0012-the-gpu-vm-takes-8-gib-more-for-the-llm.md) for the GPU VM's memory,
+[ADR 0013](../adr/0013-one-local-hermes-with-a-mail-gatekeeper.md) for the Assistant VM and the Media VM's,
+and [ADR 0015](../adr/0015-three-vms-give-4-gib-back-to-the-host.md) for the sizes of Personal Data, Forge and Runner.
 Guest OS and tooling: [ADR 0004](../adr/0004-ubuntu-vms-managed-by-ansible.md).
 
 | VM | RAM (GiB) | vCPUs | System disk | Data disk | Host datasets (virtiofs) | GPU | Doco-CD |
 |---|---|---|---|---|---|---|---|
 | Platform | 2 | 2 | 20 GiB | 10 GiB | none | no | yes |
 | Monitoring | 3 | 2 | 20 GiB | 30 GiB | none | no | yes |
-| Forge | 3 | 2 | 20 GiB | 40 GiB | none | no | yes |
-| Runner | 4 | 6 | 60 GiB | none | none | no | no |
+| Forge | 2 | 2 | 20 GiB | 40 GiB | none | no | yes |
+| Runner | 3 | 6 | 60 GiB | none | none | no | no |
 | Media | 6 | 4 | 20 GiB | 40 GiB | `media`, `media/incomplete` (read-write) | no | yes |
-| Personal Data | 6 | 6 | 20 GiB | 50 GiB | `immich`, `nextcloud` | no | yes |
+| Personal Data | 4 | 6 | 20 GiB | 50 GiB | `immich`, `nextcloud` | no | yes |
 | GPU | 20 | 6 | 20 GiB | 120 GiB | `media` (read-only) | RTX 2080 Ti | yes |
 | Services | 3 | 2 | 20 GiB | 20 GiB | none | no | yes |
 | Assistant | 3 | 2 | 20 GiB | 30 GiB | none | no | yes |
-| **Total** | **50** | | | | | | |
+| **Total** | **46** | | | | | | |
 
-- **Memory:** every VM has a fixed size, with no automatic ballooning. The VMs (50 GiB), the
-  host (about 2.5 GiB) and the ARC (6.2 GiB) leave about 4 of the 62.7 GiB the host sees, for
+- **Memory:** every VM has a fixed size, with no automatic ballooning. The VMs (46 GiB), the
+  host (about 2.5 GiB) and the ARC (6.2 GiB) leave about 8 of the 62.7 GiB the host sees, for
   its page cache. Every VM but the GPU VM, whose memory VFIO pins, keeps
   the balloon device, at its full size. A new size applies once the VM is stopped and started
   from Proxmox; a reboot from inside the VM does not apply it.
