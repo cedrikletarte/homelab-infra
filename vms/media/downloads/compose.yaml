@@ -150,7 +150,7 @@ services:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8989/ping"]
 
   lidarr:
-    image: lscr.io/linuxserver/lidarr:3.1.6.5079-ls54
+    image: lscr.io/linuxserver/lidarr:3.1.6.5079-ls55
     restart: unless-stopped
     environment:
       TZ: America/Toronto
@@ -176,7 +176,7 @@ services:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8686/ping"]
 
   prowlarr:
-    image: lscr.io/linuxserver/prowlarr:3.2.1.5871-ls174
+    image: lscr.io/linuxserver/prowlarr:3.2.1.5871-ls175
     restart: unless-stopped
     environment:
       TZ: America/Toronto
@@ -201,7 +201,7 @@ services:
 
   # Syncs the custom formats and their scores to Radarr and Sonarr every day (recyclarr/).
   recyclarr:
-    image: ghcr.io/recyclarr/recyclarr:9.3.0
+    image: ghcr.io/recyclarr/recyclarr:9.4.0
     restart: unless-stopped
     environment:
       TZ: America/Toronto
